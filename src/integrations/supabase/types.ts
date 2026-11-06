@@ -14,16 +14,2397 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      admin_stock_exports: {
+        Row: {
+          admin_user_id: string
+          created_at: string
+          deleted_at: string | null
+          expires_at: string
+          id: string
+          product_id: string
+          stock_ids: string[]
+        }
+        Insert: {
+          admin_user_id: string
+          created_at?: string
+          deleted_at?: string | null
+          expires_at?: string
+          id?: string
+          product_id: string
+          stock_ids: string[]
+        }
+        Update: {
+          admin_user_id?: string
+          created_at?: string
+          deleted_at?: string | null
+          expires_at?: string
+          id?: string
+          product_id?: string
+          stock_ids?: string[]
+        }
+        Relationships: []
+      }
+      binance_credentials: {
+        Row: {
+          api_key: string
+          api_secret: string
+          id: number
+          updated_at: string
+        }
+        Insert: {
+          api_key?: string
+          api_secret?: string
+          id?: number
+          updated_at?: string
+        }
+        Update: {
+          api_key?: string
+          api_secret?: string
+          id?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      binance_deposits: {
+        Row: {
+          address: string | null
+          amount_usdt: number
+          created_at: string
+          expires_at: string
+          id: string
+          kind: string
+          meta: Json
+          network: string | null
+          status: string
+          telegram_id: number
+          tx_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          amount_usdt?: number
+          created_at?: string
+          expires_at?: string
+          id?: string
+          kind?: string
+          meta?: Json
+          network?: string | null
+          status?: string
+          telegram_id: number
+          tx_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          amount_usdt?: number
+          created_at?: string
+          expires_at?: string
+          id?: string
+          kind?: string
+          meta?: Json
+          network?: string | null
+          status?: string
+          telegram_id?: number
+          tx_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      binance_used_txs: {
+        Row: {
+          created_at: string
+          tx_id: string
+        }
+        Insert: {
+          created_at?: string
+          tx_id: string
+        }
+        Update: {
+          created_at?: string
+          tx_id?: string
+        }
+        Relationships: []
+      }
+      blockchain_gateways: {
+        Row: {
+          address: string
+          checked_at: string | null
+          created_at: string
+          enabled: boolean
+          message: string
+          network: string
+          updated_at: string
+          verified: boolean
+        }
+        Insert: {
+          address?: string
+          checked_at?: string | null
+          created_at?: string
+          enabled?: boolean
+          message?: string
+          network: string
+          updated_at?: string
+          verified?: boolean
+        }
+        Update: {
+          address?: string
+          checked_at?: string | null
+          created_at?: string
+          enabled?: boolean
+          message?: string
+          network?: string
+          updated_at?: string
+          verified?: boolean
+        }
+        Relationships: []
+      }
+      blockchain_transfers: {
+        Row: {
+          amount: string
+          confirmed: boolean
+          created_at: string
+          matched: boolean
+          network: string
+          occurred_at: string
+          receiver: string
+          sender: string
+          txid: string
+          updated_at: string
+        }
+        Insert: {
+          amount: string
+          confirmed?: boolean
+          created_at?: string
+          matched?: boolean
+          network: string
+          occurred_at: string
+          receiver: string
+          sender: string
+          txid: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: string
+          confirmed?: boolean
+          created_at?: string
+          matched?: boolean
+          network?: string
+          occurred_at?: string
+          receiver?: string
+          sender?: string
+          txid?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blockchain_transfers_network_fkey"
+            columns: ["network"]
+            isOneToOne: false
+            referencedRelation: "blockchain_gateways"
+            referencedColumns: ["network"]
+          },
+        ]
+      }
+      bot_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: string | null
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          value?: string | null
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: string | null
+        }
+        Relationships: []
+      }
+      bot_users: {
+        Row: {
+          balance: number
+          contact_status: string
+          contact_status_at: string | null
+          created_at: string
+          first_name: string | null
+          is_banned: boolean
+          last_name: string | null
+          membership: string
+          ref_code: string | null
+          referral_count: number
+          referral_earnings: number
+          referred_by: number | null
+          state: Json
+          telegram_id: number
+          total_spent: number
+          updated_at: string
+          username: string | null
+        }
+        Insert: {
+          balance?: number
+          contact_status?: string
+          contact_status_at?: string | null
+          created_at?: string
+          first_name?: string | null
+          is_banned?: boolean
+          last_name?: string | null
+          membership?: string
+          ref_code?: string | null
+          referral_count?: number
+          referral_earnings?: number
+          referred_by?: number | null
+          state?: Json
+          telegram_id: number
+          total_spent?: number
+          updated_at?: string
+          username?: string | null
+        }
+        Update: {
+          balance?: number
+          contact_status?: string
+          contact_status_at?: string | null
+          created_at?: string
+          first_name?: string | null
+          is_banned?: boolean
+          last_name?: string | null
+          membership?: string
+          ref_code?: string | null
+          referral_count?: number
+          referral_earnings?: number
+          referred_by?: number | null
+          state?: Json
+          telegram_id?: number
+          total_spent?: number
+          updated_at?: string
+          username?: string | null
+        }
+        Relationships: []
+      }
+      bulk_discounts: {
+        Row: {
+          channel: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          product_ids: string[]
+          tiers: Json
+          updated_at: string
+        }
+        Insert: {
+          channel?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          product_ids?: string[]
+          tiers?: Json
+          updated_at?: string
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          product_ids?: string[]
+          tiers?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      categories: {
+        Row: {
+          channel: string
+          created_at: string
+          emoji: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          channel?: string
+          created_at?: string
+          emoji?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          emoji?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      coupons: {
+        Row: {
+          amount_off: number
+          code: string
+          created_at: string
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          max_uses: number
+          percent: number
+          used_count: number
+        }
+        Insert: {
+          amount_off?: number
+          code: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_uses?: number
+          percent?: number
+          used_count?: number
+        }
+        Update: {
+          amount_off?: number
+          code?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_uses?: number
+          percent?: number
+          used_count?: number
+        }
+        Relationships: []
+      }
+      currency_rates: {
+        Row: {
+          code: string
+          created_at: string
+          is_active: boolean
+          locale_tag: string
+          name: string
+          rate: number
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          is_active?: boolean
+          locale_tag?: string
+          name?: string
+          rate?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          is_active?: boolean
+          locale_tag?: string
+          name?: string
+          rate?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      hero_items: {
+        Row: {
+          accent: string
+          created_at: string
+          id: string
+          image_url: string | null
+          is_active: boolean
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          accent?: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          accent?: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      live_update_events: {
+        Row: {
+          attempts: number
+          created_at: string
+          id: string
+          kind: string
+          last_error: string | null
+          payload: Json
+          ref: string
+          sent_at: string | null
+          status: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          id?: string
+          kind: string
+          last_error?: string | null
+          payload?: Json
+          ref: string
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          last_error?: string | null
+          payload?: Json
+          ref?: string
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      orders: {
+        Row: {
+          coupon_code: string | null
+          created_at: string
+          customer_email: string | null
+          customer_name: string | null
+          delivered_content: string | null
+          delivery_type: string
+          discount: number
+          external_ref: string | null
+          id: string
+          meta: Json
+          order_no: number
+          payment_method: string | null
+          product_id: string | null
+          product_name: string
+          quantity: number
+          referral_credited: boolean
+          reseller_id: string | null
+          source: string
+          status: string
+          telegram_id: number
+          total: number
+          txid: string | null
+          unit_price: number
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          coupon_code?: string | null
+          created_at?: string
+          customer_email?: string | null
+          customer_name?: string | null
+          delivered_content?: string | null
+          delivery_type?: string
+          discount?: number
+          external_ref?: string | null
+          id?: string
+          meta?: Json
+          order_no?: number
+          payment_method?: string | null
+          product_id?: string | null
+          product_name: string
+          quantity?: number
+          referral_credited?: boolean
+          reseller_id?: string | null
+          source?: string
+          status?: string
+          telegram_id?: number
+          total?: number
+          txid?: string | null
+          unit_price?: number
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          coupon_code?: string | null
+          created_at?: string
+          customer_email?: string | null
+          customer_name?: string | null
+          delivered_content?: string | null
+          delivery_type?: string
+          discount?: number
+          external_ref?: string | null
+          id?: string
+          meta?: Json
+          order_no?: number
+          payment_method?: string | null
+          product_id?: string | null
+          product_name?: string
+          quantity?: number
+          referral_credited?: boolean
+          reseller_id?: string | null
+          source?: string
+          status?: string
+          telegram_id?: number
+          total?: number
+          txid?: string | null
+          unit_price?: number
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_reseller_id_fkey"
+            columns: ["reseller_id"]
+            isOneToOne: false
+            referencedRelation: "resellers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_requests: {
+        Row: {
+          admin_note: string | null
+          amount: number
+          created_at: string
+          id: string
+          method: string
+          sender_info: string | null
+          status: string
+          telegram_id: number
+          txid: string | null
+          updated_at: string
+        }
+        Insert: {
+          admin_note?: string | null
+          amount?: number
+          created_at?: string
+          id?: string
+          method: string
+          sender_info?: string | null
+          status?: string
+          telegram_id: number
+          txid?: string | null
+          updated_at?: string
+        }
+        Update: {
+          admin_note?: string | null
+          amount?: number
+          created_at?: string
+          id?: string
+          method?: string
+          sender_info?: string | null
+          status?: string
+          telegram_id?: number
+          txid?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      product_categories: {
+        Row: {
+          category_id: string
+          created_at: string
+          product_id: string
+          updated_at: string
+        }
+        Insert: {
+          category_id: string
+          created_at?: string
+          product_id: string
+          updated_at?: string
+        }
+        Update: {
+          category_id?: string
+          created_at?: string
+          product_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_categories_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_categories_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_slugs: {
+        Row: {
+          created_at: string
+          is_current: boolean
+          product_id: string
+          slug: string
+        }
+        Insert: {
+          created_at?: string
+          is_current?: boolean
+          product_id: string
+          slug: string
+        }
+        Update: {
+          created_at?: string
+          is_current?: boolean
+          product_id?: string
+          slug?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_slugs_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      products: {
+        Row: {
+          api_price: number | null
+          badge: string | null
+          bot_media_url: string | null
+          category_id: string | null
+          cost_price: number | null
+          created_at: string
+          customer_alerts_enabled: boolean
+          delivery_time: string | null
+          delivery_type: string
+          description: string | null
+          details: Json
+          emoji: string | null
+          featured_rank: number
+          flash_discount: number | null
+          flash_ends_at: string | null
+          flash_regular_price: number | null
+          flash_saved_old_price: number | null
+          id: string
+          image_url: string | null
+          important_note: string | null
+          is_active: boolean
+          manual_note: string | null
+          manual_stock_limited: boolean
+          name: string
+          old_price: number | null
+          owner_reseller_id: string | null
+          preorder_enabled: boolean
+          preorder_percent: number
+          price: number
+          quick_guide: string | null
+          sort_order: number
+          supplier_external_id: string | null
+          supplier_id: string | null
+          supplier_stock: number
+          telegram_custom_emoji_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          api_price?: number | null
+          badge?: string | null
+          bot_media_url?: string | null
+          category_id?: string | null
+          cost_price?: number | null
+          created_at?: string
+          customer_alerts_enabled?: boolean
+          delivery_time?: string | null
+          delivery_type?: string
+          description?: string | null
+          details?: Json
+          emoji?: string | null
+          featured_rank?: number
+          flash_discount?: number | null
+          flash_ends_at?: string | null
+          flash_regular_price?: number | null
+          flash_saved_old_price?: number | null
+          id?: string
+          image_url?: string | null
+          important_note?: string | null
+          is_active?: boolean
+          manual_note?: string | null
+          manual_stock_limited?: boolean
+          name: string
+          old_price?: number | null
+          owner_reseller_id?: string | null
+          preorder_enabled?: boolean
+          preorder_percent?: number
+          price?: number
+          quick_guide?: string | null
+          sort_order?: number
+          supplier_external_id?: string | null
+          supplier_id?: string | null
+          supplier_stock?: number
+          telegram_custom_emoji_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          api_price?: number | null
+          badge?: string | null
+          bot_media_url?: string | null
+          category_id?: string | null
+          cost_price?: number | null
+          created_at?: string
+          customer_alerts_enabled?: boolean
+          delivery_time?: string | null
+          delivery_type?: string
+          description?: string | null
+          details?: Json
+          emoji?: string | null
+          featured_rank?: number
+          flash_discount?: number | null
+          flash_ends_at?: string | null
+          flash_regular_price?: number | null
+          flash_saved_old_price?: number | null
+          id?: string
+          image_url?: string | null
+          important_note?: string | null
+          is_active?: boolean
+          manual_note?: string | null
+          manual_stock_limited?: boolean
+          name?: string
+          old_price?: number | null
+          owner_reseller_id?: string | null
+          preorder_enabled?: boolean
+          preorder_percent?: number
+          price?: number
+          quick_guide?: string | null
+          sort_order?: number
+          supplier_external_id?: string | null
+          supplier_id?: string | null
+          supplier_stock?: number
+          telegram_custom_emoji_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_owner_reseller_id_fkey"
+            columns: ["owner_reseller_id"]
+            isOneToOne: false
+            referencedRelation: "resellers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string | null
+          full_name: string
+          id: string
+          is_banned: boolean
+          ref_code: string | null
+          referral_count: number
+          referral_earnings: number
+          referred_by: string | null
+          telegram_id: number | null
+          updated_at: string
+          wallet_balance: number
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id: string
+          is_banned?: boolean
+          ref_code?: string | null
+          referral_count?: number
+          referral_earnings?: number
+          referred_by?: string | null
+          telegram_id?: number | null
+          updated_at?: string
+          wallet_balance?: number
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id?: string
+          is_banned?: boolean
+          ref_code?: string | null
+          referral_count?: number
+          referral_earnings?: number
+          referred_by?: string | null
+          telegram_id?: number | null
+          updated_at?: string
+          wallet_balance?: number
+        }
+        Relationships: []
+      }
+      redeem_codes: {
+        Row: {
+          amount: number
+          code: string
+          created_at: string
+          id: string
+          is_active: boolean
+          used_at: string | null
+          used_by: number | null
+        }
+        Insert: {
+          amount?: number
+          code: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          used_at?: string | null
+          used_by?: number | null
+        }
+        Update: {
+          amount?: number
+          code?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          used_at?: string | null
+          used_by?: number | null
+        }
+        Relationships: []
+      }
+      referral_commissions: {
+        Row: {
+          amount: number
+          buyer_telegram_id: number | null
+          buyer_user_id: string | null
+          channel: string
+          created_at: string
+          id: string
+          order_id: string | null
+          order_no: number | null
+          percent: number
+          reason: string | null
+          referrer_telegram_id: number | null
+          referrer_user_id: string | null
+          reversed_amount: number
+          reversed_at: string | null
+          status: string
+        }
+        Insert: {
+          amount?: number
+          buyer_telegram_id?: number | null
+          buyer_user_id?: string | null
+          channel?: string
+          created_at?: string
+          id?: string
+          order_id?: string | null
+          order_no?: number | null
+          percent?: number
+          reason?: string | null
+          referrer_telegram_id?: number | null
+          referrer_user_id?: string | null
+          reversed_amount?: number
+          reversed_at?: string | null
+          status?: string
+        }
+        Update: {
+          amount?: number
+          buyer_telegram_id?: number | null
+          buyer_user_id?: string | null
+          channel?: string
+          created_at?: string
+          id?: string
+          order_id?: string | null
+          order_no?: number | null
+          percent?: number
+          reason?: string | null
+          referrer_telegram_id?: number | null
+          referrer_user_id?: string | null
+          reversed_amount?: number
+          reversed_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referral_commissions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referral_credit_events: {
+        Row: {
+          awarded_on: string | null
+          created_at: string
+          credits: number
+          id: string
+          invitee_telegram_id: number
+          inviter_telegram_id: number
+          status: string
+        }
+        Insert: {
+          awarded_on?: string | null
+          created_at?: string
+          credits?: number
+          id?: string
+          invitee_telegram_id: number
+          inviter_telegram_id: number
+          status?: string
+        }
+        Update: {
+          awarded_on?: string | null
+          created_at?: string
+          credits?: number
+          id?: string
+          invitee_telegram_id?: number
+          inviter_telegram_id?: number
+          status?: string
+        }
+        Relationships: []
+      }
+      referral_credit_purchases: {
+        Row: {
+          created_at: string
+          credits: number
+          id: string
+          name: string
+          telegram_id: number
+        }
+        Insert: {
+          created_at?: string
+          credits?: number
+          id?: string
+          name: string
+          telegram_id: number
+        }
+        Update: {
+          created_at?: string
+          credits?: number
+          id?: string
+          name?: string
+          telegram_id?: number
+        }
+        Relationships: []
+      }
+      referral_credits: {
+        Row: {
+          created_at: string
+          earned: number
+          spent: number
+          telegram_id: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          earned?: number
+          spent?: number
+          telegram_id: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          earned?: number
+          spent?: number
+          telegram_id?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      reseller_applications: {
+        Row: {
+          admin_note: string | null
+          approved_at: string | null
+          channel: string
+          created_at: string
+          email: string
+          id: string
+          invite_token: string | null
+          message: string | null
+          monthly_volume: string | null
+          name: string
+          reseller_id: string | null
+          status: string
+          telegram: string | null
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          admin_note?: string | null
+          approved_at?: string | null
+          channel?: string
+          created_at?: string
+          email: string
+          id?: string
+          invite_token?: string | null
+          message?: string | null
+          monthly_volume?: string | null
+          name: string
+          reseller_id?: string | null
+          status?: string
+          telegram?: string | null
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          admin_note?: string | null
+          approved_at?: string | null
+          channel?: string
+          created_at?: string
+          email?: string
+          id?: string
+          invite_token?: string | null
+          message?: string | null
+          monthly_volume?: string | null
+          name?: string
+          reseller_id?: string | null
+          status?: string
+          telegram?: string | null
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reseller_applications_reseller_id_fkey"
+            columns: ["reseller_id"]
+            isOneToOne: false
+            referencedRelation: "resellers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reseller_product_prices: {
+        Row: {
+          created_at: string
+          id: string
+          min_qty: number
+          price: number
+          product_id: string
+          reseller_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          min_qty?: number
+          price?: number
+          product_id: string
+          reseller_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          min_qty?: number
+          price?: number
+          product_id?: string
+          reseller_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reseller_product_prices_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reseller_product_prices_reseller_id_fkey"
+            columns: ["reseller_id"]
+            isOneToOne: false
+            referencedRelation: "resellers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reseller_topups: {
+        Row: {
+          admin_note: string | null
+          amount: number
+          created_at: string
+          id: string
+          method: string
+          reseller_id: string
+          sender_info: string | null
+          status: string
+          txid: string | null
+          updated_at: string
+        }
+        Insert: {
+          admin_note?: string | null
+          amount?: number
+          created_at?: string
+          id?: string
+          method?: string
+          reseller_id: string
+          sender_info?: string | null
+          status?: string
+          txid?: string | null
+          updated_at?: string
+        }
+        Update: {
+          admin_note?: string | null
+          amount?: number
+          created_at?: string
+          id?: string
+          method?: string
+          reseller_id?: string
+          sender_info?: string | null
+          status?: string
+          txid?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reseller_topups_reseller_id_fkey"
+            columns: ["reseller_id"]
+            isOneToOne: false
+            referencedRelation: "resellers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reseller_transactions: {
+        Row: {
+          amount: number
+          balance_after: number
+          created_at: string
+          id: string
+          note: string | null
+          reference: string | null
+          reseller_id: string
+          type: string
+        }
+        Insert: {
+          amount?: number
+          balance_after?: number
+          created_at?: string
+          id?: string
+          note?: string | null
+          reference?: string | null
+          reseller_id: string
+          type?: string
+        }
+        Update: {
+          amount?: number
+          balance_after?: number
+          created_at?: string
+          id?: string
+          note?: string | null
+          reference?: string | null
+          reseller_id?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reseller_transactions_reseller_id_fkey"
+            columns: ["reseller_id"]
+            isOneToOne: false
+            referencedRelation: "resellers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      resellers: {
+        Row: {
+          allow_bot: boolean
+          allow_website: boolean
+          api_key: string
+          balance: number
+          bot_username: string | null
+          created_at: string
+          discount_percent: number
+          email: string | null
+          id: string
+          is_active: boolean
+          last_used_at: string | null
+          markup_percent: number
+          name: string
+          notes: string | null
+          site_name: string | null
+          site_url: string | null
+          support_contact: string | null
+          telegram_id: number | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          allow_bot?: boolean
+          allow_website?: boolean
+          api_key: string
+          balance?: number
+          bot_username?: string | null
+          created_at?: string
+          discount_percent?: number
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          last_used_at?: string | null
+          markup_percent?: number
+          name: string
+          notes?: string | null
+          site_name?: string | null
+          site_url?: string | null
+          support_contact?: string | null
+          telegram_id?: number | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          allow_bot?: boolean
+          allow_website?: boolean
+          api_key?: string
+          balance?: number
+          bot_username?: string | null
+          created_at?: string
+          discount_percent?: number
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          last_used_at?: string | null
+          markup_percent?: number
+          name?: string
+          notes?: string | null
+          site_name?: string | null
+          site_url?: string | null
+          support_contact?: string | null
+          telegram_id?: number | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      stock_alerts: {
+        Row: {
+          created_at: string
+          id: string
+          notified_at: string | null
+          product_id: string
+          telegram_id: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          notified_at?: string | null
+          product_id: string
+          telegram_id: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notified_at?: string | null
+          product_id?: string
+          telegram_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_alerts_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_counters: {
+        Row: {
+          available: number
+          product_id: string
+          updated_at: string
+        }
+        Insert: {
+          available?: number
+          product_id: string
+          updated_at?: string
+        }
+        Update: {
+          available?: number
+          product_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_counters_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: true
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_items: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          is_sold: boolean
+          product_id: string
+          sold_at: string | null
+          sold_to: number | null
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          is_sold?: boolean
+          product_id: string
+          sold_at?: string | null
+          sold_to?: number | null
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          is_sold?: boolean
+          product_id?: string
+          sold_at?: string | null
+          sold_to?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_notification_dispatch: {
+        Row: {
+          created_at: string
+          id: boolean
+          next_claim_at: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: boolean
+          next_claim_at?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: boolean
+          next_claim_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      stock_notification_events: {
+        Row: {
+          added_qty: number
+          attempts: number
+          audience_message: Json | null
+          channel_sent: boolean
+          claimed_at: string | null
+          created_at: string
+          delivered_at: string | null
+          dm_cursor: number
+          event_key: string
+          id: string
+          kind: string
+          last_error: string | null
+          new_price: number | null
+          next_attempt_at: string
+          old_price: number | null
+          product_id: string | null
+          product_snapshot: Json | null
+          source: string
+          status: string
+          stock: number
+          updated_at: string
+        }
+        Insert: {
+          added_qty?: number
+          attempts?: number
+          audience_message?: Json | null
+          channel_sent?: boolean
+          claimed_at?: string | null
+          created_at?: string
+          delivered_at?: string | null
+          dm_cursor?: number
+          event_key: string
+          id?: string
+          kind: string
+          last_error?: string | null
+          new_price?: number | null
+          next_attempt_at?: string
+          old_price?: number | null
+          product_id?: string | null
+          product_snapshot?: Json | null
+          source: string
+          status?: string
+          stock?: number
+          updated_at?: string
+        }
+        Update: {
+          added_qty?: number
+          attempts?: number
+          audience_message?: Json | null
+          channel_sent?: boolean
+          claimed_at?: string | null
+          created_at?: string
+          delivered_at?: string | null
+          dm_cursor?: number
+          event_key?: string
+          id?: string
+          kind?: string
+          last_error?: string | null
+          new_price?: number | null
+          next_attempt_at?: string
+          old_price?: number | null
+          product_id?: string | null
+          product_snapshot?: Json | null
+          source?: string
+          status?: string
+          stock?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_notification_events_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_notification_recipients: {
+        Row: {
+          attempts: number
+          claimed_at: string | null
+          created_at: string
+          event_id: string
+          last_error: string | null
+          next_attempt_at: string
+          status: string
+          telegram_id: number
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          claimed_at?: string | null
+          created_at?: string
+          event_id: string
+          last_error?: string | null
+          next_attempt_at?: string
+          status?: string
+          telegram_id: number
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string | null
+          created_at?: string
+          event_id?: string
+          last_error?: string | null
+          next_attempt_at?: string
+          status?: string
+          telegram_id?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_notification_recipients_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "stock_notification_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier_products: {
+        Row: {
+          cost_price: number
+          created_at: string
+          currency: string
+          description: string | null
+          external_id: string
+          id: string
+          is_listed: boolean
+          last_synced_at: string
+          markup_fixed: number | null
+          markup_percent: number | null
+          min_qty: number
+          name: string
+          override_cost_base: number | null
+          price_override: number | null
+          product_id: string | null
+          raw: Json | null
+          stock: number
+          supplier_id: string
+        }
+        Insert: {
+          cost_price?: number
+          created_at?: string
+          currency?: string
+          description?: string | null
+          external_id: string
+          id?: string
+          is_listed?: boolean
+          last_synced_at?: string
+          markup_fixed?: number | null
+          markup_percent?: number | null
+          min_qty?: number
+          name: string
+          override_cost_base?: number | null
+          price_override?: number | null
+          product_id?: string | null
+          raw?: Json | null
+          stock?: number
+          supplier_id: string
+        }
+        Update: {
+          cost_price?: number
+          created_at?: string
+          currency?: string
+          description?: string | null
+          external_id?: string
+          id?: string
+          is_listed?: boolean
+          last_synced_at?: string
+          markup_fixed?: number | null
+          markup_percent?: number | null
+          min_qty?: number
+          name?: string
+          override_cost_base?: number | null
+          price_override?: number | null
+          product_id?: string | null
+          raw?: Json | null
+          stock?: number
+          supplier_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_products_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_products_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier_review_queue: {
+        Row: {
+          cost_price: number
+          created_at: string
+          decided_at: string | null
+          external_id: string
+          id: string
+          name: string
+          price: number
+          product_id: string | null
+          reason: string
+          snapshot: Json
+          status: string
+          stock: number
+          supplier_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          cost_price?: number
+          created_at?: string
+          decided_at?: string | null
+          external_id: string
+          id?: string
+          name?: string
+          price?: number
+          product_id?: string | null
+          reason?: string
+          snapshot?: Json
+          status?: string
+          stock?: number
+          supplier_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cost_price?: number
+          created_at?: string
+          decided_at?: string | null
+          external_id?: string
+          id?: string
+          name?: string
+          price?: number
+          product_id?: string | null
+          reason?: string
+          snapshot?: Json
+          status?: string
+          stock?: number
+          supplier_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_review_queue_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_review_queue_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier_sync_runs: {
+        Row: {
+          changed: number
+          checked: number
+          created_at: string
+          duration_ms: number
+          error: string | null
+          finished_at: string
+          id: string
+          ok: boolean
+          source: string
+          started_at: string
+          supplier_id: string | null
+        }
+        Insert: {
+          changed?: number
+          checked?: number
+          created_at?: string
+          duration_ms?: number
+          error?: string | null
+          finished_at?: string
+          id?: string
+          ok?: boolean
+          source?: string
+          started_at?: string
+          supplier_id?: string | null
+        }
+        Update: {
+          changed?: number
+          checked?: number
+          created_at?: string
+          duration_ms?: number
+          error?: string | null
+          finished_at?: string
+          id?: string
+          ok?: boolean
+          source?: string
+          started_at?: string
+          supplier_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_sync_runs_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      suppliers: {
+        Row: {
+          api_key: string | null
+          base_url: string
+          created_at: string
+          id: string
+          is_enabled: boolean
+          key: string
+          last_status: string | null
+          last_synced_at: string | null
+          markup_fixed: number
+          markup_percent: number
+          name: string
+        }
+        Insert: {
+          api_key?: string | null
+          base_url: string
+          created_at?: string
+          id?: string
+          is_enabled?: boolean
+          key: string
+          last_status?: string | null
+          last_synced_at?: string | null
+          markup_fixed?: number
+          markup_percent?: number
+          name: string
+        }
+        Update: {
+          api_key?: string | null
+          base_url?: string
+          created_at?: string
+          id?: string
+          is_enabled?: boolean
+          key?: string
+          last_status?: string | null
+          last_synced_at?: string | null
+          markup_fixed?: number
+          markup_percent?: number
+          name?: string
+        }
+        Relationships: []
+      }
+      support_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          sender: string
+          sender_name: string | null
+          ticket_id: string
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          sender?: string
+          sender_name?: string | null
+          ticket_id: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          sender?: string
+          sender_name?: string | null
+          ticket_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_messages_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_tickets: {
+        Row: {
+          created_at: string
+          id: string
+          last_message: string | null
+          status: string
+          subject: string
+          telegram_id: number | null
+          ticket_no: number
+          unread_admin: number
+          unread_user: number
+          updated_at: string
+          username: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          last_message?: string | null
+          status?: string
+          subject?: string
+          telegram_id?: number | null
+          ticket_no?: number
+          unread_admin?: number
+          unread_user?: number
+          updated_at?: string
+          username?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_message?: string | null
+          status?: string
+          subject?: string
+          telegram_id?: number | null
+          ticket_no?: number
+          unread_admin?: number
+          unread_user?: number
+          updated_at?: string
+          username?: string | null
+        }
+        Relationships: []
+      }
+      transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          method: string | null
+          note: string | null
+          reference: string | null
+          status: string
+          telegram_id: number
+          type: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          id?: string
+          method?: string | null
+          note?: string | null
+          reference?: string | null
+          status?: string
+          telegram_id: number
+          type: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          method?: string | null
+          note?: string | null
+          reference?: string | null
+          status?: string
+          telegram_id?: number
+          type?: string
+        }
+        Relationships: []
+      }
+      user_product_prices: {
+        Row: {
+          created_at: string
+          id: string
+          min_qty: number
+          price: number
+          product_id: string
+          telegram_id: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          min_qty?: number
+          price: number
+          product_id: string
+          telegram_id: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          min_qty?: number
+          price?: number
+          product_id?: string
+          telegram_id?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_product_prices_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      visibility_alerts: {
+        Row: {
+          created_at: string
+          detail: string | null
+          id: string
+          product_id: string | null
+          product_name: string
+          resolved: boolean
+          surface: string
+        }
+        Insert: {
+          created_at?: string
+          detail?: string | null
+          id?: string
+          product_id?: string | null
+          product_name?: string
+          resolved?: boolean
+          surface?: string
+        }
+        Update: {
+          created_at?: string
+          detail?: string | null
+          id?: string
+          product_id?: string | null
+          product_name?: string
+          resolved?: boolean
+          surface?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "visibility_alerts_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wallet_transactions: {
+        Row: {
+          amount: number
+          balance_after: number
+          created_at: string
+          id: string
+          note: string | null
+          reference: string | null
+          type: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          balance_after?: number
+          created_at?: string
+          id?: string
+          note?: string | null
+          reference?: string | null
+          type?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          balance_after?: number
+          created_at?: string
+          id?: string
+          note?: string | null
+          reference?: string | null
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
-      [_ in never]: never
+      public_products: {
+        Row: {
+          badge: string | null
+          category_id: string | null
+          created_at: string | null
+          delivery_time: string | null
+          delivery_type: string | null
+          description: string | null
+          details: Json | null
+          emoji: string | null
+          featured_rank: number | null
+          flash_ends_at: string | null
+          id: string | null
+          image_url: string | null
+          important_note: string | null
+          instant: boolean | null
+          is_active: boolean | null
+          manual_stock_limited: boolean | null
+          name: string | null
+          old_price: number | null
+          price: number | null
+          quick_guide: string | null
+          sort_order: number | null
+          stock: number | null
+          updated_at: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
-      [_ in never]: never
+      active_stock_notification_claims: {
+        Args: { _event_ids: string[]; _telegram_ids: number[] }
+        Returns: {
+          event_id: string
+          telegram_id: number
+        }[]
+      }
+      admin_alert_queue: { Args: { _offset?: number }; Returns: Json }
+      admin_bot_user_stats: { Args: never; Returns: Json }
+      admin_cancel_pending_alerts: {
+        Args: { _event_id?: string }
+        Returns: Json
+      }
+      admin_delete_exported_stock: {
+        Args: { _admin_user_id: string; _export_id: string }
+        Returns: Json
+      }
+      admin_export_unsold_stock: {
+        Args: { _admin_user_id: string; _product_id: string; _quantity: number }
+        Returns: Json
+      }
+      admin_find_order_ids: { Args: { _code: string }; Returns: string[] }
+      apply_supplier_snapshot: {
+        Args: {
+          _fetched_at: string
+          _product_updates: Json
+          _rows: Json
+          _status?: string
+          _supplier_id: string
+        }
+        Returns: Json
+      }
+      bot_user_admin_adjust: {
+        Args: { _amount: number; _note?: string; _telegram_id: number }
+        Returns: Json
+      }
+      bot_user_credit: {
+        Args: {
+          _amount: number
+          _method?: string
+          _note?: string
+          _reference?: string
+          _telegram_id: number
+          _type?: string
+        }
+        Returns: Json
+      }
+      bot_user_debit: {
+        Args: {
+          _amount: number
+          _method?: string
+          _note?: string
+          _reference?: string
+          _telegram_id: number
+        }
+        Returns: Json
+      }
+      claim_stock_items: {
+        Args: { _product_id: string; _qty: number; _sold_to?: number }
+        Returns: {
+          content: string
+          created_at: string
+          id: string
+          is_sold: boolean
+          product_id: string
+          sold_at: string | null
+          sold_to: number | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "stock_items"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      claim_stock_notification: {
+        Args: never
+        Returns: {
+          added_qty: number
+          attempts: number
+          audience_message: Json | null
+          channel_sent: boolean
+          claimed_at: string | null
+          created_at: string
+          delivered_at: string | null
+          dm_cursor: number
+          event_key: string
+          id: string
+          kind: string
+          last_error: string | null
+          new_price: number | null
+          next_attempt_at: string
+          old_price: number | null
+          product_id: string | null
+          product_snapshot: Json | null
+          source: string
+          status: string
+          stock: number
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "stock_notification_events"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      claim_stock_notification_recipients: {
+        Args: never
+        Returns: {
+          event_id: string
+          message: Json
+          telegram_id: number
+        }[]
+      }
+      claim_stock_notification_recipients_fast: {
+        Args: never
+        Returns: {
+          event_id: string
+          message: Json
+          telegram_id: number
+        }[]
+      }
+      cleanup_old_logs: { Args: never; Returns: Json }
+      enqueue_bot_broadcast: {
+        Args: { _event_key: string; _message: Json }
+        Returns: Json
+      }
+      enqueue_product_list: {
+        Args: { _event_key: string; _groups: number[]; _message: Json }
+        Returns: Json
+      }
+      enqueue_stock_notification: {
+        Args: {
+          _added_qty?: number
+          _event_key: string
+          _kind: string
+          _new_price?: number
+          _old_price?: number
+          _product_id: string
+          _source: string
+          _stock?: number
+        }
+        Returns: string
+      }
+      expire_bot_checkouts: { Args: { _cutoff: string }; Returns: number }
+      finish_stock_notification: {
+        Args: { _delivered: boolean; _error?: string; _id: string }
+        Returns: undefined
+      }
+      fulfill_charged_reseller_stock: {
+        Args: { _order_id: string }
+        Returns: Json
+      }
+      fulfill_paid_inhouse_order: { Args: { _order_id: string }; Returns: Json }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      live_update_enqueue: {
+        Args: { _kind: string; _payload: Json; _ref: string }
+        Returns: undefined
+      }
+      product_list_progress: { Args: { _admin_id: string }; Returns: Json }
+      product_slugify: { Args: { _name: string }; Returns: string }
+      profile_wallet_credit: {
+        Args: {
+          _amount: number
+          _note?: string
+          _reference?: string
+          _type?: string
+          _user_id: string
+        }
+        Returns: Json
+      }
+      read_customer_orders: {
+        Args: { _email: string; _user_id: string }
+        Returns: {
+          created_at: string
+          delivered_content: string
+          delivery_type: string
+          order_no: number
+          payment_method: string
+          product_name: string
+          quantity: number
+          status: string
+          total: number
+          txid: string
+          unit_price: number
+        }[]
+      }
+      read_public_products: {
+        Args: never
+        Returns: {
+          badge: string
+          category_id: string
+          created_at: string
+          delivery_time: string
+          delivery_type: string
+          description: string
+          details: Json
+          emoji: string
+          featured_rank: number
+          flash_ends_at: string
+          id: string
+          image_url: string
+          important_note: string
+          instant: boolean
+          is_active: boolean
+          manual_stock_limited: boolean
+          name: string
+          old_price: number
+          price: number
+          quick_guide: string
+          sort_order: number
+          stock: number
+          updated_at: string
+        }[]
+      }
+      record_blockchain_website_check: {
+        Args: { _note: string; _order_id: string }
+        Returns: undefined
+      }
+      record_bot_contact: {
+        Args: { _observed_at: string; _status: string; _telegram_id: number }
+        Returns: undefined
+      }
+      record_bybit_website_check: {
+        Args: { _note: string; _order_id: string }
+        Returns: undefined
+      }
+      redeem_code_claim: {
+        Args: { _code: string; _telegram_id: number }
+        Returns: Json
+      }
+      referral_award: { Args: { _order_id: string }; Returns: Json }
+      referral_credit_award: {
+        Args: {
+          _cap: number
+          _credits: number
+          _invitee: number
+          _inviter: number
+        }
+        Returns: number
+      }
+      referral_credit_flush: {
+        Args: { _cap: number; _inviter: number }
+        Returns: number
+      }
+      referral_credit_spend: {
+        Args: { _credits: number; _name?: string; _tid: number }
+        Returns: boolean
+      }
+      referral_reverse: { Args: { _order_id: string }; Returns: Json }
+      referral_setting: {
+        Args: { _fallback: string; _key: string }
+        Returns: string
+      }
+      release_stock_notification: { Args: { _id: string }; Returns: undefined }
+      reseller_adjust_balance: {
+        Args: {
+          _amount: number
+          _note: string
+          _reference: string
+          _reseller_id: string
+          _type: string
+        }
+        Returns: number
+      }
+      retry_latest_stock_notification: {
+        Args: { _product_id: string }
+        Returns: boolean
+      }
+      set_manual_stock: {
+        Args: { _pid: string; _qty: number }
+        Returns: undefined
+      }
+      settle_blockchain_bot: {
+        Args: {
+          _amount: number
+          _deliverable?: boolean
+          _deposit_id: string
+          _txid: string
+        }
+        Returns: Json
+      }
+      settle_blockchain_website: {
+        Args: { _amount: number; _order_id: string; _txid: string }
+        Returns: Json
+      }
+      settle_bot_checkout: {
+        Args: {
+          _amount: number
+          _deliverable: boolean
+          _deposit_id: string
+          _method: string
+          _txid: string
+        }
+        Returns: Json
+      }
+      settle_bybit_bot: {
+        Args: {
+          _amount: number
+          _deliverable?: boolean
+          _deposit_id: string
+          _txid: string
+        }
+        Returns: Json
+      }
+      settle_bybit_website: {
+        Args: { _amount: number; _order_id: string; _txid: string }
+        Returns: Json
+      }
+      stock_counter_bump: {
+        Args: { _d: number; _pid: string }
+        Returns: undefined
+      }
+      stock_counts: {
+        Args: { _product_ids?: string[] }
+        Returns: {
+          available: number
+          product_id: string
+        }[]
+      }
+      take_manual_stock: {
+        Args: { _pid: string; _qty: number }
+        Returns: boolean
+      }
+      track_bot_message: {
+        Args: { _message_id: number; _telegram_id: number }
+        Returns: undefined
+      }
+      update_stock_notification_progress: {
+        Args: { _channel_sent?: boolean; _dm_cursor?: number; _id: string }
+        Returns: undefined
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "moderator" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +2531,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "moderator", "user"],
+    },
   },
 } as const

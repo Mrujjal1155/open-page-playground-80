@@ -7,6 +7,10 @@ type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
 };
 
+type ExecutionContext = {
+  waitUntil: (promise: Promise<unknown>) => void;
+};
+
 let serverEntryPromise: Promise<ServerEntry> | undefined;
 
 async function getServerEntry(): Promise<ServerEntry> {
@@ -47,9 +51,30 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      // Let bookkeeping run after the response instead of delaying it.
+      try {
+        const { setExecutionCtx } = await import("./lib/bg.server");
+        setExecutionCtx(ctx);
+      } catch {
+        /* non-worker runtime → background work is awaited inline */
+      }
+      // Keep the Telegram webhook registered without any manual step.
+      try {
+        const { ensureWebhookOnce } = await import("./lib/bot/ensure-webhook.server");
+        ensureWebhookOnce();
+      } catch (error) {
+        console.error("Webhook ensure skipped:", error);
+      }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      const out = await normalizeCatastrophicSsrResponse(response);
+      try {
+        out.headers.set("X-Frame-Options", "SAMEORIGIN");
+        out.headers.set("Content-Security-Policy", "frame-ancestors 'self' https://*.lovable.app https://*.lovable.dev https://lovable.dev");
+        out.headers.set("X-Content-Type-Options", "nosniff");
+        out.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+      } catch { /* immutable headers */ }
+      return out;
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {
@@ -57,5 +82,29 @@ export default {
         headers: { "content-type": "text/html; charset=utf-8" },
       });
     }
+  },
+  scheduled(_controller: unknown, _env: unknown, ctx: ExecutionContext) {
+    ctx.waitUntil(
+      import("./lib/suppliers/sync.server")
+        .then(async ({ drainAllNotifications, maybeAutoSyncSuppliers }) => {
+          // Independent work: slow supplier catalogues cannot delay alerts.
+          await Promise.allSettled([
+            drainAllNotifications(),
+            import("./lib/bot/stock-audience.server").then(async ({ drainStockAudience }) => {
+              const { supabaseAdmin } = await import("./integrations/supabase/client.server");
+              return drainStockAudience(supabaseAdmin);
+            }),
+            maybeAutoSyncSuppliers(),
+            import("./lib/bot/engine.server").then(({ sweepEpsDeposits }) => sweepEpsDeposits()),
+            import("./lib/reseller/charged-stock.server").then(({ recoverChargedResellerStock }) => recoverChargedResellerStock()),
+          ]);
+          // After supplier stock refresh: deliver queued pre-orders in serial.
+          const { fulfillPreorders } = await import("./lib/bot/preorder.server");
+          await fulfillPreorders().catch((e) => console.error("Pre-order drain failed:", e));
+          const { recoverUnchargedResellerOrders } = await import("./lib/reseller/recover.server");
+          await recoverUnchargedResellerOrders().catch((e) => console.error("Reseller order recovery failed:", e));
+        })
+        .catch((error) => console.error("Scheduled supplier sync failed:", error)),
+    );
   },
 };

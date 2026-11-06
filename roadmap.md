@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Repair imported-store preview typing using its exact source schema contract; generated database types and payment behavior unchanged. Latest build OK; storefront and admin sign-in open without browser errors. Connected database remains empty, so signed-in management and paid flows still await setup.
+
 - [x] Audit Telegram Business documentation, existing @QORIX3_bot source/backend and safe product/order data integration; prepare an approval plan without changing tickets, shop or live connections.
 - [x] Receive plan approval, link Online's existing Telegram connection and verify live identity as @QORIX3_bot; getWebhookInfo confirms unchanged qorixlab.com webhook and four existing update subscriptions. No customer messages sent or webhook changed.
 - [ ] Implement personal-inbox Business AI, human takeover and per-chat controls; compatibility gate blocked: live getMe reports can_connect_to_business=false. Owner must enable Business Mode in BotFather, then verify account Business connection/rights. Backend hosted settings and AI validity remain unverified; no app code or schema changed.

@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Repair imported-store preview typing using its exact schema contract without altering generated database types or existing payment behavior; verify preview and report unapplied database setup separately.
+- [x] Repair imported-store preview typing using its exact source schema contract; generated database types and payment behavior unchanged. Latest build OK; storefront and admin sign-in open without browser errors. Connected database remains empty, so signed-in management and paid flows still await setup.
 
 - [x] Audit Telegram Business documentation, existing @QORIX3_bot source/backend and safe product/order data integration; prepare an approval plan without changing tickets, shop or live connections.
 - [x] Receive plan approval, link Online's existing Telegram connection and verify live identity as @QORIX3_bot; getWebhookInfo confirms unchanged qorixlab.com webhook and four existing update subscriptions. No customer messages sent or webhook changed.

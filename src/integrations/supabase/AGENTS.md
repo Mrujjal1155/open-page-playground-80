@@ -1,0 +1,1 @@
+- Imported store clients use `store-schema.ts` as the explicit application contract while setup is pending; generated `types.ts` remains the connected database's actual snapshot, avoiding fake generated schemas or unchecked clients.

@@ -10,33 +10,878 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as AdminRouteRouteImport } from './routes/admin/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BotRouteImport } from './routes/bot'
+import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as ContactRouteImport } from './routes/contact'
+import { Route as FaqRouteImport } from './routes/faq'
+import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as RefundRouteImport } from './routes/refund'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as TelegramBotRouteImport } from './routes/telegram-bot'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TrackRouteImport } from './routes/track'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminAlertsRouteImport } from './routes/admin/alerts'
+import { Route as AdminAnalyticsRouteImport } from './routes/admin/analytics'
+import { Route as AdminBinanceRouteImport } from './routes/admin/binance'
+import { Route as AdminBulkRouteImport } from './routes/admin/bulk'
+import { Route as AdminCodesRouteImport } from './routes/admin/codes'
+import { Route as AdminGatewayPaymentsRouteImport } from './routes/admin/gateway-payments'
+import { Route as AdminOrdersRouteImport } from './routes/admin/orders'
+import { Route as AdminPaymentsRouteImport } from './routes/admin/payments'
+import { Route as AdminProductsRouteImport } from './routes/admin/products'
+import { Route as AdminResellerPricesRouteImport } from './routes/admin/reseller-prices'
+import { Route as AdminResellersRouteImport } from './routes/admin/resellers'
+import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
+import { Route as AdminSiteRouteImport } from './routes/admin/site'
+import { Route as AdminSuppliersRouteImport } from './routes/admin/suppliers'
+import { Route as AdminSupportRouteImport } from './routes/admin/support'
+import { Route as AdminUserPricesRouteImport } from './routes/admin/user-prices'
+import { Route as AdminUsersRouteImport } from './routes/admin/users'
+import { Route as AdminWebhookRouteImport } from './routes/admin/webhook'
+import { Route as OrderConfirmationRouteImport } from './routes/order.confirmation'
+import { Route as ResellerIndexRouteImport } from './routes/reseller.index'
+import { Route as ResellerDocsRouteImport } from './routes/reseller.docs'
+import { Route as ResellerStartRouteImport } from './routes/reseller.start'
+import { Route as StoreIndexRouteImport } from './routes/store.index'
+import { Route as StoreIdRouteImport } from './routes/store.$id'
+import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authenticated/account.index'
+import { Route as AuthenticatedAccountOrdersRouteImport } from './routes/_authenticated/account.orders'
+import { Route as AuthenticatedAccountProfileRouteImport } from './routes/_authenticated/account.profile'
+import { Route as AuthenticatedAccountReferralsRouteImport } from './routes/_authenticated/account.referrals'
+import { Route as AuthenticatedResellerPanelRouteImport } from './routes/_authenticated/reseller.panel'
+import { Route as ApiAdminImageUploadRouteImport } from './routes/api/admin/image-upload'
+import { Route as ApiPublicBinanceAutoVerifyRouteImport } from './routes/api/public/binance/auto-verify'
+import { Route as ApiPublicEpsBotReturnRouteImport } from './routes/api/public/eps/bot-return'
+import { Route as ApiPublicEpsIpnRouteImport } from './routes/api/public/eps/ipn'
+import { Route as ApiPublicEpsReturnRouteImport } from './routes/api/public/eps/return'
+import { Route as ApiPublicOxapayReturnRouteImport } from './routes/api/public/oxapay/return'
+import { Route as ApiPublicOxapayWebhookRouteImport } from './routes/api/public/oxapay/webhook'
+import { Route as ApiPublicProductImageIdRouteImport } from './routes/api/public/product-image/$id'
+import { Route as ApiPublicSuppliersNotifyRouteImport } from './routes/api/public/suppliers/notify'
+import { Route as ApiPublicSuppliersSyncRouteImport } from './routes/api/public/suppliers/sync'
+import { Route as ApiPublicSuppliersWebhookRouteImport } from './routes/api/public/suppliers/webhook'
+import { Route as ApiPublicTelegramRegisterRouteImport } from './routes/api/public/telegram/register'
+import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
+import { Route as ApiPublicOrderFileTokenNameRouteImport } from './routes/api/public/order-file/$token/$name'
+import { Route as ApiPublicResellerV1MeRouteImport } from './routes/api/public/reseller/v1/me'
+import { Route as ApiPublicResellerV1OrdersRouteImport } from './routes/api/public/reseller/v1/orders'
+import { Route as ApiPublicResellerV1ProductsRouteImport } from './routes/api/public/reseller/v1/products'
+import { Route as ApiPublicResellerV1TransactionsRouteImport } from './routes/api/public/reseller/v1/transactions'
+import { Route as ApiPublicResellerV1OrdersIdRouteImport } from './routes/api/public/reseller/v1/orders.$id'
+import { Route as ApiPublicResellerV1ProductsIdRouteImport } from './routes/api/public/reseller/v1/products.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRouteRoute = AdminRouteRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BotRoute = BotRouteImport.update({
+  id: '/bot',
+  path: '/bot',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutRoute = CheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FaqRoute = FaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
+  id: '/llms.txt',
+  path: '/llms.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RefundRoute = RefundRouteImport.update({
+  id: '/refund',
+  path: '/refund',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TelegramBotRoute = TelegramBotRouteImport.update({
+  id: '/telegram-bot',
+  path: '/telegram-bot',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrackRoute = TrackRouteImport.update({
+  id: '/track',
+  path: '/track',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminAlertsRoute = AdminAlertsRouteImport.update({
+  id: '/alerts',
+  path: '/alerts',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminAnalyticsRoute = AdminAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminBinanceRoute = AdminBinanceRouteImport.update({
+  id: '/binance',
+  path: '/binance',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminBulkRoute = AdminBulkRouteImport.update({
+  id: '/bulk',
+  path: '/bulk',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminCodesRoute = AdminCodesRouteImport.update({
+  id: '/codes',
+  path: '/codes',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminGatewayPaymentsRoute = AdminGatewayPaymentsRouteImport.update({
+  id: '/gateway-payments',
+  path: '/gateway-payments',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminOrdersRoute = AdminOrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminProductsRoute = AdminProductsRouteImport.update({
+  id: '/products',
+  path: '/products',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminResellerPricesRoute = AdminResellerPricesRouteImport.update({
+  id: '/reseller-prices',
+  path: '/reseller-prices',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminResellersRoute = AdminResellersRouteImport.update({
+  id: '/resellers',
+  path: '/resellers',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminSettingsRoute = AdminSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminSiteRoute = AdminSiteRouteImport.update({
+  id: '/site',
+  path: '/site',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminSuppliersRoute = AdminSuppliersRouteImport.update({
+  id: '/suppliers',
+  path: '/suppliers',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminSupportRoute = AdminSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminUserPricesRoute = AdminUserPricesRouteImport.update({
+  id: '/user-prices',
+  path: '/user-prices',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminWebhookRoute = AdminWebhookRouteImport.update({
+  id: '/webhook',
+  path: '/webhook',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const OrderConfirmationRoute = OrderConfirmationRouteImport.update({
+  id: '/order/confirmation',
+  path: '/order/confirmation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResellerIndexRoute = ResellerIndexRouteImport.update({
+  id: '/reseller/',
+  path: '/reseller/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResellerDocsRoute = ResellerDocsRouteImport.update({
+  id: '/reseller/docs',
+  path: '/reseller/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResellerStartRoute = ResellerStartRouteImport.update({
+  id: '/reseller/start',
+  path: '/reseller/start',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StoreIndexRoute = StoreIndexRouteImport.update({
+  id: '/store/',
+  path: '/store/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StoreIdRoute = StoreIdRouteImport.update({
+  id: '/store/$id',
+  path: '/store/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAccountIndexRoute =
+  AuthenticatedAccountIndexRouteImport.update({
+    id: '/account/',
+    path: '/account/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAccountOrdersRoute =
+  AuthenticatedAccountOrdersRouteImport.update({
+    id: '/account/orders',
+    path: '/account/orders',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAccountProfileRoute =
+  AuthenticatedAccountProfileRouteImport.update({
+    id: '/account/profile',
+    path: '/account/profile',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAccountReferralsRoute =
+  AuthenticatedAccountReferralsRouteImport.update({
+    id: '/account/referrals',
+    path: '/account/referrals',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedResellerPanelRoute =
+  AuthenticatedResellerPanelRouteImport.update({
+    id: '/reseller/panel',
+    path: '/reseller/panel',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const ApiAdminImageUploadRoute = ApiAdminImageUploadRouteImport.update({
+  id: '/api/admin/image-upload',
+  path: '/api/admin/image-upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicBinanceAutoVerifyRoute =
+  ApiPublicBinanceAutoVerifyRouteImport.update({
+    id: '/api/public/binance/auto-verify',
+    path: '/api/public/binance/auto-verify',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicEpsBotReturnRoute = ApiPublicEpsBotReturnRouteImport.update({
+  id: '/api/public/eps/bot-return',
+  path: '/api/public/eps/bot-return',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicEpsIpnRoute = ApiPublicEpsIpnRouteImport.update({
+  id: '/api/public/eps/ipn',
+  path: '/api/public/eps/ipn',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicEpsReturnRoute = ApiPublicEpsReturnRouteImport.update({
+  id: '/api/public/eps/return',
+  path: '/api/public/eps/return',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicOxapayReturnRoute = ApiPublicOxapayReturnRouteImport.update({
+  id: '/api/public/oxapay/return',
+  path: '/api/public/oxapay/return',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicOxapayWebhookRoute = ApiPublicOxapayWebhookRouteImport.update({
+  id: '/api/public/oxapay/webhook',
+  path: '/api/public/oxapay/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProductImageIdRoute = ApiPublicProductImageIdRouteImport.update({
+  id: '/api/public/product-image/$id',
+  path: '/api/public/product-image/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicSuppliersNotifyRoute =
+  ApiPublicSuppliersNotifyRouteImport.update({
+    id: '/api/public/suppliers/notify',
+    path: '/api/public/suppliers/notify',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicSuppliersSyncRoute = ApiPublicSuppliersSyncRouteImport.update({
+  id: '/api/public/suppliers/sync',
+  path: '/api/public/suppliers/sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicSuppliersWebhookRoute =
+  ApiPublicSuppliersWebhookRouteImport.update({
+    id: '/api/public/suppliers/webhook',
+    path: '/api/public/suppliers/webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicTelegramRegisterRoute =
+  ApiPublicTelegramRegisterRouteImport.update({
+    id: '/api/public/telegram/register',
+    path: '/api/public/telegram/register',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicTelegramWebhookRoute =
+  ApiPublicTelegramWebhookRouteImport.update({
+    id: '/api/public/telegram/webhook',
+    path: '/api/public/telegram/webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicOrderFileTokenNameRoute =
+  ApiPublicOrderFileTokenNameRouteImport.update({
+    id: '/api/public/order-file/$token/$name',
+    path: '/api/public/order-file/$token/$name',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicResellerV1MeRoute = ApiPublicResellerV1MeRouteImport.update({
+  id: '/api/public/reseller/v1/me',
+  path: '/api/public/reseller/v1/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicResellerV1OrdersRoute =
+  ApiPublicResellerV1OrdersRouteImport.update({
+    id: '/api/public/reseller/v1/orders',
+    path: '/api/public/reseller/v1/orders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicResellerV1ProductsRoute =
+  ApiPublicResellerV1ProductsRouteImport.update({
+    id: '/api/public/reseller/v1/products',
+    path: '/api/public/reseller/v1/products',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicResellerV1TransactionsRoute =
+  ApiPublicResellerV1TransactionsRouteImport.update({
+    id: '/api/public/reseller/v1/transactions',
+    path: '/api/public/reseller/v1/transactions',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicResellerV1OrdersIdRoute =
+  ApiPublicResellerV1OrdersIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiPublicResellerV1OrdersRoute,
+  } as any)
+const ApiPublicResellerV1ProductsIdRoute =
+  ApiPublicResellerV1ProductsIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiPublicResellerV1ProductsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteRouteWithChildren
+  '/about': typeof AboutRoute
+  '/auth': typeof AuthRoute
+  '/bot': typeof BotRoute
+  '/checkout': typeof CheckoutRoute
+  '/contact': typeof ContactRoute
+  '/faq': typeof FaqRoute
+  '/llms.txt': typeof LlmsDottxtRoute
+  '/privacy': typeof PrivacyRoute
+  '/refund': typeof RefundRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/telegram-bot': typeof TelegramBotRoute
+  '/terms': typeof TermsRoute
+  '/track': typeof TrackRoute
+  '/admin/alerts': typeof AdminAlertsRoute
+  '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/binance': typeof AdminBinanceRoute
+  '/admin/bulk': typeof AdminBulkRoute
+  '/admin/codes': typeof AdminCodesRoute
+  '/admin/gateway-payments': typeof AdminGatewayPaymentsRoute
+  '/admin/orders': typeof AdminOrdersRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/products': typeof AdminProductsRoute
+  '/admin/reseller-prices': typeof AdminResellerPricesRoute
+  '/admin/resellers': typeof AdminResellersRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/site': typeof AdminSiteRoute
+  '/admin/suppliers': typeof AdminSuppliersRoute
+  '/admin/support': typeof AdminSupportRoute
+  '/admin/user-prices': typeof AdminUserPricesRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/admin/webhook': typeof AdminWebhookRoute
+  '/order/confirmation': typeof OrderConfirmationRoute
+  '/reseller/docs': typeof ResellerDocsRoute
+  '/reseller/start': typeof ResellerStartRoute
+  '/store/$id': typeof StoreIdRoute
+  '/admin/': typeof AdminIndexRoute
+  '/reseller/': typeof ResellerIndexRoute
+  '/store/': typeof StoreIndexRoute
+  '/account/orders': typeof AuthenticatedAccountOrdersRoute
+  '/account/profile': typeof AuthenticatedAccountProfileRoute
+  '/account/referrals': typeof AuthenticatedAccountReferralsRoute
+  '/reseller/panel': typeof AuthenticatedResellerPanelRoute
+  '/api/admin/image-upload': typeof ApiAdminImageUploadRoute
+  '/account/': typeof AuthenticatedAccountIndexRoute
+  '/api/public/binance/auto-verify': typeof ApiPublicBinanceAutoVerifyRoute
+  '/api/public/eps/bot-return': typeof ApiPublicEpsBotReturnRoute
+  '/api/public/eps/ipn': typeof ApiPublicEpsIpnRoute
+  '/api/public/eps/return': typeof ApiPublicEpsReturnRoute
+  '/api/public/oxapay/return': typeof ApiPublicOxapayReturnRoute
+  '/api/public/oxapay/webhook': typeof ApiPublicOxapayWebhookRoute
+  '/api/public/product-image/$id': typeof ApiPublicProductImageIdRoute
+  '/api/public/suppliers/notify': typeof ApiPublicSuppliersNotifyRoute
+  '/api/public/suppliers/sync': typeof ApiPublicSuppliersSyncRoute
+  '/api/public/suppliers/webhook': typeof ApiPublicSuppliersWebhookRoute
+  '/api/public/telegram/register': typeof ApiPublicTelegramRegisterRoute
+  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
+  '/api/public/order-file/$token/$name': typeof ApiPublicOrderFileTokenNameRoute
+  '/api/public/reseller/v1/me': typeof ApiPublicResellerV1MeRoute
+  '/api/public/reseller/v1/orders': typeof ApiPublicResellerV1OrdersRouteWithChildren
+  '/api/public/reseller/v1/products': typeof ApiPublicResellerV1ProductsRouteWithChildren
+  '/api/public/reseller/v1/transactions': typeof ApiPublicResellerV1TransactionsRoute
+  '/api/public/reseller/v1/orders/$id': typeof ApiPublicResellerV1OrdersIdRoute
+  '/api/public/reseller/v1/products/$id': typeof ApiPublicResellerV1ProductsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/auth': typeof AuthRoute
+  '/bot': typeof BotRoute
+  '/checkout': typeof CheckoutRoute
+  '/contact': typeof ContactRoute
+  '/faq': typeof FaqRoute
+  '/llms.txt': typeof LlmsDottxtRoute
+  '/privacy': typeof PrivacyRoute
+  '/refund': typeof RefundRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/telegram-bot': typeof TelegramBotRoute
+  '/terms': typeof TermsRoute
+  '/track': typeof TrackRoute
+  '/admin/alerts': typeof AdminAlertsRoute
+  '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/binance': typeof AdminBinanceRoute
+  '/admin/bulk': typeof AdminBulkRoute
+  '/admin/codes': typeof AdminCodesRoute
+  '/admin/gateway-payments': typeof AdminGatewayPaymentsRoute
+  '/admin/orders': typeof AdminOrdersRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/products': typeof AdminProductsRoute
+  '/admin/reseller-prices': typeof AdminResellerPricesRoute
+  '/admin/resellers': typeof AdminResellersRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/site': typeof AdminSiteRoute
+  '/admin/suppliers': typeof AdminSuppliersRoute
+  '/admin/support': typeof AdminSupportRoute
+  '/admin/user-prices': typeof AdminUserPricesRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/admin/webhook': typeof AdminWebhookRoute
+  '/order/confirmation': typeof OrderConfirmationRoute
+  '/reseller/docs': typeof ResellerDocsRoute
+  '/reseller/start': typeof ResellerStartRoute
+  '/store/$id': typeof StoreIdRoute
+  '/admin': typeof AdminIndexRoute
+  '/reseller': typeof ResellerIndexRoute
+  '/store': typeof StoreIndexRoute
+  '/account/orders': typeof AuthenticatedAccountOrdersRoute
+  '/account/profile': typeof AuthenticatedAccountProfileRoute
+  '/account/referrals': typeof AuthenticatedAccountReferralsRoute
+  '/reseller/panel': typeof AuthenticatedResellerPanelRoute
+  '/api/admin/image-upload': typeof ApiAdminImageUploadRoute
+  '/account': typeof AuthenticatedAccountIndexRoute
+  '/api/public/binance/auto-verify': typeof ApiPublicBinanceAutoVerifyRoute
+  '/api/public/eps/bot-return': typeof ApiPublicEpsBotReturnRoute
+  '/api/public/eps/ipn': typeof ApiPublicEpsIpnRoute
+  '/api/public/eps/return': typeof ApiPublicEpsReturnRoute
+  '/api/public/oxapay/return': typeof ApiPublicOxapayReturnRoute
+  '/api/public/oxapay/webhook': typeof ApiPublicOxapayWebhookRoute
+  '/api/public/product-image/$id': typeof ApiPublicProductImageIdRoute
+  '/api/public/suppliers/notify': typeof ApiPublicSuppliersNotifyRoute
+  '/api/public/suppliers/sync': typeof ApiPublicSuppliersSyncRoute
+  '/api/public/suppliers/webhook': typeof ApiPublicSuppliersWebhookRoute
+  '/api/public/telegram/register': typeof ApiPublicTelegramRegisterRoute
+  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
+  '/api/public/order-file/$token/$name': typeof ApiPublicOrderFileTokenNameRoute
+  '/api/public/reseller/v1/me': typeof ApiPublicResellerV1MeRoute
+  '/api/public/reseller/v1/orders': typeof ApiPublicResellerV1OrdersRouteWithChildren
+  '/api/public/reseller/v1/products': typeof ApiPublicResellerV1ProductsRouteWithChildren
+  '/api/public/reseller/v1/transactions': typeof ApiPublicResellerV1TransactionsRoute
+  '/api/public/reseller/v1/orders/$id': typeof ApiPublicResellerV1OrdersIdRoute
+  '/api/public/reseller/v1/products/$id': typeof ApiPublicResellerV1ProductsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/admin': typeof AdminRouteRouteWithChildren
+  '/about': typeof AboutRoute
+  '/auth': typeof AuthRoute
+  '/bot': typeof BotRoute
+  '/checkout': typeof CheckoutRoute
+  '/contact': typeof ContactRoute
+  '/faq': typeof FaqRoute
+  '/llms.txt': typeof LlmsDottxtRoute
+  '/privacy': typeof PrivacyRoute
+  '/refund': typeof RefundRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/telegram-bot': typeof TelegramBotRoute
+  '/terms': typeof TermsRoute
+  '/track': typeof TrackRoute
+  '/admin/alerts': typeof AdminAlertsRoute
+  '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/binance': typeof AdminBinanceRoute
+  '/admin/bulk': typeof AdminBulkRoute
+  '/admin/codes': typeof AdminCodesRoute
+  '/admin/gateway-payments': typeof AdminGatewayPaymentsRoute
+  '/admin/orders': typeof AdminOrdersRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/products': typeof AdminProductsRoute
+  '/admin/reseller-prices': typeof AdminResellerPricesRoute
+  '/admin/resellers': typeof AdminResellersRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/site': typeof AdminSiteRoute
+  '/admin/suppliers': typeof AdminSuppliersRoute
+  '/admin/support': typeof AdminSupportRoute
+  '/admin/user-prices': typeof AdminUserPricesRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/admin/webhook': typeof AdminWebhookRoute
+  '/order/confirmation': typeof OrderConfirmationRoute
+  '/reseller/docs': typeof ResellerDocsRoute
+  '/reseller/start': typeof ResellerStartRoute
+  '/store/$id': typeof StoreIdRoute
+  '/admin/': typeof AdminIndexRoute
+  '/reseller/': typeof ResellerIndexRoute
+  '/store/': typeof StoreIndexRoute
+  '/_authenticated/account/orders': typeof AuthenticatedAccountOrdersRoute
+  '/_authenticated/account/profile': typeof AuthenticatedAccountProfileRoute
+  '/_authenticated/account/referrals': typeof AuthenticatedAccountReferralsRoute
+  '/_authenticated/reseller/panel': typeof AuthenticatedResellerPanelRoute
+  '/api/admin/image-upload': typeof ApiAdminImageUploadRoute
+  '/_authenticated/account/': typeof AuthenticatedAccountIndexRoute
+  '/api/public/binance/auto-verify': typeof ApiPublicBinanceAutoVerifyRoute
+  '/api/public/eps/bot-return': typeof ApiPublicEpsBotReturnRoute
+  '/api/public/eps/ipn': typeof ApiPublicEpsIpnRoute
+  '/api/public/eps/return': typeof ApiPublicEpsReturnRoute
+  '/api/public/oxapay/return': typeof ApiPublicOxapayReturnRoute
+  '/api/public/oxapay/webhook': typeof ApiPublicOxapayWebhookRoute
+  '/api/public/product-image/$id': typeof ApiPublicProductImageIdRoute
+  '/api/public/suppliers/notify': typeof ApiPublicSuppliersNotifyRoute
+  '/api/public/suppliers/sync': typeof ApiPublicSuppliersSyncRoute
+  '/api/public/suppliers/webhook': typeof ApiPublicSuppliersWebhookRoute
+  '/api/public/telegram/register': typeof ApiPublicTelegramRegisterRoute
+  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
+  '/api/public/order-file/$token/$name': typeof ApiPublicOrderFileTokenNameRoute
+  '/api/public/reseller/v1/me': typeof ApiPublicResellerV1MeRoute
+  '/api/public/reseller/v1/orders': typeof ApiPublicResellerV1OrdersRouteWithChildren
+  '/api/public/reseller/v1/products': typeof ApiPublicResellerV1ProductsRouteWithChildren
+  '/api/public/reseller/v1/transactions': typeof ApiPublicResellerV1TransactionsRoute
+  '/api/public/reseller/v1/orders/$id': typeof ApiPublicResellerV1OrdersIdRoute
+  '/api/public/reseller/v1/products/$id': typeof ApiPublicResellerV1ProductsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/about'
+    | '/auth'
+    | '/bot'
+    | '/checkout'
+    | '/contact'
+    | '/faq'
+    | '/llms.txt'
+    | '/privacy'
+    | '/refund'
+    | '/reset-password'
+    | '/sitemap.xml'
+    | '/telegram-bot'
+    | '/terms'
+    | '/track'
+    | '/admin/alerts'
+    | '/admin/analytics'
+    | '/admin/binance'
+    | '/admin/bulk'
+    | '/admin/codes'
+    | '/admin/gateway-payments'
+    | '/admin/orders'
+    | '/admin/payments'
+    | '/admin/products'
+    | '/admin/reseller-prices'
+    | '/admin/resellers'
+    | '/admin/settings'
+    | '/admin/site'
+    | '/admin/suppliers'
+    | '/admin/support'
+    | '/admin/user-prices'
+    | '/admin/users'
+    | '/admin/webhook'
+    | '/order/confirmation'
+    | '/reseller/docs'
+    | '/reseller/start'
+    | '/store/$id'
+    | '/admin/'
+    | '/reseller/'
+    | '/store/'
+    | '/account/orders'
+    | '/account/profile'
+    | '/account/referrals'
+    | '/reseller/panel'
+    | '/api/admin/image-upload'
+    | '/account/'
+    | '/api/public/binance/auto-verify'
+    | '/api/public/eps/bot-return'
+    | '/api/public/eps/ipn'
+    | '/api/public/eps/return'
+    | '/api/public/oxapay/return'
+    | '/api/public/oxapay/webhook'
+    | '/api/public/product-image/$id'
+    | '/api/public/suppliers/notify'
+    | '/api/public/suppliers/sync'
+    | '/api/public/suppliers/webhook'
+    | '/api/public/telegram/register'
+    | '/api/public/telegram/webhook'
+    | '/api/public/order-file/$token/$name'
+    | '/api/public/reseller/v1/me'
+    | '/api/public/reseller/v1/orders'
+    | '/api/public/reseller/v1/products'
+    | '/api/public/reseller/v1/transactions'
+    | '/api/public/reseller/v1/orders/$id'
+    | '/api/public/reseller/v1/products/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/about'
+    | '/auth'
+    | '/bot'
+    | '/checkout'
+    | '/contact'
+    | '/faq'
+    | '/llms.txt'
+    | '/privacy'
+    | '/refund'
+    | '/reset-password'
+    | '/sitemap.xml'
+    | '/telegram-bot'
+    | '/terms'
+    | '/track'
+    | '/admin/alerts'
+    | '/admin/analytics'
+    | '/admin/binance'
+    | '/admin/bulk'
+    | '/admin/codes'
+    | '/admin/gateway-payments'
+    | '/admin/orders'
+    | '/admin/payments'
+    | '/admin/products'
+    | '/admin/reseller-prices'
+    | '/admin/resellers'
+    | '/admin/settings'
+    | '/admin/site'
+    | '/admin/suppliers'
+    | '/admin/support'
+    | '/admin/user-prices'
+    | '/admin/users'
+    | '/admin/webhook'
+    | '/order/confirmation'
+    | '/reseller/docs'
+    | '/reseller/start'
+    | '/store/$id'
+    | '/admin'
+    | '/reseller'
+    | '/store'
+    | '/account/orders'
+    | '/account/profile'
+    | '/account/referrals'
+    | '/reseller/panel'
+    | '/api/admin/image-upload'
+    | '/account'
+    | '/api/public/binance/auto-verify'
+    | '/api/public/eps/bot-return'
+    | '/api/public/eps/ipn'
+    | '/api/public/eps/return'
+    | '/api/public/oxapay/return'
+    | '/api/public/oxapay/webhook'
+    | '/api/public/product-image/$id'
+    | '/api/public/suppliers/notify'
+    | '/api/public/suppliers/sync'
+    | '/api/public/suppliers/webhook'
+    | '/api/public/telegram/register'
+    | '/api/public/telegram/webhook'
+    | '/api/public/order-file/$token/$name'
+    | '/api/public/reseller/v1/me'
+    | '/api/public/reseller/v1/orders'
+    | '/api/public/reseller/v1/products'
+    | '/api/public/reseller/v1/transactions'
+    | '/api/public/reseller/v1/orders/$id'
+    | '/api/public/reseller/v1/products/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/admin'
+    | '/about'
+    | '/auth'
+    | '/bot'
+    | '/checkout'
+    | '/contact'
+    | '/faq'
+    | '/llms.txt'
+    | '/privacy'
+    | '/refund'
+    | '/reset-password'
+    | '/sitemap.xml'
+    | '/telegram-bot'
+    | '/terms'
+    | '/track'
+    | '/admin/alerts'
+    | '/admin/analytics'
+    | '/admin/binance'
+    | '/admin/bulk'
+    | '/admin/codes'
+    | '/admin/gateway-payments'
+    | '/admin/orders'
+    | '/admin/payments'
+    | '/admin/products'
+    | '/admin/reseller-prices'
+    | '/admin/resellers'
+    | '/admin/settings'
+    | '/admin/site'
+    | '/admin/suppliers'
+    | '/admin/support'
+    | '/admin/user-prices'
+    | '/admin/users'
+    | '/admin/webhook'
+    | '/order/confirmation'
+    | '/reseller/docs'
+    | '/reseller/start'
+    | '/store/$id'
+    | '/admin/'
+    | '/reseller/'
+    | '/store/'
+    | '/_authenticated/account/orders'
+    | '/_authenticated/account/profile'
+    | '/_authenticated/account/referrals'
+    | '/_authenticated/reseller/panel'
+    | '/api/admin/image-upload'
+    | '/_authenticated/account/'
+    | '/api/public/binance/auto-verify'
+    | '/api/public/eps/bot-return'
+    | '/api/public/eps/ipn'
+    | '/api/public/eps/return'
+    | '/api/public/oxapay/return'
+    | '/api/public/oxapay/webhook'
+    | '/api/public/product-image/$id'
+    | '/api/public/suppliers/notify'
+    | '/api/public/suppliers/sync'
+    | '/api/public/suppliers/webhook'
+    | '/api/public/telegram/register'
+    | '/api/public/telegram/webhook'
+    | '/api/public/order-file/$token/$name'
+    | '/api/public/reseller/v1/me'
+    | '/api/public/reseller/v1/orders'
+    | '/api/public/reseller/v1/products'
+    | '/api/public/reseller/v1/transactions'
+    | '/api/public/reseller/v1/orders/$id'
+    | '/api/public/reseller/v1/products/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AdminRouteRoute: typeof AdminRouteRouteWithChildren
+  AboutRoute: typeof AboutRoute
+  AuthRoute: typeof AuthRoute
+  BotRoute: typeof BotRoute
+  CheckoutRoute: typeof CheckoutRoute
+  ContactRoute: typeof ContactRoute
+  FaqRoute: typeof FaqRoute
+  LlmsDottxtRoute: typeof LlmsDottxtRoute
+  PrivacyRoute: typeof PrivacyRoute
+  RefundRoute: typeof RefundRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TelegramBotRoute: typeof TelegramBotRoute
+  TermsRoute: typeof TermsRoute
+  TrackRoute: typeof TrackRoute
+  OrderConfirmationRoute: typeof OrderConfirmationRoute
+  ResellerDocsRoute: typeof ResellerDocsRoute
+  ResellerStartRoute: typeof ResellerStartRoute
+  StoreIdRoute: typeof StoreIdRoute
+  ResellerIndexRoute: typeof ResellerIndexRoute
+  StoreIndexRoute: typeof StoreIndexRoute
+  ApiAdminImageUploadRoute: typeof ApiAdminImageUploadRoute
+  ApiPublicBinanceAutoVerifyRoute: typeof ApiPublicBinanceAutoVerifyRoute
+  ApiPublicEpsBotReturnRoute: typeof ApiPublicEpsBotReturnRoute
+  ApiPublicEpsIpnRoute: typeof ApiPublicEpsIpnRoute
+  ApiPublicEpsReturnRoute: typeof ApiPublicEpsReturnRoute
+  ApiPublicOxapayReturnRoute: typeof ApiPublicOxapayReturnRoute
+  ApiPublicOxapayWebhookRoute: typeof ApiPublicOxapayWebhookRoute
+  ApiPublicProductImageIdRoute: typeof ApiPublicProductImageIdRoute
+  ApiPublicSuppliersNotifyRoute: typeof ApiPublicSuppliersNotifyRoute
+  ApiPublicSuppliersSyncRoute: typeof ApiPublicSuppliersSyncRoute
+  ApiPublicSuppliersWebhookRoute: typeof ApiPublicSuppliersWebhookRoute
+  ApiPublicTelegramRegisterRoute: typeof ApiPublicTelegramRegisterRoute
+  ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
+  ApiPublicOrderFileTokenNameRoute: typeof ApiPublicOrderFileTokenNameRoute
+  ApiPublicResellerV1MeRoute: typeof ApiPublicResellerV1MeRoute
+  ApiPublicResellerV1OrdersRoute: typeof ApiPublicResellerV1OrdersRouteWithChildren
+  ApiPublicResellerV1ProductsRoute: typeof ApiPublicResellerV1ProductsRouteWithChildren
+  ApiPublicResellerV1TransactionsRoute: typeof ApiPublicResellerV1TransactionsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +893,609 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bot': {
+      id: '/bot'
+      path: '/bot'
+      fullPath: '/bot'
+      preLoaderRoute: typeof BotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout': {
+      id: '/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/faq': {
+      id: '/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof FaqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms.txt': {
+      id: '/llms.txt'
+      path: '/llms.txt'
+      fullPath: '/llms.txt'
+      preLoaderRoute: typeof LlmsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/refund': {
+      id: '/refund'
+      path: '/refund'
+      fullPath: '/refund'
+      preLoaderRoute: typeof RefundRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/telegram-bot': {
+      id: '/telegram-bot'
+      path: '/telegram-bot'
+      fullPath: '/telegram-bot'
+      preLoaderRoute: typeof TelegramBotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/track': {
+      id: '/track'
+      path: '/track'
+      fullPath: '/track'
+      preLoaderRoute: typeof TrackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/alerts': {
+      id: '/admin/alerts'
+      path: '/alerts'
+      fullPath: '/admin/alerts'
+      preLoaderRoute: typeof AdminAlertsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/analytics': {
+      id: '/admin/analytics'
+      path: '/analytics'
+      fullPath: '/admin/analytics'
+      preLoaderRoute: typeof AdminAnalyticsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/binance': {
+      id: '/admin/binance'
+      path: '/binance'
+      fullPath: '/admin/binance'
+      preLoaderRoute: typeof AdminBinanceRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/bulk': {
+      id: '/admin/bulk'
+      path: '/bulk'
+      fullPath: '/admin/bulk'
+      preLoaderRoute: typeof AdminBulkRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/codes': {
+      id: '/admin/codes'
+      path: '/codes'
+      fullPath: '/admin/codes'
+      preLoaderRoute: typeof AdminCodesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/gateway-payments': {
+      id: '/admin/gateway-payments'
+      path: '/gateway-payments'
+      fullPath: '/admin/gateway-payments'
+      preLoaderRoute: typeof AdminGatewayPaymentsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/orders': {
+      id: '/admin/orders'
+      path: '/orders'
+      fullPath: '/admin/orders'
+      preLoaderRoute: typeof AdminOrdersRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/payments': {
+      id: '/admin/payments'
+      path: '/payments'
+      fullPath: '/admin/payments'
+      preLoaderRoute: typeof AdminPaymentsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/products': {
+      id: '/admin/products'
+      path: '/products'
+      fullPath: '/admin/products'
+      preLoaderRoute: typeof AdminProductsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/reseller-prices': {
+      id: '/admin/reseller-prices'
+      path: '/reseller-prices'
+      fullPath: '/admin/reseller-prices'
+      preLoaderRoute: typeof AdminResellerPricesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/resellers': {
+      id: '/admin/resellers'
+      path: '/resellers'
+      fullPath: '/admin/resellers'
+      preLoaderRoute: typeof AdminResellersRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/settings': {
+      id: '/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminSettingsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/site': {
+      id: '/admin/site'
+      path: '/site'
+      fullPath: '/admin/site'
+      preLoaderRoute: typeof AdminSiteRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/suppliers': {
+      id: '/admin/suppliers'
+      path: '/suppliers'
+      fullPath: '/admin/suppliers'
+      preLoaderRoute: typeof AdminSuppliersRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/support': {
+      id: '/admin/support'
+      path: '/support'
+      fullPath: '/admin/support'
+      preLoaderRoute: typeof AdminSupportRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/user-prices': {
+      id: '/admin/user-prices'
+      path: '/user-prices'
+      fullPath: '/admin/user-prices'
+      preLoaderRoute: typeof AdminUserPricesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/webhook': {
+      id: '/admin/webhook'
+      path: '/webhook'
+      fullPath: '/admin/webhook'
+      preLoaderRoute: typeof AdminWebhookRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/order/confirmation': {
+      id: '/order/confirmation'
+      path: '/order/confirmation'
+      fullPath: '/order/confirmation'
+      preLoaderRoute: typeof OrderConfirmationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reseller/': {
+      id: '/reseller/'
+      path: '/reseller'
+      fullPath: '/reseller/'
+      preLoaderRoute: typeof ResellerIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reseller/docs': {
+      id: '/reseller/docs'
+      path: '/reseller/docs'
+      fullPath: '/reseller/docs'
+      preLoaderRoute: typeof ResellerDocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reseller/start': {
+      id: '/reseller/start'
+      path: '/reseller/start'
+      fullPath: '/reseller/start'
+      preLoaderRoute: typeof ResellerStartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/store/': {
+      id: '/store/'
+      path: '/store'
+      fullPath: '/store/'
+      preLoaderRoute: typeof StoreIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/store/$id': {
+      id: '/store/$id'
+      path: '/store/$id'
+      fullPath: '/store/$id'
+      preLoaderRoute: typeof StoreIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/account/': {
+      id: '/_authenticated/account/'
+      path: '/account'
+      fullPath: '/account/'
+      preLoaderRoute: typeof AuthenticatedAccountIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/account/orders': {
+      id: '/_authenticated/account/orders'
+      path: '/account/orders'
+      fullPath: '/account/orders'
+      preLoaderRoute: typeof AuthenticatedAccountOrdersRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/account/profile': {
+      id: '/_authenticated/account/profile'
+      path: '/account/profile'
+      fullPath: '/account/profile'
+      preLoaderRoute: typeof AuthenticatedAccountProfileRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/account/referrals': {
+      id: '/_authenticated/account/referrals'
+      path: '/account/referrals'
+      fullPath: '/account/referrals'
+      preLoaderRoute: typeof AuthenticatedAccountReferralsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/reseller/panel': {
+      id: '/_authenticated/reseller/panel'
+      path: '/reseller/panel'
+      fullPath: '/reseller/panel'
+      preLoaderRoute: typeof AuthenticatedResellerPanelRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/admin/image-upload': {
+      id: '/api/admin/image-upload'
+      path: '/api/admin/image-upload'
+      fullPath: '/api/admin/image-upload'
+      preLoaderRoute: typeof ApiAdminImageUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/binance/auto-verify': {
+      id: '/api/public/binance/auto-verify'
+      path: '/api/public/binance/auto-verify'
+      fullPath: '/api/public/binance/auto-verify'
+      preLoaderRoute: typeof ApiPublicBinanceAutoVerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/eps/bot-return': {
+      id: '/api/public/eps/bot-return'
+      path: '/api/public/eps/bot-return'
+      fullPath: '/api/public/eps/bot-return'
+      preLoaderRoute: typeof ApiPublicEpsBotReturnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/eps/ipn': {
+      id: '/api/public/eps/ipn'
+      path: '/api/public/eps/ipn'
+      fullPath: '/api/public/eps/ipn'
+      preLoaderRoute: typeof ApiPublicEpsIpnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/eps/return': {
+      id: '/api/public/eps/return'
+      path: '/api/public/eps/return'
+      fullPath: '/api/public/eps/return'
+      preLoaderRoute: typeof ApiPublicEpsReturnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/oxapay/return': {
+      id: '/api/public/oxapay/return'
+      path: '/api/public/oxapay/return'
+      fullPath: '/api/public/oxapay/return'
+      preLoaderRoute: typeof ApiPublicOxapayReturnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/oxapay/webhook': {
+      id: '/api/public/oxapay/webhook'
+      path: '/api/public/oxapay/webhook'
+      fullPath: '/api/public/oxapay/webhook'
+      preLoaderRoute: typeof ApiPublicOxapayWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/product-image/$id': {
+      id: '/api/public/product-image/$id'
+      path: '/api/public/product-image/$id'
+      fullPath: '/api/public/product-image/$id'
+      preLoaderRoute: typeof ApiPublicProductImageIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/suppliers/notify': {
+      id: '/api/public/suppliers/notify'
+      path: '/api/public/suppliers/notify'
+      fullPath: '/api/public/suppliers/notify'
+      preLoaderRoute: typeof ApiPublicSuppliersNotifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/suppliers/sync': {
+      id: '/api/public/suppliers/sync'
+      path: '/api/public/suppliers/sync'
+      fullPath: '/api/public/suppliers/sync'
+      preLoaderRoute: typeof ApiPublicSuppliersSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/suppliers/webhook': {
+      id: '/api/public/suppliers/webhook'
+      path: '/api/public/suppliers/webhook'
+      fullPath: '/api/public/suppliers/webhook'
+      preLoaderRoute: typeof ApiPublicSuppliersWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/telegram/register': {
+      id: '/api/public/telegram/register'
+      path: '/api/public/telegram/register'
+      fullPath: '/api/public/telegram/register'
+      preLoaderRoute: typeof ApiPublicTelegramRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/telegram/webhook': {
+      id: '/api/public/telegram/webhook'
+      path: '/api/public/telegram/webhook'
+      fullPath: '/api/public/telegram/webhook'
+      preLoaderRoute: typeof ApiPublicTelegramWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/order-file/$token/$name': {
+      id: '/api/public/order-file/$token/$name'
+      path: '/api/public/order-file/$token/$name'
+      fullPath: '/api/public/order-file/$token/$name'
+      preLoaderRoute: typeof ApiPublicOrderFileTokenNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/reseller/v1/me': {
+      id: '/api/public/reseller/v1/me'
+      path: '/api/public/reseller/v1/me'
+      fullPath: '/api/public/reseller/v1/me'
+      preLoaderRoute: typeof ApiPublicResellerV1MeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/reseller/v1/orders': {
+      id: '/api/public/reseller/v1/orders'
+      path: '/api/public/reseller/v1/orders'
+      fullPath: '/api/public/reseller/v1/orders'
+      preLoaderRoute: typeof ApiPublicResellerV1OrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/reseller/v1/products': {
+      id: '/api/public/reseller/v1/products'
+      path: '/api/public/reseller/v1/products'
+      fullPath: '/api/public/reseller/v1/products'
+      preLoaderRoute: typeof ApiPublicResellerV1ProductsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/reseller/v1/transactions': {
+      id: '/api/public/reseller/v1/transactions'
+      path: '/api/public/reseller/v1/transactions'
+      fullPath: '/api/public/reseller/v1/transactions'
+      preLoaderRoute: typeof ApiPublicResellerV1TransactionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/reseller/v1/orders/$id': {
+      id: '/api/public/reseller/v1/orders/$id'
+      path: '/$id'
+      fullPath: '/api/public/reseller/v1/orders/$id'
+      preLoaderRoute: typeof ApiPublicResellerV1OrdersIdRouteImport
+      parentRoute: typeof ApiPublicResellerV1OrdersRoute
+    }
+    '/api/public/reseller/v1/products/$id': {
+      id: '/api/public/reseller/v1/products/$id'
+      path: '/$id'
+      fullPath: '/api/public/reseller/v1/products/$id'
+      preLoaderRoute: typeof ApiPublicResellerV1ProductsIdRouteImport
+      parentRoute: typeof ApiPublicResellerV1ProductsRoute
+    }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAccountOrdersRoute: typeof AuthenticatedAccountOrdersRoute
+  AuthenticatedAccountProfileRoute: typeof AuthenticatedAccountProfileRoute
+  AuthenticatedAccountReferralsRoute: typeof AuthenticatedAccountReferralsRoute
+  AuthenticatedResellerPanelRoute: typeof AuthenticatedResellerPanelRoute
+  AuthenticatedAccountIndexRoute: typeof AuthenticatedAccountIndexRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAccountOrdersRoute: AuthenticatedAccountOrdersRoute,
+  AuthenticatedAccountProfileRoute: AuthenticatedAccountProfileRoute,
+  AuthenticatedAccountReferralsRoute: AuthenticatedAccountReferralsRoute,
+  AuthenticatedResellerPanelRoute: AuthenticatedResellerPanelRoute,
+  AuthenticatedAccountIndexRoute: AuthenticatedAccountIndexRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
+interface AdminRouteRouteChildren {
+  AdminAlertsRoute: typeof AdminAlertsRoute
+  AdminAnalyticsRoute: typeof AdminAnalyticsRoute
+  AdminBinanceRoute: typeof AdminBinanceRoute
+  AdminBulkRoute: typeof AdminBulkRoute
+  AdminCodesRoute: typeof AdminCodesRoute
+  AdminGatewayPaymentsRoute: typeof AdminGatewayPaymentsRoute
+  AdminOrdersRoute: typeof AdminOrdersRoute
+  AdminPaymentsRoute: typeof AdminPaymentsRoute
+  AdminProductsRoute: typeof AdminProductsRoute
+  AdminResellerPricesRoute: typeof AdminResellerPricesRoute
+  AdminResellersRoute: typeof AdminResellersRoute
+  AdminSettingsRoute: typeof AdminSettingsRoute
+  AdminSiteRoute: typeof AdminSiteRoute
+  AdminSuppliersRoute: typeof AdminSuppliersRoute
+  AdminSupportRoute: typeof AdminSupportRoute
+  AdminUserPricesRoute: typeof AdminUserPricesRoute
+  AdminUsersRoute: typeof AdminUsersRoute
+  AdminWebhookRoute: typeof AdminWebhookRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminAlertsRoute: AdminAlertsRoute,
+  AdminAnalyticsRoute: AdminAnalyticsRoute,
+  AdminBinanceRoute: AdminBinanceRoute,
+  AdminBulkRoute: AdminBulkRoute,
+  AdminCodesRoute: AdminCodesRoute,
+  AdminGatewayPaymentsRoute: AdminGatewayPaymentsRoute,
+  AdminOrdersRoute: AdminOrdersRoute,
+  AdminPaymentsRoute: AdminPaymentsRoute,
+  AdminProductsRoute: AdminProductsRoute,
+  AdminResellerPricesRoute: AdminResellerPricesRoute,
+  AdminResellersRoute: AdminResellersRoute,
+  AdminSettingsRoute: AdminSettingsRoute,
+  AdminSiteRoute: AdminSiteRoute,
+  AdminSuppliersRoute: AdminSuppliersRoute,
+  AdminSupportRoute: AdminSupportRoute,
+  AdminUserPricesRoute: AdminUserPricesRoute,
+  AdminUsersRoute: AdminUsersRoute,
+  AdminWebhookRoute: AdminWebhookRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
+  AdminRouteRouteChildren,
+)
+
+interface ApiPublicResellerV1OrdersRouteChildren {
+  ApiPublicResellerV1OrdersIdRoute: typeof ApiPublicResellerV1OrdersIdRoute
+}
+
+const ApiPublicResellerV1OrdersRouteChildren: ApiPublicResellerV1OrdersRouteChildren =
+  {
+    ApiPublicResellerV1OrdersIdRoute: ApiPublicResellerV1OrdersIdRoute,
+  }
+
+const ApiPublicResellerV1OrdersRouteWithChildren =
+  ApiPublicResellerV1OrdersRoute._addFileChildren(
+    ApiPublicResellerV1OrdersRouteChildren,
+  )
+
+interface ApiPublicResellerV1ProductsRouteChildren {
+  ApiPublicResellerV1ProductsIdRoute: typeof ApiPublicResellerV1ProductsIdRoute
+}
+
+const ApiPublicResellerV1ProductsRouteChildren: ApiPublicResellerV1ProductsRouteChildren =
+  {
+    ApiPublicResellerV1ProductsIdRoute: ApiPublicResellerV1ProductsIdRoute,
+  }
+
+const ApiPublicResellerV1ProductsRouteWithChildren =
+  ApiPublicResellerV1ProductsRoute._addFileChildren(
+    ApiPublicResellerV1ProductsRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AdminRouteRoute: AdminRouteRouteWithChildren,
+  AboutRoute: AboutRoute,
+  AuthRoute: AuthRoute,
+  BotRoute: BotRoute,
+  CheckoutRoute: CheckoutRoute,
+  ContactRoute: ContactRoute,
+  FaqRoute: FaqRoute,
+  LlmsDottxtRoute: LlmsDottxtRoute,
+  PrivacyRoute: PrivacyRoute,
+  RefundRoute: RefundRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TelegramBotRoute: TelegramBotRoute,
+  TermsRoute: TermsRoute,
+  TrackRoute: TrackRoute,
+  OrderConfirmationRoute: OrderConfirmationRoute,
+  ResellerDocsRoute: ResellerDocsRoute,
+  ResellerStartRoute: ResellerStartRoute,
+  StoreIdRoute: StoreIdRoute,
+  ResellerIndexRoute: ResellerIndexRoute,
+  StoreIndexRoute: StoreIndexRoute,
+  ApiAdminImageUploadRoute: ApiAdminImageUploadRoute,
+  ApiPublicBinanceAutoVerifyRoute: ApiPublicBinanceAutoVerifyRoute,
+  ApiPublicEpsBotReturnRoute: ApiPublicEpsBotReturnRoute,
+  ApiPublicEpsIpnRoute: ApiPublicEpsIpnRoute,
+  ApiPublicEpsReturnRoute: ApiPublicEpsReturnRoute,
+  ApiPublicOxapayReturnRoute: ApiPublicOxapayReturnRoute,
+  ApiPublicOxapayWebhookRoute: ApiPublicOxapayWebhookRoute,
+  ApiPublicProductImageIdRoute: ApiPublicProductImageIdRoute,
+  ApiPublicSuppliersNotifyRoute: ApiPublicSuppliersNotifyRoute,
+  ApiPublicSuppliersSyncRoute: ApiPublicSuppliersSyncRoute,
+  ApiPublicSuppliersWebhookRoute: ApiPublicSuppliersWebhookRoute,
+  ApiPublicTelegramRegisterRoute: ApiPublicTelegramRegisterRoute,
+  ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
+  ApiPublicOrderFileTokenNameRoute: ApiPublicOrderFileTokenNameRoute,
+  ApiPublicResellerV1MeRoute: ApiPublicResellerV1MeRoute,
+  ApiPublicResellerV1OrdersRoute: ApiPublicResellerV1OrdersRouteWithChildren,
+  ApiPublicResellerV1ProductsRoute:
+    ApiPublicResellerV1ProductsRouteWithChildren,
+  ApiPublicResellerV1TransactionsRoute: ApiPublicResellerV1TransactionsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

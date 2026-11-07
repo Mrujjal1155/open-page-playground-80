@@ -1,5 +1,9 @@
 # Roadmap
 
+## Qorix supplier
+- [ ] Add qorixlab.com reseller API supplier with existing catalogue, balance, order and recovery workflows; leave disabled until admin setup.
+- [ ] Test documented authentication, pricing, idempotent reference and pending/completed delivery rules without paid requests.
+
 ## Current uploaded branding
 - [x] Apply current admin logo/favicon throughout website, app installation and email; remove obsolete bundled brand media and stale logo cache, preserving business data.
 - [x] Verify current uploaded images load on desktop/mobile and browser icons match admin settings; five tests pass, current manifest returns uploaded favicon, no browser errors or mobile overflow. Signed-in panels and actual email delivery remain unverified.

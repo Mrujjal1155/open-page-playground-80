@@ -82,7 +82,7 @@ function AdminLogin({ denied }: { denied: boolean }) {
       <Card className="admin-panel w-full max-w-sm border-0">
         <CardHeader>
           <div className="mb-2 flex justify-end"><AdminThemeSelector /></div>
-          <CardTitle>Admin console</CardTitle>
+          <CardTitle>RESELLIO Admin</CardTitle>
           <CardDescription>
             {denied
               ? "This account has no admin access. Sign in with an operator account."

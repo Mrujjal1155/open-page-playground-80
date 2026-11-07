@@ -1,4 +1,8 @@
-# Welcome to your Lovable project
+# RESELLIO Digital Marketplace
+
+Your Digital Supply Partner — Global Digital Wholesale & Reseller Marketplace.
+
+The imported store retains its authentication, payment flows, database schema and external API contracts. Legacy `x-qorix-*` headers, browser-storage keys, supplier order references and existing deployment configuration are compatibility identifiers, not display branding. Official RESELLIO artwork has not been supplied; the interface and emails use text branding instead. The original explainer video remains archived and visible until replacement media is provided.
 
 This project was built with [Lovable](https://lovable.dev).
 

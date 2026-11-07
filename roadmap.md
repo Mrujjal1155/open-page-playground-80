@@ -1,13 +1,15 @@
 # Roadmap
 
 ## RESELLIO rebranding
-- [ ] Audit all old identity references and distinguish branding from technical contracts.
-- [ ] Rebrand website, dashboards, bot messages, metadata, documentation and theme without changing payments or access rules.
-- [ ] Verify remaining references, existing tests and desktop/mobile navigation; report official-logo and live-flow limitations.
+- [x] Audit all old identity references and distinguish branding from technical contracts; compatibility exceptions documented in docs/resellio-rebranding-report.md.
+- [x] Rebrand website, dashboards, bot messages, metadata, documentation and theme without changing payments or access rules; 64 audited files and seven branding settings updated.
+- [x] Verify remaining references, automatic build, isolated tests and desktop/mobile public navigation; 259 Bun tests and 2 Vitest tests pass, three unrelated rule/format expectations fail and are documented without altering business logic.
+- [ ] Finish media rebranding: awaiting official logo/favicon/social artwork and replacement explainer video; original video remains preserved.
+- [ ] Verify real Telegram /start, signed-in management, actual checkout/delivery and emails; requires user interaction and approved real payment where applicable.
 
 - [x] Link and identify the new store Telegram connector as @Resellio_bot, without using the old bot token.
 - [x] Point new-store canonical links and automatic webhook repair to this project's stable host; two origin tests pass, new connector app getMe succeeds, latest build OK.
-- [ ] Register and verify the new bot webhook and command menu once the hosted deployment is ready: stable dev endpoint still reports 503 and requested publication is not reachable yet. Do not point Telegram at an unavailable endpoint. Actual /start readback requires the user's Telegram interaction.
+- [x] Register new bot webhook and command menu after hosted readiness; Telegram confirms the stable dev endpoint, zero pending updates and four subscriptions. Actual /start readback remains user-interaction dependent.
 
 - [x] Repair imported-store preview typing using its exact source schema contract; generated database types and payment behavior unchanged. Latest build OK; storefront and admin sign-in open without browser errors. Connected database remains empty, so signed-in management and paid flows still await setup.
 

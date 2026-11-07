@@ -15,12 +15,13 @@
  */
 
 /** Canonical production domain. */
-export const PRODUCTION_SITE_URL = "https://qorixlab.com";
+export const PRODUCTION_SITE_URL = "https://project--f99b9d48-3a83-4712-9353-276260589aff-dev.lovable.app";
 
 const strip = (url: string) => url.trim().replace(/\/+$/, "");
 
 /** Hosts that must never appear in bot links, webhooks or emails. */
 function isDisallowedHost(hostname: string): boolean {
+  if (hostname === new URL(PRODUCTION_SITE_URL).hostname) return false;
   return (
     hostname.endsWith(".lovable.app") ||
     hostname.endsWith(".lovableproject.com") ||

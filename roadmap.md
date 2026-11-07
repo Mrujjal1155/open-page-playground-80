@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Link and identify the new store Telegram connector as @Resellio_bot, without using the old bot token.
+- [ ] Point new-store canonical links and automatic webhook repair to this project's stable host; verify external webhook readiness before registration.
+- [ ] Register and verify the new bot webhook and command menu; actual /start readback requires the user's Telegram interaction.
+
 - [x] Repair imported-store preview typing using its exact source schema contract; generated database types and payment behavior unchanged. Latest build OK; storefront and admin sign-in open without browser errors. Connected database remains empty, so signed-in management and paid flows still await setup.
 
 - [x] Audit Telegram Business documentation, existing @QORIX3_bot source/backend and safe product/order data integration; prepare an approval plan without changing tickets, shop or live connections.

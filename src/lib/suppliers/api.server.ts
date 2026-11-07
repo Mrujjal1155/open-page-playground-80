@@ -1,5 +1,6 @@
 // Server-only client for reseller supplier APIs (Qamify-compatible).
 // Never expose supplier names/branding to end users — this is internal only.
+import { isQorixSupplier, qorixDeliveredOrder } from "./qorix";
 
 export type SupplierRow = {
   id: string;
@@ -442,6 +443,22 @@ async function call(
   path: string,
   init: { method?: string; body?: any; headers?: Record<string, string> } = {},
 ) {
+  if (isQorixSupplier(s)) {
+    const base = new URL(s.base_url);
+    if (base.protocol !== "https:" || base.hostname !== "qorixlab.com" || base.port || base.username || base.password) {
+      throw new Error("Qorix requires https://qorixlab.com/api/public/reseller/v1");
+    }
+    const res = await fetch(`${base.origin}/api/public/reseller/v1${path}`, {
+      method: init.method ?? "GET",
+      redirect: "error",
+      signal: AbortSignal.timeout(60_000),
+      headers: { Authorization: `Bearer ${apiKeyFor(s)}`, "Content-Type": "application/json" },
+      ...(init.body ? { body: JSON.stringify(init.body) } : {}),
+    });
+    const j = await res.json() as any;
+    if (!res.ok || j?.ok !== true) throw new Error(`Qorix request failed (HTTP ${res.status})`);
+    return j;
+  }
   const canbosoCall = isCanboso(s);
   const vexoranCall = isActionDialect(s);
   const legacyBase = (s.base_url || "https://api.qamify.site").replace(/\/$/, "");
@@ -691,6 +708,10 @@ async function callAny(
 }
 
 export async function supplierPing(s: SupplierRow) {
+  if (isQorixSupplier(s)) {
+    await call(s, "/me");
+    return { ok: true as const, status: "active" };
+  }
   if (isPrimeLabs(s)) {
     await call(s, `${primeBase(s)}/me`);
     return { ok: true as const, status: "active" };
@@ -756,6 +777,10 @@ export async function supplierDeleteWebhook(s: SupplierRow, endpointId: string) 
 
 
 export async function supplierBalance(s: SupplierRow) {
+  if (isQorixSupplier(s)) {
+    const j = await call(s, "/me");
+    return { balance: Number(j.reseller?.balance ?? 0), currency: String(j.reseller?.currency ?? "USD") };
+  }
   if (isPrimeLabs(s)) {
     const j = await call(s, `${primeBase(s)}/me`);
     return { balance: Number(j?.user?.balance ?? j?.balance ?? 0) || 0, currency: "USD" };
@@ -786,6 +811,16 @@ export async function supplierBalance(s: SupplierRow) {
 }
 
 export async function supplierProducts(s: SupplierRow): Promise<SupplierProduct[]> {
+  if (isQorixSupplier(s)) {
+    const j = await call(s, "/products?channel=website");
+    if (!Array.isArray(j.products)) throw new Error("Qorix returned an invalid catalogue");
+    return j.products.filter((p: any) => p?.id && p.in_stock === true).map((p: any) => ({
+      external_id: String(p.id), name: String(p.name), description: p.description ?? null,
+      cost_price: Number(p.price), stock: Math.max(0, Number(p.stock) || 0),
+      currency: String(p.currency ?? "USD"), min_qty: 1,
+      raw: { ...p, manual_delivery: p.delivery_type === "manual" },
+    }));
+  }
   if (isPrimeLabs(s)) {
     const all: any[] = [];
     for (let offset = 0; offset < 5000; offset += 200) {
@@ -1073,6 +1108,14 @@ export async function supplierOrder(
   idempotencyKey: string,
   opts: { customerEmail?: string | null } = {},
 ): Promise<{ code: string | null; items: string[] }> {
+  if (isQorixSupplier(s)) {
+    if (!idempotencyKey) throw new Error("Qorix requires a stable order reference");
+    const j = await call(s, "/orders", { method: "POST", body: {
+      product_id: externalId, quantity: qty, channel: "website", external_ref: idempotencyKey,
+      ...(opts.customerEmail ? { customer_email: opts.customerEmail } : {}),
+    } });
+    return qorixDeliveredOrder(j.order);
+  }
   const canboso = isCanboso(s);
   // Canboso requires an Idempotency-Key header of 8-128 chars.
   const idemKey = (idempotencyKey || "")

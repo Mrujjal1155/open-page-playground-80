@@ -2,6 +2,7 @@
 // Used by the bot admin panel ("Retry API delivery") and the website admin orders page.
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { isQorixSupplier, qorixOrderRef } from "./qorix";
 
 const db = supabaseAdmin as any;
 
@@ -170,7 +171,11 @@ export async function retrySupplierDelivery(orderId: string): Promise<RetryResul
       sup as any,
       String(product.supplier_external_id),
       Number(order.quantity ?? 1),
-      `qorix-retry-${order.id}-${Date.now()}`,
+      isQorixSupplier(sup)
+        ? ((order.meta as any)?.supplier_external_ref || (order.source === "api" || order.reseller_id
+          ? `qorix-api-${order.id}` : (order.meta as any)?.preorder_supplier_empty
+            ? `qorix-pre-${order.id}` : qorixOrderRef(order.id)))
+        : `qorix-retry-${order.id}-${Date.now()}`,
       { customerEmail: (order as any).customer_email ?? null },
     );
 

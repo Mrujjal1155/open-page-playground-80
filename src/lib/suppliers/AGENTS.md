@@ -1,0 +1,2 @@
+- Qorix uses its dedicated REST contract, not the action dialect; only completed upstream orders with nonempty credentials are delivered.
+- Persist a stable Qorix external reference before purchase and reuse it during recovery, preventing repeat supplier debits.

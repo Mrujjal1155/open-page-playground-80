@@ -6194,6 +6194,8 @@ async function fulfillCheckout(
 
   for (const l of lines) {
     const p = l.product;
+    let qorixLocalId: string | null = null;
+    let qorixRef: string | null = null;
     let delivered: string | null = null;
     let deliveredItems: string[] = [];
     let status = "pending";
@@ -6236,11 +6238,24 @@ async function fulfillCheckout(
             // Advisory only — use supplier cost, never the customer selling price.
             const pre = supplierCost ? await supplierPreflight(sup, supplierCost * l.qty) : { ok: true };
             const { supplierOrderWithRetry } = await import("@/lib/suppliers/fulfil.server");
+            const { isQorixSupplier, qorixOrderRef } = await import("@/lib/suppliers/qorix");
+            if (isQorixSupplier(sup)) {
+              const existing = awaitingRows.find((r: any) => r.product_id === p.id && Number(r.quantity) === Number(l.qty));
+              qorixLocalId = existing?.id ?? crypto.randomUUID();
+              qorixRef = existing?.meta?.supplier_external_ref || qorixOrderRef(qorixLocalId ?? "");
+              const savedMeta = { ...(existing?.meta ?? {}), supplier_external_ref: qorixRef, paid: true };
+              const result = existing
+                ? await db.from("orders").update({ meta: savedMeta }).eq("id", existing.id)
+                : await db.from("orders").insert({ id: qorixLocalId, telegram_id: chatId, product_id: p.id,
+                    product_name: p.name, quantity: l.qty, unit_price: l.unit ?? p.price,
+                    total: l.subtotal, status: "pending", delivery_type: p.delivery_type, meta: savedMeta });
+              if (result.error) throw new Error("Could not reserve supplier order reference");
+            }
             const res = await supplierOrderWithRetry(
               sup as any,
               externalId,
               l.qty,
-              `qorix-${chatId}-${p.id}-${Date.now()}`,
+              qorixRef || `qorix-${chatId}-${p.id}-${Date.now()}`,
             );
             if (res.items.length) {
               deliveredItems = res.items;
@@ -6300,11 +6315,13 @@ async function fulfillCheckout(
       delivered_content: delivered,
       coupon_code: meta.coupon?.code ?? null,
       discount: prepaid ? Number(l.order.discount || 0) : Math.round(share * 100) / 100,
-      ...(prepaid ? { meta: { ...claimRow?.meta, paid: true, awaiting_payment: false, paid_at: new Date().toISOString() } } : {}),
+      ...(qorixRef ? { meta: { ...(claimRow?.meta ?? {}), supplier_external_ref: qorixRef, paid: true } } : {}),
+      ...(prepaid ? { meta: { ...claimRow?.meta, ...(qorixRef ? { supplier_external_ref: qorixRef } : {}), paid: true, awaiting_payment: false, paid_at: new Date().toISOString() } } : {}),
       ...(miLines?.length || p.delivery_type === "manual" || (status !== "completed" && autoFailReason)
         ? {
             meta: {
               ...((claimRow?.meta as any) ?? {}),
+              ...(qorixRef ? { supplier_external_ref: qorixRef, paid: true } : {}),
               ...(prepaid ? { paid: true, awaiting_payment: false, paid_at: new Date().toISOString() } : {}),
               ...(miLines?.length || p.delivery_type === "manual" ? { manual: true } : {}),
               ...(miLines?.length ? { manual_input: miLines } : {}),
@@ -6317,6 +6334,7 @@ async function fulfillCheckout(
     };
     const { data: order } = claimRow
       ? await db.from("orders").update(payload).eq("id", claimRow.id).select("*").maybeSingle()
+      : qorixLocalId ? await db.from("orders").update(payload).eq("id", qorixLocalId).select("*").maybeSingle()
       : await db.from("orders").insert(payload).select("*").maybeSingle();
 
 

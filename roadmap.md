@@ -1,5 +1,9 @@
 # Roadmap
 
+## Current uploaded branding
+- [ ] Apply current admin logo/favicon throughout website, app installation and email; remove obsolete bundled brand media and stale logo cache, preserving business data.
+- [ ] Verify current uploaded images load on desktop/mobile and browser icons match admin settings.
+
 ## RESELLIO rebranding
 - [x] Audit all old identity references and distinguish branding from technical contracts; compatibility exceptions documented in docs/resellio-rebranding-report.md.
 - [x] Rebrand website, dashboards, bot messages, metadata, documentation and theme without changing payments or access rules; 64 audited files and seven branding settings updated.

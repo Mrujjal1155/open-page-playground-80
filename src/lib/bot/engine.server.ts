@@ -5831,8 +5831,6 @@ async function checkoutStockIssues(lines: any[]): Promise<string[]> {
   }
   for (const l of lines) {
     const p = l.product;
-    let qorixLocalId: string | null = null;
-    let qorixRef: string | null = null;
     if (p.delivery_type === "manual") continue;
     let available: number;
     if (p.supplier_id) {
@@ -6196,6 +6194,8 @@ async function fulfillCheckout(
 
   for (const l of lines) {
     const p = l.product;
+    let qorixLocalId: string | null = null;
+    let qorixRef: string | null = null;
     let delivered: string | null = null;
     let deliveredItems: string[] = [];
     let status = "pending";
@@ -6316,7 +6316,7 @@ async function fulfillCheckout(
       coupon_code: meta.coupon?.code ?? null,
       discount: prepaid ? Number(l.order.discount || 0) : Math.round(share * 100) / 100,
       ...(qorixRef ? { meta: { ...(claimRow?.meta ?? {}), supplier_external_ref: qorixRef, paid: true } } : {}),
-      ...(prepaid ? { meta: { ...claimRow?.meta, paid: true, awaiting_payment: false, paid_at: new Date().toISOString() } } : {}),
+      ...(prepaid ? { meta: { ...claimRow?.meta, ...(qorixRef ? { supplier_external_ref: qorixRef } : {}), paid: true, awaiting_payment: false, paid_at: new Date().toISOString() } } : {}),
       ...(miLines?.length || p.delivery_type === "manual" || (status !== "completed" && autoFailReason)
         ? {
             meta: {

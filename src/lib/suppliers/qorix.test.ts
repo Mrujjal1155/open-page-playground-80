@@ -4,7 +4,7 @@ import { qorixOrderRef } from "./qorix";
 
 const supplier = { id: "supplier-id", key: "qorixlab", name: "Qorix", base_url: "https://qorixlab.com/api/public/reseller/v1", api_key: "test-only-key" };
 const respond = (data: unknown, status = 200) => {
-  const mock = vi.fn().mockResolvedValue(new Response(JSON.stringify(data), { status }));
+  const mock = vi.fn().mockImplementation(async () => new Response(JSON.stringify(data), { status }));
   vi.stubGlobal("fetch", mock);
   return mock;
 };

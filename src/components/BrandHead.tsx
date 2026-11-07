@@ -1,10 +1,9 @@
 import { useEffect } from "react";
 import { useSiteContent } from "@/lib/use-site-content";
+import { brandAssets } from "@/lib/brand-assets";
 
 /**
- * Applies the admin-configured favicon and social share (OG) image to the
- * document head at runtime. Falls back to the bundled RESELLIO assets so a
- * placeholder icon is never shown.
+ * Keeps browser icons aligned with current admin uploads after live edits.
  */
 function setLink(rel: string, href: string, type?: string) {
   if (typeof document === "undefined") return;
@@ -29,30 +28,22 @@ function setMeta(attr: "property" | "name", key: string, content: string) {
 }
 
 export function BrandHead() {
-  const { v } = useSiteContent();
-  const favicon = (v("site_favicon") || "").trim();
-  const appleIcon = (v("site_apple_icon") || "").trim() || favicon;
-  const ogImage = (v("site_og_image") || "").trim();
+  const { site } = useSiteContent();
+  const { favicon, appleIcon } = brandAssets(site);
 
   useEffect(() => {
-    if (!favicon) return;
+    if (!site) return;
+    if (!favicon) {
+      document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]').forEach(el => el.remove());
+    }
     const type = favicon.endsWith(".ico") ? "image/x-icon" : favicon.endsWith(".svg") ? "image/svg+xml" : "image/png";
-    setLink("icon", favicon, type);
-    setLink("shortcut icon", favicon, type);
-    setLink("apple-touch-icon", appleIcon);
-  }, [favicon, appleIcon]);
-
-  useEffect(() => {
-    if (!ogImage) return;
-    const abs = ogImage.startsWith("http")
-      ? ogImage
-      : typeof window !== "undefined"
-        ? `${window.location.origin}${ogImage.startsWith("/") ? "" : "/"}${ogImage}`
-        : ogImage;
-    setMeta("property", "og:image", abs);
-    setMeta("name", "twitter:image", abs);
-    setMeta("name", "twitter:card", "summary_large_image");
-  }, [ogImage]);
+    if (favicon) {
+      setLink("icon", favicon, type);
+      setLink("shortcut icon", favicon, type);
+    }
+    if (appleIcon) setLink("apple-touch-icon", appleIcon);
+    else document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(el => el.remove());
+  }, [favicon, appleIcon, site]);
 
   return null;
 }

@@ -20,6 +20,8 @@ import { PrefsProvider } from "@/lib/prefs";
 import { I18nProvider, useT } from "@/lib/i18n";
 import { ReferralCapture } from "@/components/ReferralCapture";
 import { BrandHead } from "@/components/BrandHead";
+import { getSiteContent } from "@/lib/shop.functions";
+import { brandAssets } from "@/lib/brand-assets";
 import { siteJsonLd } from "@/lib/seo";
 import { MaintenanceGate } from "@/components/MaintenanceGate";
 import { AdminThemeProvider, useAdminTheme } from "@/components/admin/AdminThemeProvider";
@@ -96,7 +98,10 @@ function ErrorComponentFallback({ error, reset }: ErrorComponentProps) {
 const ErrorLazyComponent = lazy(async () => ({ default: ErrorComponentFallback }));
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  loader: ({ context }) => context.queryClient.fetchQuery({
+    queryKey: ["site-content"], queryFn: () => getSiteContent(), staleTime: 0,
+  }),
+  head: ({ loaderData }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -130,7 +135,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "mobile-web-app-capable", content: "yes" },
     ],
     scripts: [
-      { type: "application/ld+json", children: JSON.stringify(siteJsonLd()) },
+      { type: "application/ld+json", children: JSON.stringify(siteJsonLd(brandAssets(loaderData).logo)) },
     ],
     links: [
       {
@@ -151,7 +156,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             { rel: "dns-prefetch", href: IMG_ORIGIN },
           ]
         : []),
-      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "manifest", href: "/api/public/brand-manifest" },
+      ...(brandAssets(loaderData).favicon ? [{ rel: "icon", href: brandAssets(loaderData).favicon }] : []),
+      ...(brandAssets(loaderData).appleIcon ? [{ rel: "apple-touch-icon", href: brandAssets(loaderData).appleIcon }] : []),
     ],
   }),
   shellComponent: RootShell,

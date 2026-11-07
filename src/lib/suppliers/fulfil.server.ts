@@ -90,7 +90,11 @@ export async function supplierOrderWithRetry(
     const msg = e instanceof Error ? e.message : String(e);
     if (isAmbiguousFailure(msg) || /returned no items/.test(msg)) throw e;
     await new Promise((r) => setTimeout(r, 5000));
-    return await supplierOrder(sup, externalId, qty, ref, opts as any);
+    const result = await supplierOrder(sup, externalId, qty, ref, opts as any);
+    if (isQorixSupplier(sup) && !result.items.length) {
+      throw new Error(`Supplier accepted the order but returned no items${result.code ? ` (ref ${result.code})` : ""}`);
+    }
+    return result;
   }
 }
 

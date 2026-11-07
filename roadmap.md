@@ -1,8 +1,8 @@
 # Roadmap
 
 - [x] Link and identify the new store Telegram connector as @Resellio_bot, without using the old bot token.
-- [ ] Point new-store canonical links and automatic webhook repair to this project's stable host; verify external webhook readiness before registration.
-- [ ] Register and verify the new bot webhook and command menu; actual /start readback requires the user's Telegram interaction.
+- [x] Point new-store canonical links and automatic webhook repair to this project's stable host; two origin tests pass, new connector app getMe succeeds, latest build OK.
+- [ ] Register and verify the new bot webhook and command menu once the hosted deployment is ready: stable dev endpoint still reports 503 and requested publication is not reachable yet. Do not point Telegram at an unavailable endpoint. Actual /start readback requires the user's Telegram interaction.
 
 - [x] Repair imported-store preview typing using its exact source schema contract; generated database types and payment behavior unchanged. Latest build OK; storefront and admin sign-in open without browser errors. Connected database remains empty, so signed-in management and paid flows still await setup.
 

@@ -30,7 +30,7 @@ export function defaultProductListCopy(mode: ProductListMode, name: string): Pro
     instant: "Instant delivery — pay and it arrives in seconds, any hour of the day.",
     warranty: "Covered by warranty — a problem gets replaced, not argued about.",
     bulk: "Cheaper in bulk — larger orders drop the unit price automatically at checkout.",
-    channel: "https://t.me/qorixlab", updates: "", chat: "https://t.me/RESELLIOCHAT" };
+    channel: "https://t.me/qorixlab", updates: "", chat: "https://t.me/QORIXCHAT" };
 }
 
 export function selectListProducts<T extends { id: string; category_id?: string | null; categoryIds?: string[]; supplier_id?: string | null }>(rows: T[], mode: ProductListMode, categoryId?: string, ids: string[] = []) {

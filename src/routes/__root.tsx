@@ -151,9 +151,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             { rel: "dns-prefetch", href: IMG_ORIGIN },
           ]
         : []),
-      { rel: "icon", href: "/favicon.png", type: "image/png" },
-      { rel: "apple-touch-icon", href: "/app-icon-192.png" },
-      { rel: "shortcut icon", href: "/favicon.ico" },
       { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),

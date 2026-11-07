@@ -105,11 +105,11 @@ export async function getEmailBrand(): Promise<{ siteName: string; logoUrl: stri
  */
 export function resolveLogoUrl(raw: string | undefined): string {
   const v = (raw ?? "").trim();
-  if (!v) return EMAIL_LOGO_SRC;
+  if (!v) return "";
   if (/^https?:\/\//i.test(v)) return v;
   if (v.startsWith("//")) return `https:${v}`;
   if (v.startsWith("/")) return `${siteBaseUrl()}${v}`;
-  return EMAIL_LOGO_SRC;
+  return "";
 }
 
 

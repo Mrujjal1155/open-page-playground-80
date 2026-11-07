@@ -30,11 +30,12 @@ function setMeta(attr: "property" | "name", key: string, content: string) {
 
 export function BrandHead() {
   const { v } = useSiteContent();
-  const favicon = (v("site_favicon") || "").trim() || "/favicon.png";
+  const favicon = (v("site_favicon") || "").trim();
   const appleIcon = (v("site_apple_icon") || "").trim() || favicon;
-  const ogImage = (v("site_og_image") || "").trim() || "/og-image.png";
+  const ogImage = (v("site_og_image") || "").trim();
 
   useEffect(() => {
+    if (!favicon) return;
     const type = favicon.endsWith(".ico") ? "image/x-icon" : favicon.endsWith(".svg") ? "image/svg+xml" : "image/png";
     setLink("icon", favicon, type);
     setLink("shortcut icon", favicon, type);
@@ -42,6 +43,7 @@ export function BrandHead() {
   }, [favicon, appleIcon]);
 
   useEffect(() => {
+    if (!ogImage) return;
     const abs = ogImage.startsWith("http")
       ? ogImage
       : typeof window !== "undefined"

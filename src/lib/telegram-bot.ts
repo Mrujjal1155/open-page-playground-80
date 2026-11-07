@@ -1,6 +1,6 @@
 /** Single source for the public Telegram bot identity used across pages and JSON-LD. */
-export const BOT_HANDLE = "@QORIX3_bot";
-export const BOT_URL = "https://t.me/QORIX3_bot";
+export const BOT_HANDLE = "@Resellio_bot";
+export const BOT_URL = "https://t.me/Resellio_bot";
 export const BOT_PAGE_PATH = "/telegram-bot";
 
 /** Commands the bot actually answers (see the bot's /help text). */

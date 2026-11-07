@@ -73,7 +73,7 @@
   --card-foreground: oklch(0.2 0.02 255);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.2 0.02 255);
-  --primary: oklch(0.58 0.19 258);
+  --primary: oklch(0.55 0.22 300);
   --primary-foreground: oklch(0.99 0.005 250);
   --secondary: oklch(0.95 0.01 250);
   --secondary-foreground: oklch(0.25 0.02 255);
@@ -113,8 +113,8 @@
   --card-foreground: oklch(0.97 0.005 250);
   --popover: oklch(0.23 0.022 255);
   --popover-foreground: oklch(0.97 0.005 250);
-  --primary: oklch(0.68 0.15 240);
-  --primary-foreground: oklch(0.16 0.02 255);
+  --primary: oklch(0.68 0.22 300);
+  --primary-foreground: oklch(0.99 0 0);
   --secondary: oklch(0.28 0.025 255);
   --secondary-foreground: oklch(0.97 0.005 250);
   --muted: oklch(0.27 0.02 255);
@@ -392,7 +392,7 @@
   --card-foreground: oklch(0.97 0.005 265);
   --popover: oklch(0.22 0.032 265);
   --popover-foreground: oklch(0.97 0.005 265);
-  --primary: oklch(0.62 0.17 258);
+  --primary: oklch(0.68 0.22 300);
   --primary-foreground: oklch(0.99 0.004 265);
   --secondary: oklch(0.28 0.032 265);
   --secondary-foreground: oklch(0.96 0.005 265);
@@ -406,7 +406,7 @@
   --success-foreground: oklch(0.18 0.02 265);
   --warning: oklch(0.75 0.16 55);
   --warning-foreground: oklch(0.18 0.02 265);
-  --brand: oklch(0.7 0.18 45);
+  --brand: var(--primary);
   --gold: oklch(0.82 0.13 82);
   --border: oklch(0.32 0.03 265);
   --input: oklch(0.32 0.03 265);
@@ -436,20 +436,20 @@
 .dark .admin-theme.darkpan {
   color-scheme: dark;
   --radius: 0.3125rem;
-  --background: #000000;
+  --background: oklch(0.18 0.03 265);
   --foreground: #ffffff;
-  --card: #191c24;
+  --card: oklch(0.23 0.032 265);
   --card-foreground: #ffffff;
-  --popover: #191c24;
+  --popover: oklch(0.23 0.032 265);
   --popover-foreground: #ffffff;
-  --primary: #eb1616;
+  --primary: oklch(0.68 0.22 300);
   --primary-foreground: #ffffff;
-  --secondary: #000000;
+  --secondary: var(--background);
   --secondary-foreground: #ffffff;
-  --muted: #000000;
+  --muted: var(--background);
   --muted-foreground: #8b91b0;
-  --accent: #000000;
-  --accent-foreground: #eb1616;
+  --accent: var(--background);
+  --accent-foreground: var(--primary);
   --destructive: #eb1616;
   --destructive-foreground: #ffffff;
   --success: #198754;
@@ -458,8 +458,8 @@
   --warning-foreground: #000000;
   --brand: var(--primary);
   --gold: var(--primary);
-  --border: #000000;
-  --input: #000000;
+  --border: oklch(0.31 0.03 265);
+  --input: var(--background);
   --ring: var(--primary);
   --chart-1: var(--primary);
   --chart-2: var(--muted-foreground);
@@ -573,7 +573,7 @@
   --card-foreground: oklch(0.22 0.02 265);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.22 0.02 265);
-  --primary: oklch(0.56 0.21 25);
+  --primary: oklch(0.55 0.22 300);
   --primary-foreground: oklch(0.99 0 0);
   --secondary: oklch(0.95 0.006 260);
   --secondary-foreground: oklch(0.25 0.02 265);
@@ -631,7 +631,8 @@
 .admin-light :is(.text-gold) { color: oklch(0.5 0.12 75); }
 .admin-light :is(.text-muted-foreground) { color: var(--muted-foreground); }
 .darkpan :is(.text-success) { color: #3ecf8e; }
-.darkpan :is(.text-destructive, .text-primary) { color: #ff4d4d; }
+.darkpan .text-destructive { color: #ff4d4d; }
+.darkpan .text-primary { color: var(--primary); }
 .darkpan .bg-primary.text-primary, .darkpan .bg-destructive.text-destructive { color: var(--primary-foreground); }
 
 /* One light band on the dark landing page — same brand blue, readable dark text. */

@@ -3,8 +3,8 @@
 
 export const SITE_DEFAULTS: Record<string, string> = {
   site_brand_name: "RESELLIO",
-  site_brand_suffix: " Store",
-  site_tagline: "AI, developer, SEO, streaming and VPN subscriptions with automatic delivery.",
+  site_brand_suffix: "",
+  site_tagline: "Your Digital Supply Partner",
 
   // Header
   site_nav: "Home|/\nAbout Us|/about\nProducts|/store\nFAQ|/faq\nTelegram Bot|/telegram-bot\nContact Us|/contact",
@@ -22,8 +22,8 @@ export const SITE_DEFAULTS: Record<string, string> = {
   site_footer_support: "Contact Us|/contact\nFAQ|/faq\nBecome a Reseller|/reseller\nAPI Documentation|/reseller/docs\nRefund Policy|/refund\nTerms of Service|/terms\nPrivacy Policy|/privacy",
 
   site_footer_contact_title: "Contact",
-  site_contact_email: "support@qorixlab.com",
-  site_contact_phone: "+8801860036852",
+  site_contact_email: "",
+  site_contact_phone: "",
   site_contact_address: "Online store · serving customers worldwide",
   // one per line: Label|Value|link(optional)|icon(mail|phone|whatsapp|map|telegram|clock)
   // empty → built automatically from the email/phone/address fields above
@@ -36,8 +36,8 @@ export const SITE_DEFAULTS: Record<string, string> = {
   site_copyright: "© {year} RESELLIO. All rights reserved. Made with RESELLIO",
 
   // Floating buttons
-  site_whatsapp_enabled: "1", // 1 = show floating WhatsApp button, 0 = hide
-  site_whatsapp: "https://wa.me/8801860036852",
+  site_whatsapp_enabled: "0", // Enable after the new store supplies its contact.
+  site_whatsapp: "",
   site_whatsapp_icon: "", // optional image URL for the floating WhatsApp button
   site_brand_logo: "", // optional uploaded logo (empty = bundled RESELLIO logo)
   site_favicon: "", // browser tab icon (empty = bundled RESELLIO favicon)
@@ -87,6 +87,8 @@ export function siteValue(site: SiteContent | undefined, key: string): string {
   // The old support handle may still be saved in admin-edited text — always show RESELLIO.
   // RESELLIO is a worldwide store: strip any saved country-of-location wording.
   const clean = out
+    .replace(/QORIX3_bot/gi, "Resellio_bot")
+    .replace(/Qorix(?:\s+(?:Store|Lab))?/gi, "RESELLIO")
     .replace(/vibexAcademybd/gi, "Resellio_bot")
     .replace(/(?:,|\s+(?:in|from))?\s*(?:(?:Chattogram|Chittagong|Dhaka),\s*)?Bangladesh\b/gi, "")
     .trim();

@@ -345,7 +345,7 @@ function SettingsPage() {
               type="email"
               value={values["email_from_address"] ?? ""}
               onChange={(e) => setValues({ ...values, email_from_address: e.target.value.trim() })}
-              placeholder="noreply@qorixlab.com"
+              placeholder="Your verified sender email"
             />
             <p className="text-xs text-muted-foreground">
               Use an address from a domain verified in Resend, otherwise sending will fail.
@@ -357,7 +357,7 @@ function SettingsPage() {
               type="email"
               value={values["email_reply_to"] ?? ""}
               onChange={(e) => setValues({ ...values, email_reply_to: e.target.value.trim() })}
-              placeholder="support@qorixlab.com"
+              placeholder="Your support email"
             />
           </div>
           <div className="space-y-1">
@@ -366,7 +366,7 @@ function SettingsPage() {
               type="email"
               value={values["notify_email"] ?? ""}
               onChange={(e) => setValues({ ...values, notify_email: e.target.value.trim() })}
-              placeholder="admin@qorixlab.com"
+              placeholder="Your notification email"
             />
             <p className="text-xs text-muted-foreground">
               Notifications for new website orders are sent to this email.

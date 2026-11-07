@@ -973,8 +973,8 @@ function SiteSettingsPanel({
 
   const api = `${SITE_ORIGIN}/api/public/reseller/v1`;
   const origin = reseller.site_url || "https://your-domain.com";
-  const env = `RESELLIO_API=${api}
-RESELLIO_KEY=${reseller.api_key}
+  const env = `QORIX_API=${api}
+QORIX_KEY=${reseller.api_key}
 SITE_URL=${origin}
 SITE_NAME=${reseller.site_name || reseller.name}
 MARKUP=${(Number(reseller.markup_percent || 0) / 100 + 1).toFixed(2)}

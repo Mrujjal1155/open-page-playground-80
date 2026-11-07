@@ -16,17 +16,6 @@ function setLink(rel: string, href: string, type?: string) {
   document.head.appendChild(link);
 }
 
-function setMeta(attr: "property" | "name", key: string, content: string) {
-  if (typeof document === "undefined") return;
-  let el = document.head.querySelector(`meta[${attr}="${key}"]`) as HTMLMetaElement | null;
-  if (!el) {
-    el = document.createElement("meta");
-    el.setAttribute(attr, key);
-    document.head.appendChild(el);
-  }
-  el.content = content;
-}
-
 export function BrandHead() {
   const { site } = useSiteContent();
   const { favicon, appleIcon } = brandAssets(site);

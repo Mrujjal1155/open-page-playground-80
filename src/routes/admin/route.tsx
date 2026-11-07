@@ -7,6 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import { AdminThemeSelector } from "@/components/admin/AdminThemeSelector";
+import { BrandLogo } from "@/components/BrandLogo";
+import { useSiteContent } from "@/lib/use-site-content";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
@@ -60,6 +62,7 @@ function AdminGate() {
 }
 
 function AdminLogin({ denied }: { denied: boolean }) {
+  const { v } = useSiteContent();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -82,6 +85,7 @@ function AdminLogin({ denied }: { denied: boolean }) {
       <Card className="admin-panel w-full max-w-sm border-0">
         <CardHeader>
           <div className="mb-2 flex justify-end"><AdminThemeSelector /></div>
+          <BrandLogo src={v("site_brand_logo")} name={v("site_brand_name")} className="mb-3 h-12 w-auto max-w-full object-contain self-start" />
           <CardTitle>RESELLIO Admin</CardTitle>
           <CardDescription>
             {denied

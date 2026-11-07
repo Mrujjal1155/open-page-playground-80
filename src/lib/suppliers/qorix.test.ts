@@ -10,6 +10,17 @@ const respond = (data: unknown, status = 200) => {
 };
 afterEach(() => vi.unstubAllGlobals());
 describe("Qorix supplier contract", () => {
+  it("accepts the configured www Qorix endpoint without following redirects", async () => {
+    const fetch = respond({ ok: true, reseller: { balance: 128.40, currency: "USD" } });
+    expect(await supplierBalance({ ...supplier, base_url: "https://www.qorixlab.com/api/public/reseller/v1" })).toEqual({ balance: 128.40, currency: "USD" });
+    expect(fetch.mock.calls[0]?.[0]).toBe("https://www.qorixlab.com/api/public/reseller/v1/me");
+    expect(fetch.mock.calls[0]?.[1].redirect).toBe("error");
+  });
+  it("rejects lookalike hosts before sending the API key", async () => {
+    const fetch = respond({ ok: true });
+    await expect(supplierBalance({ ...supplier, base_url: "https://www.qorixlab.com.example.org" })).rejects.toThrow("Qorix requires");
+    expect(fetch).not.toHaveBeenCalled();
+  });
   it("reads the nested USD wallet through bearer-authenticated /me", async () => {
     const fetch = respond({ ok: true, reseller: { balance: 128.40, currency: "USD" } });
     expect(await supplierBalance(supplier)).toEqual({ balance: 128.40, currency: "USD" });

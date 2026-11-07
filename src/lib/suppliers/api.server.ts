@@ -445,7 +445,7 @@ async function call(
 ) {
   if (isQorixSupplier(s)) {
     const base = new URL(s.base_url);
-    if (base.protocol !== "https:" || base.hostname !== "qorixlab.com" || base.port || base.username || base.password) {
+    if (base.protocol !== "https:" || !["qorixlab.com", "www.qorixlab.com"].includes(base.hostname) || base.port || base.username || base.password) {
       throw new Error("Qorix requires https://qorixlab.com/api/public/reseller/v1");
     }
     const res = await fetch(`${base.origin}/api/public/reseller/v1${path}`, {

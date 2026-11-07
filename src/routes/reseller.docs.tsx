@@ -383,7 +383,7 @@ curl -H "Authorization: Bearer YOUR_API_KEY" "${base}/orders?limit=50"`}</Code>
               <code className="font-mono">npm start</code> — your shop is live. The steps below explain the same code if
               you prefer to build it yourself.
             </div>
-            <Code>{`cp .env.example .env     # RESELLIO_KEY = your key
+            <Code>{`cp .env.example .env     # QORIX_KEY = your key
 npm start                # http://localhost:3000
 npm run bot              # optional Telegram bot`}</Code>
             <p>
@@ -397,17 +397,17 @@ cd my-shop`}</Code>
               <strong>Step B — store the key.</strong> Create <code className="font-mono">.env.local</code> (never commit
               it):
             </p>
-            <Code>{`RESELLIO_API=${base}
-RESELLIO_KEY=YOUR_API_KEY`}</Code>
+            <Code>{`QORIX_API=${base}
+QORIX_KEY=YOUR_API_KEY`}</Code>
 
             <p>
               <strong>Step C — one tiny helper</strong> (<code className="font-mono">lib/resellio.js</code>):
             </p>
             <Code>{`export async function resellio(path, options = {}) {
-  const res = await fetch(process.env.RESELLIO_API + path, {
+  const res = await fetch(process.env.QORIX_API + path, {
     ...options,
     headers: {
-      "Authorization": "Bearer " + process.env.RESELLIO_KEY,
+      "Authorization": "Bearer " + process.env.QORIX_KEY,
       "Content-Type": "application/json",
       ...(options.headers || {}),
     },
@@ -481,7 +481,7 @@ export async function POST(req) {
             </p>
             <p>
               <strong>Step G — deploy.</strong> Push to GitHub and deploy on Vercel/Netlify. Add{" "}
-              <code className="font-mono">RESELLIO_API</code> and <code className="font-mono">RESELLIO_KEY</code> as
+              <code className="font-mono">QORIX_API</code> and <code className="font-mono">QORIX_KEY</code> as
               environment variables in the hosting dashboard — done, your store is live.
             </p>
             <p className="rounded-xl border border-border/70 bg-secondary/40 p-4">
@@ -506,8 +506,8 @@ npm i node-telegram-bot-api dotenv`}</Code>
               <strong>Step C — .env</strong>
             </p>
             <Code>{`BOT_TOKEN=123456:ABC…
-RESELLIO_API=${base}
-RESELLIO_KEY=YOUR_API_KEY`}</Code>
+QORIX_API=${base}
+QORIX_KEY=YOUR_API_KEY`}</Code>
             <p>
               <strong>Step D — the whole bot</strong> (<code className="font-mono">index.js</code>): a product menu, a
               buy button and instant delivery.
@@ -517,10 +517,10 @@ const TelegramBot = require("node-telegram-bot-api");
 const bot = new TelegramBot(process.env.BOT_TOKEN, { polling: true });
 
 const api = (path, options = {}) =>
-  fetch(process.env.RESELLIO_API + path, {
+  fetch(process.env.QORIX_API + path, {
     ...options,
     headers: {
-      "Authorization": "Bearer " + process.env.RESELLIO_KEY,
+      "Authorization": "Bearer " + process.env.QORIX_KEY,
       "Content-Type": "application/json",
     },
   }).then(r => r.json());

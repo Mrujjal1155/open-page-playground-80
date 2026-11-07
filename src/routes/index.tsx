@@ -37,14 +37,14 @@ export const Route = createFileRoute("/")({
   },
   head: ({ loaderData }) => ({
     meta: [
-      { title: "RESELLIO — AI, Developer, SEO, Streaming, VPN & Creative Apps at the Best Price" },
+      { title: "RESELLIO — Your Digital Supply Partner" },
       {
         name: "description",
         content:
-          "AI, developer, SEO, streaming, VPN and creative subscriptions with automatic delivery after payment. Shop on the website or in our Telegram bot @Resellio_bot.",
+          "RESELLIO Digital Marketplace — Global Digital Wholesale & Reseller Marketplace for resellers, wholesale buyers and bulk customers. Shop with @Resellio_bot.",
       },
-      { property: "og:title", content: "RESELLIO — AI, Developer, SEO, Streaming, VPN & Creative Apps at the Best Price" },
-      { property: "og:description", content: "AI, developer, SEO, streaming, VPN and creative apps — on the web or via @Resellio_bot on Telegram." },
+      { property: "og:title", content: "RESELLIO — Your Digital Supply Partner" },
+      { property: "og:description", content: "Global Digital Wholesale & Reseller Marketplace — digital products for resellers, wholesale buyers and bulk customers." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { property: "og:url", content: productionUrlFor("/") },

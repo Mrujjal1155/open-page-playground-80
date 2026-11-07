@@ -146,6 +146,11 @@ async function deliverOne(p: any, o: any): Promise<boolean> {
     if (!sup?.is_enabled) return false;
     const { supplierOrder } = await import("@/lib/suppliers/api.server");
     try {
+      const { isQorixSupplier } = await import("@/lib/suppliers/qorix");
+      if (isQorixSupplier(sup)) {
+        const result = await db.from("orders").update({ meta: { ...(o.meta ?? {}), supplier_external_ref: `qorix-pre-${o.id}` } }).eq("id", o.id);
+        if (result.error) throw new Error("Could not save supplier order reference");
+      }
       const res = await supplierOrder(sup as any, externalId, qty, `qorix-pre-${o.id}`);
       items = res.items ?? [];
     } catch (e) {
@@ -154,7 +159,7 @@ async function deliverOne(p: any, o: any): Promise<boolean> {
     }
     if (!items.length) {
       // Supplier may have charged; never retry blindly — hand to admin.
-      await db.from("orders").update({ status: "pending", meta: { ...(o.meta ?? {}), preorder_supplier_empty: true } }).eq("id", o.id);
+      await db.from("orders").update({ status: "pending", meta: { ...(o.meta ?? {}), supplier_external_ref: `qorix-pre-${o.id}`, preorder_supplier_empty: true } }).eq("id", o.id);
       const { notifyAdmins } = await import("@/lib/bot/engine.server");
       await notifyAdmins(
         `⚠️ <b>Pre-order #${o.order_no}</b>: supplier returned no items. Please check and deliver manually.`,

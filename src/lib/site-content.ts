@@ -2,7 +2,7 @@
    key/value table under a `site_*` key, so admins can edit everything. */
 
 export const SITE_DEFAULTS: Record<string, string> = {
-  site_brand_name: "QORIX",
+  site_brand_name: "RESELLIO",
   site_brand_suffix: " Store",
   site_tagline: "AI, developer, SEO, streaming and VPN subscriptions with automatic delivery.",
 
@@ -31,39 +31,39 @@ export const SITE_DEFAULTS: Record<string, string> = {
 
   // Socials — one per line: Name|url  (facebook / instagram / telegram / twitter / whatsapp)
   site_socials:
-    "facebook|https://facebook.com\ninstagram|https://instagram.com\ntelegram|https://t.me/QORIX3_bot\ntwitter|https://twitter.com",
+    "facebook|https://facebook.com\ninstagram|https://instagram.com\ntelegram|https://t.me/Resellio_bot\ntwitter|https://twitter.com",
 
-  site_copyright: "© {year} QORIX Store. All rights reserved. Made with Qorix Lab",
+  site_copyright: "© {year} RESELLIO. All rights reserved. Made with RESELLIO",
 
   // Floating buttons
   site_whatsapp_enabled: "1", // 1 = show floating WhatsApp button, 0 = hide
   site_whatsapp: "https://wa.me/8801860036852",
   site_whatsapp_icon: "", // optional image URL for the floating WhatsApp button
-  site_brand_logo: "", // optional uploaded logo (empty = bundled QORIX logo)
-  site_favicon: "", // browser tab icon (empty = bundled QORIX favicon)
+  site_brand_logo: "", // optional uploaded logo (empty = bundled RESELLIO logo)
+  site_favicon: "", // browser tab icon (empty = bundled RESELLIO favicon)
   site_apple_icon: "", // iOS home-screen icon (empty = favicon)
-  site_og_image: "", // social share image (empty = bundled QORIX share image)
+  site_og_image: "", // social share image (empty = bundled RESELLIO share image)
   site_show_scrolltop: "1",
 
   // ── Pages (all editable from /admin/site) ─────────────────────────
   site_page_about_title: "About {brand}",
   site_page_about_body:
-    "QORIX Store sells digital subscriptions — AI, developer, SEO, streaming, VPN and creative tools. Order on this website or in our Telegram bot @QORIX3_bot; the catalogue and prices are the same on both.",
+    "RESELLIO sells digital subscriptions — AI, developer, SEO, streaming, VPN and creative tools. Order on this website or in our Telegram bot @Resellio_bot; the catalogue and prices are the same on both.",
   // one per line: Title|Text
   site_page_about_points:
-    "Automatic delivery|Products with automatic stock are delivered as soon as your payment is verified.\nLocal & crypto payments|Binance Pay, USDT (BEP-20 / TRC-20), Bitcoin, and bKash / Nagad / Rocket via EPS.\nProduct warranty|Each product page shows its own warranty period.\nTelegram support|Message us through @QORIX3_bot for orders, delivery and warranty.",
+    "Automatic delivery|Products with automatic stock are delivered as soon as your payment is verified.\nLocal & crypto payments|Binance Pay, USDT (BEP-20 / TRC-20), Bitcoin, and bKash / Nagad / Rocket via EPS.\nProduct warranty|Each product page shows its own warranty period.\nTelegram support|Message us through @Resellio_bot for orders, delivery and warranty.",
 
   site_page_faq_title: "Frequently asked questions",
   site_page_faq_sub: "Payment, delivery, warranty and support — answered.",
   // one per line: Question|Answer
   site_page_faq_items:
-    "How do I pay?|Pick one of the methods enabled at checkout — Binance Pay, USDT (BEP-20 / TRC-20), Bitcoin, or bKash / Nagad / Rocket via EPS — and pay the exact amount shown.\nHow fast is delivery?|Automatic products are delivered instantly after the payment is verified. Manual products are delivered by our team, usually within a few hours.\nWhere do I get my credentials?|On the tracking page, in your account order history, and on Telegram if you ordered through the bot.\nIs there a warranty?|Yes. Each product shows its own warranty period on the product page. Contact support inside that period for a replacement.\nA product is out of stock — what now?|Tap “Notify me when back in stock” on the product page or in our Telegram bot @QORIX3_bot and we will message you the moment it is restocked.\nCan I get a refund?|If we cannot deliver a product you paid for, you get a full refund. Delivered credentials are non-refundable but are covered by the warranty.",
+    "How do I pay?|Pick one of the methods enabled at checkout — Binance Pay, USDT (BEP-20 / TRC-20), Bitcoin, or bKash / Nagad / Rocket via EPS — and pay the exact amount shown.\nHow fast is delivery?|Automatic products are delivered instantly after the payment is verified. Manual products are delivered by our team, usually within a few hours.\nWhere do I get my credentials?|On the tracking page, in your account order history, and on Telegram if you ordered through the bot.\nIs there a warranty?|Yes. Each product shows its own warranty period on the product page. Contact support inside that period for a replacement.\nA product is out of stock — what now?|Tap “Notify me when back in stock” on the product page or in our Telegram bot @Resellio_bot and we will message you the moment it is restocked.\nCan I get a refund?|If we cannot deliver a product you paid for, you get a full refund. Delivered credentials are non-refundable but are covered by the warranty.",
 
   site_page_contact_title: "Contact us",
-  site_page_contact_sub: "The fastest way to reach us is Telegram through @QORIX3_bot.",
+  site_page_contact_sub: "The fastest way to reach us is Telegram through @Resellio_bot.",
   // one per line: Title|Text|link(optional)|icon(telegram|chat|clock|track)
   site_page_contact_cards:
-    "Telegram support|@QORIX3_bot — orders, delivery and warranty.|https://t.me/QORIX3_bot|telegram\nOrder bot|Buy and manage orders directly inside Telegram.|https://t.me/QORIX3_bot|chat\nHow the bot works|Commands, payment and delivery in Telegram.|/telegram-bot|chat\nOrder status|Check delivery anytime on the Track Order page.|/track|track",
+    "Telegram support|@Resellio_bot — orders, delivery and warranty.|https://t.me/Resellio_bot|telegram\nOrder bot|Buy and manage orders directly inside Telegram.|https://t.me/Resellio_bot|chat\nHow the bot works|Commands, payment and delivery in Telegram.|/telegram-bot|chat\nOrder status|Check delivery anytime on the Track Order page.|/track|track",
 
   site_legal_updated: "September 2026",
   site_page_terms_title: "Terms of Service",
@@ -76,7 +76,7 @@ export const SITE_DEFAULTS: Record<string, string> = {
 
   site_page_refund_title: "Refund Policy",
   site_page_refund_body:
-    "This policy explains exactly when a refund is issued, how quickly, and what happens with delivered digital products.\n\n1. Full refund \u2014 undelivered orders\nIf we cannot deliver a product you have paid for, you receive a 100% refund. You can choose store wallet credit, which is instant, or a refund to your original payment method.\n\n2. Refund for faulty products\nIf a delivered product does not work on arrival, report it within 24 hours with proof. We first replace it; if no replacement is available, we refund the full amount.\n\n3. Warranty replacements\nEach product page shows its own warranty period. If the product stops working inside that period through no fault of your own, we replace it free of charge. Replacement is the primary remedy during the warranty window.\n\n4. Delivered products\nWorking credentials, keys and top-ups that have already been delivered cannot be returned, because a digital product cannot be taken back once it is revealed. They remain covered by the warranty above.\n\n5. When a refund is not possible\n- The account details were changed by you (email, password or recovery data).\n- The product was shared, resold without a reseller agreement, or used against the provider's rules.\n- The warranty period has ended.\n- The wrong product was bought on purpose, or the claim is fraudulent or duplicated.\n\n6. Cancelled and unpaid orders\nOrders that are not paid within the time shown on the payment page are cancelled automatically and nothing is charged. If money was already deducted from your wallet, it is returned to your wallet immediately.\n\n7. How to claim\n- Contact support on Telegram or by email with your order ID.\n- Include a short description and a screenshot or video of the problem.\n- We aim to review every claim within 24 hours.\n\n8. Processing time\nWallet refunds are instant. Crypto refunds are sent within 24 hours of approval and arrive after network confirmation. The refund always goes back to the same wallet or method used to pay.\n\n9. Chargebacks\nPlease contact us before opening a dispute. Chargebacks filed after a successful delivery are treated as fraud and result in a permanent ban.\n\n10. Contact\nFor refund and warranty questions, contact support through our Telegram bot @QORIX3_bot or by email.",
+    "This policy explains exactly when a refund is issued, how quickly, and what happens with delivered digital products.\n\n1. Full refund \u2014 undelivered orders\nIf we cannot deliver a product you have paid for, you receive a 100% refund. You can choose store wallet credit, which is instant, or a refund to your original payment method.\n\n2. Refund for faulty products\nIf a delivered product does not work on arrival, report it within 24 hours with proof. We first replace it; if no replacement is available, we refund the full amount.\n\n3. Warranty replacements\nEach product page shows its own warranty period. If the product stops working inside that period through no fault of your own, we replace it free of charge. Replacement is the primary remedy during the warranty window.\n\n4. Delivered products\nWorking credentials, keys and top-ups that have already been delivered cannot be returned, because a digital product cannot be taken back once it is revealed. They remain covered by the warranty above.\n\n5. When a refund is not possible\n- The account details were changed by you (email, password or recovery data).\n- The product was shared, resold without a reseller agreement, or used against the provider's rules.\n- The warranty period has ended.\n- The wrong product was bought on purpose, or the claim is fraudulent or duplicated.\n\n6. Cancelled and unpaid orders\nOrders that are not paid within the time shown on the payment page are cancelled automatically and nothing is charged. If money was already deducted from your wallet, it is returned to your wallet immediately.\n\n7. How to claim\n- Contact support on Telegram or by email with your order ID.\n- Include a short description and a screenshot or video of the problem.\n- We aim to review every claim within 24 hours.\n\n8. Processing time\nWallet refunds are instant. Crypto refunds are sent within 24 hours of approval and arrive after network confirmation. The refund always goes back to the same wallet or method used to pay.\n\n9. Chargebacks\nPlease contact us before opening a dispute. Chargebacks filed after a successful delivery are treated as fraud and result in a permanent ban.\n\n10. Contact\nFor refund and warranty questions, contact support through our Telegram bot @Resellio_bot or by email.",
 };
 
 export type SiteContent = Record<string, string>;
@@ -84,10 +84,10 @@ export type SiteContent = Record<string, string>;
 export function siteValue(site: SiteContent | undefined, key: string): string {
   const v = site?.[key];
   const out = v == null || v === "" ? (SITE_DEFAULTS[key] ?? "") : v;
-  // The old support handle may still be saved in admin-edited text — always show QORIX.
-  // QORIX is a worldwide store: strip any saved country-of-location wording.
+  // The old support handle may still be saved in admin-edited text — always show RESELLIO.
+  // RESELLIO is a worldwide store: strip any saved country-of-location wording.
   const clean = out
-    .replace(/vibexAcademybd/gi, "QORIX3_bot")
+    .replace(/vibexAcademybd/gi, "Resellio_bot")
     .replace(/(?:,|\s+(?:in|from))?\s*(?:(?:Chattogram|Chittagong|Dhaka),\s*)?Bangladesh\b/gi, "")
     .trim();
   return clean === "" && out !== "" ? (SITE_DEFAULTS[key] ?? "") : clean;

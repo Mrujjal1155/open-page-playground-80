@@ -15,13 +15,13 @@ import { productionUrlFor } from "@/lib/site-url";
 export const Route = createFileRoute("/reseller/")({
   head: () => ({
     meta: [
-      { title: "Become a Reseller — QORIX API Portal" },
+      { title: "Become a Reseller — RESELLIO API Portal" },
       {
         name: "description",
         content:
-          "Apply for a QORIX reseller account: wholesale pricing, wallet balance, instant delivery and a simple REST API for your own website or Telegram bot.",
+          "Apply for a RESELLIO reseller account: wholesale pricing, wallet balance, instant delivery and a simple REST API for your own website or Telegram bot.",
       },
-      { property: "og:title", content: "Become a QORIX Reseller" },
+      { property: "og:title", content: "Become a RESELLIO Reseller" },
       {
         property: "og:description",
         content: "Wholesale prices, instant auto-delivery and a plug-and-play API for your store or bot.",

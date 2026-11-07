@@ -78,7 +78,7 @@ export function siteBaseUrl(): string {
  * bundled logo served from /email-logo.png. Never throws.
  */
 export async function getEmailBrand(): Promise<{ siteName: string; logoUrl: string }> {
-  let siteName = "Qorix Store";
+  let siteName = "RESELLIO";
   let logo = "";
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -101,7 +101,7 @@ export async function getEmailBrand(): Promise<{ siteName: string; logoUrl: stri
  * Turn the admin-uploaded website logo into something an email client can load.
  * Absolute URLs (Supabase Storage uploads) are used as-is, site-relative paths
  * are made absolute against the live site, and anything else falls back to the
- * bundled QORIX logo attached inline as a cid image.
+ * bundled RESELLIO logo attached inline as a cid image.
  */
 export function resolveLogoUrl(raw: string | undefined): string {
   const v = (raw ?? "").trim();
@@ -125,7 +125,7 @@ function envFromAddress(): string {
   const domain = (process.env["PRODUCTION_SITE_URL"] ?? "https://qorixlab.com")
     .replace(/^https?:\/\//, "")
     .replace(/\/+$/, "");
-  return `Qorix Store <noreply@${domain}>`;
+  return `RESELLIO <noreply@${domain}>`;
 }
 
 /**
@@ -147,7 +147,7 @@ export async function getEmailConfig(): Promise<EmailConfig> {
 
   const envFrom = envFromAddress();
   const envMatch = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(envFrom);
-  const fallbackName = (envMatch?.[1] || cfg["bot_name"] || "Qorix Store").trim();
+  const fallbackName = (envMatch?.[1] || cfg["bot_name"] || "RESELLIO").trim();
   const fallbackAddress = (envMatch?.[2] || envFrom).trim();
 
   const fromName = (cfg["email_from_name"] || fallbackName).trim();

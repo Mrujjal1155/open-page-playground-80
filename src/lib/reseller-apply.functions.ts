@@ -246,7 +246,7 @@ export const setApplicationStatus = createServerFn({ method: "POST" })
         const { logoUrl } = await getEmailBrand();
         const { resellerApprovedEmail } = await import("@/lib/email/templates");
         const { data: siteRow } = await db.from("bot_settings").select("value").eq("key", "bot_name").maybeSingle();
-        const siteName = (siteRow?.value as string) || "Qorix Store";
+        const siteName = (siteRow?.value as string) || "RESELLIO";
         const panelUrl = productionUrlFor(`/reseller/start?email=${encodeURIComponent(app.email)}`);
         const apiDocsUrl = productionUrlFor("/reseller/docs");
         await sendResendEmail({

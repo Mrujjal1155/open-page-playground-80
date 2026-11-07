@@ -50,7 +50,7 @@ async function thankBuyer(chatId: number | string) {
   try {
     await sendMessage(
       chatId,
-      "✅ <b>Delivery complete</b>\n\nThank you for choosing QORIX Store. We appreciate your trust and hope you enjoy your purchase.\n\nEnjoyed your experience? Invite your friends to discover QORIX.",
+      "✅ <b>Delivery complete</b>\n\nThank you for choosing RESELLIO. We appreciate your trust and hope you enjoy your purchase.\n\nEnjoyed your experience? Invite your friends to discover RESELLIO.",
       [[{ text: "🤝 Invite friends", callback_data: "refearn", style: "primary" }]],
     );
   } catch (error) {

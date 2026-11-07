@@ -389,7 +389,7 @@ export const placeWebsiteOrder = createServerFn({ method: "POST" })
         .in("key", ["notify_email", "bot_name"]);
       const cfg: Record<string, string> = {};
       for (const r of cfgRows ?? []) cfg[r.key] = r.value ?? "";
-      const siteName = cfg["bot_name"] || "Qorix Store";
+      const siteName = cfg["bot_name"] || "RESELLIO";
       const notifyEmail = (cfg["notify_email"] || "").trim();
 
       const { sendResendEmail, getEmailBrand } = await import("@/lib/email/resend.server");

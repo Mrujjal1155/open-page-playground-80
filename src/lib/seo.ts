@@ -30,14 +30,14 @@ export function siteJsonLd() {
       {
         "@type": "Organization",
         "@id": ORGANIZATION_ID,
-        name: "QORIX STORE",
-        alternateName: "qorixlab.com",
+        name: "RESELLIO",
+        alternateName: "RESELLIO Digital Marketplace",
         url: `${PRODUCTION_SITE_URL}/`,
-        sameAs: [`${PRODUCTION_SITE_URL}/`, "https://t.me/QORIX3_bot"],
+        sameAs: [`${PRODUCTION_SITE_URL}/`, "https://t.me/Resellio_bot"],
         logo: productionUrlFor("/favicon.png"),
         image: productionUrlFor("/og-image.png"),
         description:
-          "QORIX STORE sells digital subscriptions — AI, developer, SEO, streaming, VPN and creative apps — with automatic delivery after payment on the website and in the Telegram bot @QORIX3_bot.",
+          "RESELLIO sells digital subscriptions — AI, developer, SEO, streaming, VPN and creative apps — with automatic delivery after payment on the website and in the Telegram bot @Resellio_bot.",
         contactPoint: [
           {
             "@type": "ContactPoint",
@@ -51,7 +51,7 @@ export function siteJsonLd() {
         "@type": "WebSite",
         "@id": WEBSITE_ID,
         url: `${PRODUCTION_SITE_URL}/`,
-        name: "QORIX STORE",
+        name: "RESELLIO",
         publisher: { "@id": ORGANIZATION_ID },
         inLanguage: "en",
         potentialAction: {
@@ -97,7 +97,7 @@ export function storeJsonLd(priceRange: string | null) {
     "@context": "https://schema.org",
     "@type": "OnlineStore",
     "@id": `${PRODUCTION_SITE_URL}/#store`,
-    name: "QORIX STORE",
+    name: "RESELLIO",
     url: `${PRODUCTION_SITE_URL}/`,
     parentOrganization: { "@id": ORGANIZATION_ID },
     currenciesAccepted: "USD",

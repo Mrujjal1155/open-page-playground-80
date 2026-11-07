@@ -2011,7 +2011,7 @@ export const sendTestEmail = createServerFn({ method: "POST" })
     const sb = (context as any).supabase;
     const { data: rows } = await sb.from("bot_settings").select("key,value").in("key", ["bot_name"]);
     const siteName =
-      (rows ?? []).find((r: any) => r.key === "bot_name")?.value?.trim() || "Qorix Store";
+      (rows ?? []).find((r: any) => r.key === "bot_name")?.value?.trim() || "RESELLIO";
 
     const { sendResendEmail, getEmailBrand } = await import("@/lib/email/resend.server");
     const { logoUrl } = await getEmailBrand();

@@ -66,7 +66,7 @@ function Paragraphs({ lines }: { lines: string[] }) {
    Lines starting with "- " inside a block become bullet points. */
 export function SiteTextPage({ titleKey, bodyKey }: { titleKey: string; bodyKey: string }) {
   const { v } = useSiteContent();
-  const brand = "QORIX Store";
+  const brand = "RESELLIO";
   const title = v(titleKey).replaceAll("{brand}", brand);
   const body = v(bodyKey).replaceAll("{brand}", brand);
   const updated = v("site_legal_updated");

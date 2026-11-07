@@ -64,11 +64,11 @@ export const Route = createFileRoute("/store/$id")({
     const path = `/store/${loaderData?.slug ?? params.id}`;
     const url = productionUrlFor(path);
     const name = seo?.name?.trim() || "Product";
-    const title = seo ? `${name} — Buy online at the best price | QORIX Store` : "Product unavailable — QORIX Store";
+    const title = seo ? `${name} — Buy online at the best price | RESELLIO` : "Product unavailable — RESELLIO";
     const description = seo
       ? (productMetaDescription(name, plainRich(seo.description)) ||
-          metaText(`Buy ${name} from QORIX Store at the best price. Instant automated delivery, secure crypto checkout and 24/7 Telegram support.`))
-      : "This product is not available right now. Browse the QORIX Store catalogue for similar products.";
+          metaText(`Buy ${name} from RESELLIO at the best price. Instant automated delivery, secure crypto checkout and 24/7 Telegram support.`))
+      : "This product is not available right now. Browse the RESELLIO catalogue for similar products.";
     const image = seo ? productImageUrl(seo.id, seo.image_url) : productionUrlFor("/og-image.png");
 
     return {
@@ -97,7 +97,7 @@ export const Route = createFileRoute("/store/$id")({
                 image: [image],
                 url,
                 sku: seo.id,
-                brand: { "@type": "Brand", name: "QORIX STORE" },
+                brand: { "@type": "Brand", name: "RESELLIO" },
                 offers: {
                   "@type": "Offer",
                   url,
@@ -106,7 +106,7 @@ export const Route = createFileRoute("/store/$id")({
                   // Same rule and same data as the visible stock badge.
                   availability: seo.in_stock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
                   itemCondition: "https://schema.org/NewCondition",
-                  seller: { "@type": "Organization", name: "QORIX STORE" },
+                  seller: { "@type": "Organization", name: "RESELLIO" },
                 },
               }),
             },
@@ -176,7 +176,7 @@ function ProductPage() {
   const counted = (product as any)?.stock_counted === true;
   const claimed = stock + sold > 0 ? Math.round((sold / (stock + sold)) * 100) : 0;
   const botUser = pay?.["bot_username"] ?? "";
-  const supportContact = (pay?.["support_contact"] ?? "").replace(/^@/, "").replace(/^vibexAcademybd$/i, "QORIX3_bot");
+  const supportContact = (pay?.["support_contact"] ?? "").replace(/^@/, "").replace(/^vibexAcademybd$/i, "Resellio_bot");
 
   // Near-duplicate listings (same name): show what tells them apart.
   const { data: store } = useQuery({ queryKey: ["storefront"], queryFn: () => fetchStore(), staleTime: 60_000 });
@@ -384,7 +384,7 @@ function ProductPage() {
               <div className="mt-4">
                 {/* Out of stock: no checkout. Restock alerts live in the Telegram bot. */}
                 <Button asChild size="lg" variant="outline" className="w-full rounded-xl">
-                  <a href={`https://t.me/${botUser || "QORIX3_bot"}?start=p_${id}`} target="_blank" rel="noreferrer">
+                  <a href={`https://t.me/${botUser || "Resellio_bot"}?start=p_${id}`} target="_blank" rel="noreferrer">
                     <Bell className="h-4 w-4" /> {t("Notify me when back in stock")}
                   </a>
                 </Button>
@@ -413,12 +413,12 @@ function ProductPage() {
 
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <Button asChild variant="outline" size="lg" className="rounded-xl border-success/50 text-success">
-                <a href={`https://t.me/${supportContact || "QORIX3_bot"}`} target="_blank" rel="noreferrer">
+                <a href={`https://t.me/${supportContact || "Resellio_bot"}`} target="_blank" rel="noreferrer">
                   <MessageCircle className="h-4 w-4" /> Order on Support
                 </a>
               </Button>
               <Button asChild variant="outline" size="lg" className="rounded-xl border-primary/50 text-primary">
-                <a href={`https://t.me/${botUser || "QORIX3_bot"}?start=p_${id}`} target="_blank" rel="noreferrer">
+                <a href={`https://t.me/${botUser || "Resellio_bot"}?start=p_${id}`} target="_blank" rel="noreferrer">
                   <Send className="h-4 w-4" /> Order on Telegram
                 </a>
               </Button>

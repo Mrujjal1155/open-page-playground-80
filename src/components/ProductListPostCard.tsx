@@ -35,9 +35,9 @@ export function ProductListPostCard({ mode = "all" }: { mode?: ProductListMode }
   const [selected, setSelected] = useState<string[]>([]);
   const [supplier, setSupplier] = useState("all");
   const [search, setSearch] = useState("");
-  const [copy, setCopy] = useState<ProductListCopy>(defaultProductListCopy(mode,"QORIX"));
+  const [copy, setCopy] = useState<ProductListCopy>(defaultProductListCopy(mode,"RESELLIO"));
   const [requestId, setRequestId] = useState("");
-  useEffect(() => { if (options) { setEmojis(options.emojis); if (options.savedCopy?.[mode]) setCopy({ ...defaultProductListCopy(mode,"QORIX"), ...options.savedCopy[mode] }); } }, [options,mode]);
+  useEffect(() => { if (options) { setEmojis(options.emojis); if (options.savedCopy?.[mode]) setCopy({ ...defaultProductListCopy(mode,"RESELLIO"), ...options.savedCopy[mode] }); } }, [options,mode]);
   const colors = colorIndexesFor((options?.suppliers ?? []).map((s: any) => s.name));
   const visible = (options?.products ?? []).filter((p: any) => (supplier === "all" || (supplier === "inhouse" ? !p.supplier_id : p.supplier_id === supplier)) && p.name.toLowerCase().includes(search.toLowerCase()));
   const gen = useServerFn(generateProductList);

@@ -34,7 +34,7 @@ export function ResellerFlowAnimation() {
       `}</style>
 
       <p className="text-center text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-        How resellers earn with QORIX
+        How resellers earn with RESELLIO
       </p>
 
       <div className="mt-6 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:gap-3">

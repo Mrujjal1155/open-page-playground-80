@@ -336,7 +336,7 @@ function SettingsPage() {
             <Input
               value={values["email_from_name"] ?? ""}
               onChange={(e) => setValues({ ...values, email_from_name: e.target.value })}
-              placeholder="Qorix Store"
+              placeholder="RESELLIO"
             />
           </div>
           <div className="space-y-1">

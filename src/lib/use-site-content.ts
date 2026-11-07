@@ -12,7 +12,7 @@ export function useSiteContent() {
   const { data } = useQuery<SiteContent>({
     queryKey: ["site-content"],
     queryFn: () => getSiteContent(),
-    initialData: root.loaderData as SiteContent | undefined,
+    ...(root.loaderData ? { initialData: root.loaderData as SiteContent } : {}),
     // Live content: no stale window, refresh on focus/reconnect and poll softly
     staleTime: 0,
     refetchOnMount: true,

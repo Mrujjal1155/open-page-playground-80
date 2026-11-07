@@ -28,7 +28,7 @@ export function useSiteContent() {
   // Keep the shared brand mark (placeholders + logo fallback) in sync with the
   // logo uploaded in admin.
   useEffect(() => {
-    setBrandMark(siteValue(data, "site_brand_logo"));
+    if (data) setBrandMark(siteValue(data, "site_brand_logo"));
   }, [data]);
   const links = (key: string): SiteLink[] => siteLinks(data, key);
   return { site: data, v, links };

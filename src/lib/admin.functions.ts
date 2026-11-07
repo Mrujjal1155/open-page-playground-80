@@ -2125,11 +2125,7 @@ export const previewEmailTemplate = createServerFn({ method: "POST" })
         throw new Error("Unknown email template");
     }
 
-    // The real emails attach the logo as an inline cid image; browsers cannot
-    // load cid:, so the preview swaps in the same logo as a data URI.
-    const { EMAIL_LOGO_BASE64 } = await import("@/lib/email/logo-data");
-    const { EMAIL_LOGO_SRC } = await import("@/lib/email/resend.server");
-    const html = built.html.split(EMAIL_LOGO_SRC).join(`data:image/png;base64,${EMAIL_LOGO_BASE64}`);
+    const html = built.html;
 
     return { id: data.id, subject: built.subject, html, text: built.text };
 

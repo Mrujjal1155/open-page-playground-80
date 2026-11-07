@@ -7,12 +7,9 @@
  * scope) and fails soft: a missing key or a provider error never throws, so
  * order/reseller flows are never blocked by email delivery.
  */
-import { EMAIL_LOGO_BASE64, EMAIL_LOGO_CID, EMAIL_LOGO_FILENAME } from "./logo-data";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 
-/** Inline logo reference used by the email header (attached as a cid image). */
-export const EMAIL_LOGO_SRC = `cid:${EMAIL_LOGO_CID}`;
 
 
 /** Email kinds that admins can switch on/off from the admin panel. */
@@ -100,8 +97,7 @@ export async function getEmailBrand(): Promise<{ siteName: string; logoUrl: stri
 /**
  * Turn the admin-uploaded website logo into something an email client can load.
  * Absolute URLs (Supabase Storage uploads) are used as-is, site-relative paths
- * are made absolute against the live site, and anything else falls back to the
- * bundled RESELLIO logo attached inline as a cid image.
+ * are made absolute against the live site; missing logos use text branding.
  */
 export function resolveLogoUrl(raw: string | undefined): string {
   const v = (raw ?? "").trim();
@@ -204,17 +200,6 @@ export async function sendResendEmail(input: SendEmailInput): Promise<SendEmailR
         text: input.text,
         reply_to: (input.replyTo || config.replyTo || "").trim() || undefined,
         tags: input.tags,
-        attachments: input.html.includes(EMAIL_LOGO_SRC)
-          ? [
-              {
-                filename: EMAIL_LOGO_FILENAME,
-                content: EMAIL_LOGO_BASE64,
-                content_type: "image/png",
-                content_id: EMAIL_LOGO_CID,
-                disposition: "inline",
-              },
-            ]
-          : undefined,
       }),
     });
 

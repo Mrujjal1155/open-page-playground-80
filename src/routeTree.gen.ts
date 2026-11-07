@@ -57,6 +57,7 @@ import { Route as AuthenticatedAccountProfileRouteImport } from './routes/_authe
 import { Route as AuthenticatedAccountReferralsRouteImport } from './routes/_authenticated/account.referrals'
 import { Route as AuthenticatedResellerPanelRouteImport } from './routes/_authenticated/reseller.panel'
 import { Route as ApiAdminImageUploadRouteImport } from './routes/api/admin/image-upload'
+import { Route as ApiPublicBrandManifestRouteImport } from './routes/api/public/brand-manifest'
 import { Route as ApiPublicBinanceAutoVerifyRouteImport } from './routes/api/public/binance/auto-verify'
 import { Route as ApiPublicEpsBotReturnRouteImport } from './routes/api/public/eps/bot-return'
 import { Route as ApiPublicEpsIpnRouteImport } from './routes/api/public/eps/ipn'
@@ -321,6 +322,11 @@ const ApiAdminImageUploadRoute = ApiAdminImageUploadRouteImport.update({
   path: '/api/admin/image-upload',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicBrandManifestRoute = ApiPublicBrandManifestRouteImport.update({
+  id: '/api/public/brand-manifest',
+  path: '/api/public/brand-manifest',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicBinanceAutoVerifyRoute =
   ApiPublicBinanceAutoVerifyRouteImport.update({
     id: '/api/public/binance/auto-verify',
@@ -475,6 +481,7 @@ export interface FileRoutesByFullPath {
   '/account/referrals': typeof AuthenticatedAccountReferralsRoute
   '/reseller/panel': typeof AuthenticatedResellerPanelRoute
   '/api/admin/image-upload': typeof ApiAdminImageUploadRoute
+  '/api/public/brand-manifest': typeof ApiPublicBrandManifestRoute
   '/account/': typeof AuthenticatedAccountIndexRoute
   '/api/public/binance/auto-verify': typeof ApiPublicBinanceAutoVerifyRoute
   '/api/public/eps/bot-return': typeof ApiPublicEpsBotReturnRoute
@@ -542,6 +549,7 @@ export interface FileRoutesByTo {
   '/account/referrals': typeof AuthenticatedAccountReferralsRoute
   '/reseller/panel': typeof AuthenticatedResellerPanelRoute
   '/api/admin/image-upload': typeof ApiAdminImageUploadRoute
+  '/api/public/brand-manifest': typeof ApiPublicBrandManifestRoute
   '/account': typeof AuthenticatedAccountIndexRoute
   '/api/public/binance/auto-verify': typeof ApiPublicBinanceAutoVerifyRoute
   '/api/public/eps/bot-return': typeof ApiPublicEpsBotReturnRoute
@@ -612,6 +620,7 @@ export interface FileRoutesById {
   '/_authenticated/account/referrals': typeof AuthenticatedAccountReferralsRoute
   '/_authenticated/reseller/panel': typeof AuthenticatedResellerPanelRoute
   '/api/admin/image-upload': typeof ApiAdminImageUploadRoute
+  '/api/public/brand-manifest': typeof ApiPublicBrandManifestRoute
   '/_authenticated/account/': typeof AuthenticatedAccountIndexRoute
   '/api/public/binance/auto-verify': typeof ApiPublicBinanceAutoVerifyRoute
   '/api/public/eps/bot-return': typeof ApiPublicEpsBotReturnRoute
@@ -682,6 +691,7 @@ export interface FileRouteTypes {
     | '/account/referrals'
     | '/reseller/panel'
     | '/api/admin/image-upload'
+    | '/api/public/brand-manifest'
     | '/account/'
     | '/api/public/binance/auto-verify'
     | '/api/public/eps/bot-return'
@@ -749,6 +759,7 @@ export interface FileRouteTypes {
     | '/account/referrals'
     | '/reseller/panel'
     | '/api/admin/image-upload'
+    | '/api/public/brand-manifest'
     | '/account'
     | '/api/public/binance/auto-verify'
     | '/api/public/eps/bot-return'
@@ -818,6 +829,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account/referrals'
     | '/_authenticated/reseller/panel'
     | '/api/admin/image-upload'
+    | '/api/public/brand-manifest'
     | '/_authenticated/account/'
     | '/api/public/binance/auto-verify'
     | '/api/public/eps/bot-return'
@@ -865,6 +877,7 @@ export interface RootRouteChildren {
   ResellerIndexRoute: typeof ResellerIndexRoute
   StoreIndexRoute: typeof StoreIndexRoute
   ApiAdminImageUploadRoute: typeof ApiAdminImageUploadRoute
+  ApiPublicBrandManifestRoute: typeof ApiPublicBrandManifestRoute
   ApiPublicBinanceAutoVerifyRoute: typeof ApiPublicBinanceAutoVerifyRoute
   ApiPublicEpsBotReturnRoute: typeof ApiPublicEpsBotReturnRoute
   ApiPublicEpsIpnRoute: typeof ApiPublicEpsIpnRoute
@@ -1222,6 +1235,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminImageUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/brand-manifest': {
+      id: '/api/public/brand-manifest'
+      path: '/api/public/brand-manifest'
+      fullPath: '/api/public/brand-manifest'
+      preLoaderRoute: typeof ApiPublicBrandManifestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/binance/auto-verify': {
       id: '/api/public/binance/auto-verify'
       path: '/api/public/binance/auto-verify'
@@ -1478,6 +1498,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResellerIndexRoute: ResellerIndexRoute,
   StoreIndexRoute: StoreIndexRoute,
   ApiAdminImageUploadRoute: ApiAdminImageUploadRoute,
+  ApiPublicBrandManifestRoute: ApiPublicBrandManifestRoute,
   ApiPublicBinanceAutoVerifyRoute: ApiPublicBinanceAutoVerifyRoute,
   ApiPublicEpsBotReturnRoute: ApiPublicEpsBotReturnRoute,
   ApiPublicEpsIpnRoute: ApiPublicEpsIpnRoute,

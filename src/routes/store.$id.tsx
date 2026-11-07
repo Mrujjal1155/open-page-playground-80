@@ -69,7 +69,7 @@ export const Route = createFileRoute("/store/$id")({
       ? (productMetaDescription(name, plainRich(seo.description)) ||
           metaText(`Buy ${name} from RESELLIO at the best price. Instant automated delivery, secure crypto checkout and 24/7 Telegram support.`))
       : "This product is not available right now. Browse the RESELLIO catalogue for similar products.";
-    const image = seo ? productImageUrl(seo.id, seo.image_url) : productionUrlFor("/og-image.png");
+    const image = seo ? productImageUrl(seo.id, seo.image_url) : "";
 
     return {
       meta: [
@@ -79,9 +79,9 @@ export const Route = createFileRoute("/store/$id")({
         { property: "og:description", content: description },
         { property: "og:type", content: "product" },
         { property: "og:url", content: url },
-        { property: "og:image", content: image },
+        ...(image ? [{ property: "og:image", content: image }] : []),
         { name: "twitter:card", content: "summary_large_image" },
-        { name: "twitter:image", content: image },
+        ...(image ? [{ name: "twitter:image", content: image }] : []),
         ...(seo ? [] : [{ name: "robots", content: "noindex" }]),
       ],
       links: [{ rel: "canonical", href: url }],

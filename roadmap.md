@@ -1,10 +1,14 @@
 # Roadmap
 
+## Current uploaded branding
+- [x] Apply current admin logo/favicon throughout website, app installation and email; remove obsolete bundled brand media and stale logo cache, preserving business data.
+- [x] Verify current uploaded images load on desktop/mobile and browser icons match admin settings; five tests pass, current manifest returns uploaded favicon, no browser errors or mobile overflow. Signed-in panels and actual email delivery remain unverified.
+
 ## RESELLIO rebranding
 - [x] Audit all old identity references and distinguish branding from technical contracts; compatibility exceptions documented in docs/resellio-rebranding-report.md.
 - [x] Rebrand website, dashboards, bot messages, metadata, documentation and theme without changing payments or access rules; 64 audited files and seven branding settings updated.
 - [x] Verify remaining references, automatic build, isolated tests and desktop/mobile public navigation; 259 Bun tests and 2 Vitest tests pass, three unrelated rule/format expectations fail and are documented without altering business logic.
-- [ ] Finish media rebranding: awaiting official logo/favicon/social artwork and replacement explainer video; original video remains preserved.
+- [x] Apply official admin-uploaded logo/favicon and remove old bundled branding and explainer video; custom social artwork and a new explainer were not supplied.
 - [ ] Verify real Telegram /start, signed-in management, actual checkout/delivery and emails; requires user interaction and approved real payment where applicable.
 
 - [x] Link and identify the new store Telegram connector as @Resellio_bot, without using the old bot token.

@@ -23,7 +23,7 @@ export const ORGANIZATION_ID = `${PRODUCTION_SITE_URL}/#organization`;
 export const WEBSITE_ID = `${PRODUCTION_SITE_URL}/#website`;
 
 /** Sitewide Organization + WebSite graph, used by Google and AI answer engines. */
-export function siteJsonLd() {
+export function siteJsonLd(logo?: string) {
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -34,8 +34,7 @@ export function siteJsonLd() {
         alternateName: "RESELLIO Digital Marketplace",
         url: `${PRODUCTION_SITE_URL}/`,
         sameAs: [`${PRODUCTION_SITE_URL}/`, "https://t.me/Resellio_bot"],
-        logo: productionUrlFor("/favicon.png"),
-        image: productionUrlFor("/og-image.png"),
+        ...(logo && /^https:\/\//.test(logo) ? { logo } : {}),
         description:
           "RESELLIO sells digital subscriptions — AI, developer, SEO, streaming, VPN and creative apps — with automatic delivery after payment on the website and in the Telegram bot @Resellio_bot.",
         contactPoint: [

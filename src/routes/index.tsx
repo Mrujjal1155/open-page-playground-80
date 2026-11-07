@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
-import { ChevronDown, Play, Send } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { SectionHeader } from "@/components/SectionHeader";
 import { listStorefront, getPublicStats } from "@/lib/shop.functions";
 import { FaqTeaser, ResellerTeaser, StatsStrip, StayUpdated, Testimonials, WeeklyOffers } from "@/components/HomeTrust";
@@ -18,12 +18,6 @@ import { productionUrlFor } from "@/lib/site-url";
 import { catalogPriceRange, storeJsonLd } from "@/lib/seo";
 import { useT } from "@/lib/i18n";
 import { categoriesWithProducts } from "@/lib/category-count";
-// Served from public/ so it works on the Cloudflare deploy (qorixlab.com) too.
-const EXPLAINER_URL = "/qorix-explainer.mp4";
-// Real frame taken from the explainer itself (3s) — always renders, no wait for the video.
-const EXPLAINER_POSTER = "/qorix-explainer-poster.jpg";
-
-
 export const Route = createFileRoute("/")({
   loader: async ({ context }) => {
     // Server-render the real catalogue so names, prices and stock are in the first HTML.
@@ -76,7 +70,6 @@ function Landing() {
   // Same definition as /store: categories holding at least one listed product.
   const categories = categoriesWithProducts((data?.categories ?? []) as any[], products as any[]);
   const catIcons = distinctCategoryIcons(categories.map((c: any) => String(c.name ?? "")));
-  const [playing, setPlaying] = useState(false);
   const fetchStats = useServerFn(getPublicStats);
   const { data: stats } = useQuery({ queryKey: ["public-stats"], queryFn: () => fetchStats(), staleTime: 300_000 });
   const notes = duplicateNotes(products as any[]);
@@ -95,64 +88,6 @@ function Landing() {
         <div className="mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 lg:pb-16 lg:pt-16">
           <HeroAnimation items={(data?.heroItems ?? []) as any} products={products} />
           <FeatureButtons />
-        </div>
-      </section>
-
-      {/* Explainer video */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24">
-        <div className="grid gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-4">
-            <div className="border-t hairline pt-5">
-              <p className="eyebrow"><span className="text-primary">01</span> — Watch</p>
-              <h2 className="mt-3 text-3xl leading-[1.05] sm:text-4xl">See RESELLIO in Action</h2>
-              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                From our storefront to your own reselling business — watch how the
-                store, instant delivery and the Telegram bot work together in just
-                over a minute.
-              </p>
-              <a href="https://t.me/Resellio_bot" target="_blank" rel="noreferrer" className="mt-6 inline-flex items-center gap-2 border-b hairline pb-1 text-sm font-medium hover:border-primary hover:text-primary">
-                <Send className="h-4 w-4" strokeWidth={1.75} /> Prefer Telegram? Open @Resellio_bot
-              </a>
-            </div>
-          </div>
-          <div className="lg:col-span-8">
-            <div className="relative overflow-hidden rounded-xl border hairline bg-card">
-              {playing ? (
-                <video controls autoPlay playsInline preload="metadata" poster={EXPLAINER_POSTER} className="aspect-video w-full bg-background object-contain">
-                  <source src={EXPLAINER_URL} type="video/mp4" />
-                </video>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setPlaying(true)}
-                  aria-label="Play: RESELLIO explainer — store, instant delivery and Telegram bot"
-                  className="group relative block aspect-video w-full overflow-hidden text-left"
-                >
-                  <img
-                    src={EXPLAINER_POSTER}
-                    alt="RESELLIO explainer video thumbnail"
-                    width={1280}
-                    height={720}
-                    loading="eager"
-                    decoding="async"
-                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-                  />
-                  <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/10 to-transparent" />
-                  <span className="absolute inset-0 flex items-center justify-center">
-                    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-4 ring-background/40 transition-transform duration-300 group-hover:scale-105 sm:h-20 sm:w-20">
-                      <Play className="ml-1 h-7 w-7 fill-current sm:h-8 sm:w-8" strokeWidth={1.75} />
-                    </span>
-                  </span>
-                  <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 sm:p-6">
-                    <span className="max-w-[75%] text-xs font-medium text-foreground sm:text-base">
-                      RESELLIO explainer — store, instant delivery &amp; Telegram bot
-                    </span>
-                    <span className="shrink-0 rounded-full border hairline bg-background/70 px-2 py-0.5 text-xs tabular-nums text-foreground">1:11</span>
-                  </span>
-                </button>
-              )}
-            </div>
-          </div>
         </div>
       </section>
 

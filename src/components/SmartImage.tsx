@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getBrandMark } from "@/lib/brand-mark";
+import { useSiteContent } from "@/lib/use-site-content";
 
 type Props = {
   src?: string | null | undefined;
@@ -18,7 +19,8 @@ type Props = {
  * broken-image icon or a generic placeholder can never appear.
  */
 export function BrandImageFallback({ className = "", alt }: { className?: string; alt?: string }) {
-  const mark = getBrandMark();
+  const { v } = useSiteContent();
+  const mark = v("site_brand_logo");
   return (
     <span
       className={`${className} flex items-center justify-center overflow-hidden bg-gradient-to-br from-primary/15 via-background to-chart-4/15`}

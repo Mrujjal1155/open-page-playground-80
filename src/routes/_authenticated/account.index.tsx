@@ -11,10 +11,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 export const Route = createFileRoute("/_authenticated/account/")({
   head: () => ({
     meta: [
-      { title: "My account — QORIX Store" },
-      { name: "description", content: "See your QORIX Store orders, spending and delivered digital products in one place." },
+      { title: "My account — RESELLIO" },
+      { name: "description", content: "See your RESELLIO orders, spending and delivered digital products in one place." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "My account — QORIX Store" },
+      { property: "og:title", content: "My account — RESELLIO" },
       { property: "og:description", content: "Your orders, spending and deliveries." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

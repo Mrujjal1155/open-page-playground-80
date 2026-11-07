@@ -17,7 +17,7 @@ export function buildHomeMessage(content: HomeMessageContent): string {
     (content.welcome ? `<p><i>${content.welcome}</i></p>` : "") +
     table("ACCOUNT", content.account) + table("WALLET", content.wallet) + table("REFERRALS", content.referrals) +
     `<h3>Join Community</h3><p>Join for stock alerts and updates.</p>` +
-    `<p>👥 <a href="https://t.me/QORIXCHAT">Community Group</a> · 📢 <a href="https://t.me/qorixlab">Official Channel</a></p>` +
+    `<p>👥 <a href="https://t.me/RESELLIOCHAT">Community Group</a> · 📢 <a href="https://t.me/qorixlab">Official Channel</a></p>` +
     `<p>${content.choose}</p>`;
 }
 

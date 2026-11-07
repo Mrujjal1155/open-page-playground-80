@@ -1060,7 +1060,7 @@ async function tiersView(user: any) {
 
 /* -------------------------------------------------------------- support */
 
-const DEFAULT_SUPPORT_LINK = "https://t.me/QORIX3_bot";
+const DEFAULT_SUPPORT_LINK = "https://t.me/Resellio_bot";
 
 function supportHandle(link: string) {
   const m = link.match(/t\.me\/([A-Za-z0-9_]+)/);
@@ -1803,7 +1803,7 @@ async function shopView(page: number, chatId?: number) {
     const text =
       `${sectionHead(settings, "shop", `${pageIconHtml(settings, "shop")} <b>C A T E G O R I E S</b>`)}\n\n` +
       `${uiIconHtml(settings, "shop_instock")} <b>${inStock}</b> ${uiText(settings, "shop_instock")}\n` +
-      `<i>Every product is neatly organised by category — just tap a category below to browse and buy instantly.</i>\n\n🛍 <b>Happy shopping with QORIX!</b>`;
+      `<i>Every product is neatly organised by category — just tap a category below to browse and buy instantly.</i>\n\n🛍 <b>Happy shopping with RESELLIO!</b>`;
     return { text, kb };
   }
 
@@ -2846,7 +2846,7 @@ async function startOxapayDeposit(chatId: number, usd: number, meta: Record<stri
     amountUsd: usd,
     orderId: `D-${row.id}`,
     callbackUrl: `${base}/api/public/oxapay/webhook`,
-    returnUrl: (s["bot_link"] || "https://t.me/QORIX3_bot").trim(),
+    returnUrl: (s["bot_link"] || "https://t.me/Resellio_bot").trim(),
     description: directCheckout ? String(meta["summary"] || "Product checkout") : `Wallet top-up ${chatId}`,
   });
   if (!created.ok) {
@@ -3635,7 +3635,7 @@ export async function notifyApiUsersPriceChange(before: any, after: any) {
     if (Math.abs(prev - next) < 0.01) continue;
     const down = next < prev;
     const text =
-      `${bell} <b>QORIX API price ${down ? "decreased" : "increased"}</b>\n` +
+      `${bell} <b>RESELLIO API price ${down ? "decreased" : "increased"}</b>\n` +
       `<b>Product:</b> ${name}\n` +
       `<b>Previous:</b> ${money(prev)} per item\n` +
       `<b>Updated:</b> ${money(next)} per item\n\n` +
@@ -6583,7 +6583,7 @@ async function sendOrderFile(chatId: number, code: string, kind: "full" | "plain
     ]);
     return;
   }
-  const brand = String(settings["bot_name"] || "QORIX").trim() || "QORIX";
+  const brand = String(settings["bot_name"] || "RESELLIO").trim() || "RESELLIO";
   const body = kind === "plain" ? orderPlainText(o) : orderFileText(o, brand);
   const filename = orderFileName(o, kind);
   const caption = `<code>${orderCode(o.id)}</code> \u00b7 ${

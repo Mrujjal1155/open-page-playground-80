@@ -10,10 +10,10 @@ import { isPasswordRecoveryHash, saveRecoveryPassword } from "@/lib/password-rec
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({ meta: [
-    { title: "Reset your reseller password — QORIX Store" },
-    { name: "description", content: "Securely set a new password for your QORIX reseller account." },
-    { property: "og:title", content: "Reset your reseller password — QORIX Store" },
-    { property: "og:description", content: "Recover access to your QORIX reseller account." },
+    { title: "Reset your reseller password — RESELLIO" },
+    { name: "description", content: "Securely set a new password for your RESELLIO reseller account." },
+    { property: "og:title", content: "Reset your reseller password — RESELLIO" },
+    { property: "og:description", content: "Recover access to your RESELLIO reseller account." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex,nofollow" },
@@ -65,7 +65,7 @@ function ResetPasswordPage() {
       <Card className="border-border/70 bg-card/80">
         <CardHeader>
           <CardTitle>{state === "saved" ? "Password updated" : "Set a new password"}</CardTitle>
-          <CardDescription>{state === "saved" ? "Your reseller password has been changed successfully." : "Choose a new password for your QORIX account."}</CardDescription>
+          <CardDescription>{state === "saved" ? "Your reseller password has been changed successfully." : "Choose a new password for your RESELLIO account."}</CardDescription>
         </CardHeader>
         <CardContent>
           {state === "checking" && <p role="status" className="text-sm text-muted-foreground">Checking your reset link…</p>}

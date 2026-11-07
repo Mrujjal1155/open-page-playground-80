@@ -14,10 +14,10 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/account/orders")({
   head: () => ({
     meta: [
-      { title: "My orders — QORIX Store" },
-      { name: "description", content: "Every order you placed on QORIX Store with live status and delivered product details." },
+      { title: "My orders — RESELLIO" },
+      { name: "description", content: "Every order you placed on RESELLIO with live status and delivered product details." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "My orders — QORIX Store" },
+      { property: "og:title", content: "My orders — RESELLIO" },
       { property: "og:description", content: "Order history and deliveries." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -37,14 +37,14 @@ export const Route = createFileRoute("/")({
   },
   head: ({ loaderData }) => ({
     meta: [
-      { title: "QORIX Store — AI, Developer, SEO, Streaming, VPN & Creative Apps at the Best Price" },
+      { title: "RESELLIO — AI, Developer, SEO, Streaming, VPN & Creative Apps at the Best Price" },
       {
         name: "description",
         content:
-          "AI, developer, SEO, streaming, VPN and creative subscriptions with automatic delivery after payment. Shop on the website or in our Telegram bot @QORIX3_bot.",
+          "AI, developer, SEO, streaming, VPN and creative subscriptions with automatic delivery after payment. Shop on the website or in our Telegram bot @Resellio_bot.",
       },
-      { property: "og:title", content: "QORIX Store — AI, Developer, SEO, Streaming, VPN & Creative Apps at the Best Price" },
-      { property: "og:description", content: "AI, developer, SEO, streaming, VPN and creative apps — on the web or via @QORIX3_bot on Telegram." },
+      { property: "og:title", content: "RESELLIO — AI, Developer, SEO, Streaming, VPN & Creative Apps at the Best Price" },
+      { property: "og:description", content: "AI, developer, SEO, streaming, VPN and creative apps — on the web or via @Resellio_bot on Telegram." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { property: "og:url", content: productionUrlFor("/") },
@@ -104,14 +104,14 @@ function Landing() {
           <div className="lg:col-span-4">
             <div className="border-t hairline pt-5">
               <p className="eyebrow"><span className="text-primary">01</span> — Watch</p>
-              <h2 className="mt-3 text-3xl leading-[1.05] sm:text-4xl">See QORIX in Action</h2>
+              <h2 className="mt-3 text-3xl leading-[1.05] sm:text-4xl">See RESELLIO in Action</h2>
               <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
                 From our storefront to your own reselling business — watch how the
                 store, instant delivery and the Telegram bot work together in just
                 over a minute.
               </p>
-              <a href="https://t.me/QORIX3_bot" target="_blank" rel="noreferrer" className="mt-6 inline-flex items-center gap-2 border-b hairline pb-1 text-sm font-medium hover:border-primary hover:text-primary">
-                <Send className="h-4 w-4" strokeWidth={1.75} /> Prefer Telegram? Open @QORIX3_bot
+              <a href="https://t.me/Resellio_bot" target="_blank" rel="noreferrer" className="mt-6 inline-flex items-center gap-2 border-b hairline pb-1 text-sm font-medium hover:border-primary hover:text-primary">
+                <Send className="h-4 w-4" strokeWidth={1.75} /> Prefer Telegram? Open @Resellio_bot
               </a>
             </div>
           </div>
@@ -125,12 +125,12 @@ function Landing() {
                 <button
                   type="button"
                   onClick={() => setPlaying(true)}
-                  aria-label="Play: QORIX explainer — store, instant delivery and Telegram bot"
+                  aria-label="Play: RESELLIO explainer — store, instant delivery and Telegram bot"
                   className="group relative block aspect-video w-full overflow-hidden text-left"
                 >
                   <img
                     src={EXPLAINER_POSTER}
-                    alt="QORIX Store explainer video thumbnail"
+                    alt="RESELLIO explainer video thumbnail"
                     width={1280}
                     height={720}
                     loading="eager"
@@ -145,7 +145,7 @@ function Landing() {
                   </span>
                   <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 sm:p-6">
                     <span className="max-w-[75%] text-xs font-medium text-foreground sm:text-base">
-                      QORIX explainer — store, instant delivery &amp; Telegram bot
+                      RESELLIO explainer — store, instant delivery &amp; Telegram bot
                     </span>
                     <span className="shrink-0 rounded-full border hairline bg-background/70 px-2 py-0.5 text-xs tabular-nums text-foreground">1:11</span>
                   </span>

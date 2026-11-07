@@ -8,13 +8,13 @@ import { RESELLER_API_BASE, productionUrlFor } from "@/lib/site-url";
 export const Route = createFileRoute("/reseller/docs")({
   head: () => ({
     meta: [
-      { title: "Reseller API Documentation — QORIX" },
+      { title: "Reseller API Documentation — RESELLIO" },
       {
         name: "description",
         content:
-          "Complete A-to-Z QORIX reseller API guide: authentication, products, orders, balance, plus copy-paste code to build your own website store or Telegram bot.",
+          "Complete A-to-Z RESELLIO reseller API guide: authentication, products, orders, balance, plus copy-paste code to build your own website store or Telegram bot.",
       },
-      { property: "og:title", content: "QORIX Reseller API Documentation" },
+      { property: "og:title", content: "RESELLIO Reseller API Documentation" },
       {
         property: "og:description",
         content: "Every endpoint explained with examples, plus a full website and Telegram bot starter.",
@@ -383,7 +383,7 @@ curl -H "Authorization: Bearer YOUR_API_KEY" "${base}/orders?limit=50"`}</Code>
               <code className="font-mono">npm start</code> — your shop is live. The steps below explain the same code if
               you prefer to build it yourself.
             </div>
-            <Code>{`cp .env.example .env     # QORIX_KEY = your key
+            <Code>{`cp .env.example .env     # RESELLIO_KEY = your key
 npm start                # http://localhost:3000
 npm run bot              # optional Telegram bot`}</Code>
             <p>
@@ -397,17 +397,17 @@ cd my-shop`}</Code>
               <strong>Step B — store the key.</strong> Create <code className="font-mono">.env.local</code> (never commit
               it):
             </p>
-            <Code>{`QORIX_API=${base}
-QORIX_KEY=YOUR_API_KEY`}</Code>
+            <Code>{`RESELLIO_API=${base}
+RESELLIO_KEY=YOUR_API_KEY`}</Code>
 
             <p>
-              <strong>Step C — one tiny helper</strong> (<code className="font-mono">lib/qorix.js</code>):
+              <strong>Step C — one tiny helper</strong> (<code className="font-mono">lib/resellio.js</code>):
             </p>
-            <Code>{`export async function qorix(path, options = {}) {
-  const res = await fetch(process.env.QORIX_API + path, {
+            <Code>{`export async function resellio(path, options = {}) {
+  const res = await fetch(process.env.RESELLIO_API + path, {
     ...options,
     headers: {
-      "Authorization": "Bearer " + process.env.QORIX_KEY,
+      "Authorization": "Bearer " + process.env.RESELLIO_KEY,
       "Content-Type": "application/json",
       ...(options.headers || {}),
     },
@@ -420,10 +420,10 @@ QORIX_KEY=YOUR_API_KEY`}</Code>
               <strong>Step D — show the products</strong> (<code className="font-mono">app/page.jsx</code>). Add your own
               margin, e.g. 20%:
             </p>
-            <Code>{`import { qorix } from "@/lib/qorix";
+            <Code>{`import { resellio } from "@/lib/resellio";
 
 export default async function Home() {
-  const data = await qorix("/products?channel=website");
+  const data = await resellio("/products?channel=website");
   return (
     <main>
       <h1>My Digital Store</h1>
@@ -449,14 +449,14 @@ export default async function Home() {
               <strong>Step E — the checkout endpoint</strong> (<code className="font-mono">app/api/buy/route.js</code>).
               Take money from your customer first (Stripe, bKash, crypto…), then call the API:
             </p>
-            <Code>{`import { qorix } from "@/lib/qorix";
+            <Code>{`import { resellio } from "@/lib/resellio";
 
 export async function POST(req) {
   const form = await req.formData();
   // 1) verify your own payment here before continuing
 
-  // 2) buy from QORIX
-  const out = await qorix("/orders", {
+  // 2) buy from RESELLIO
+  const out = await resellio("/orders", {
     method: "POST",
     body: JSON.stringify({
       product_id: form.get("product_id"),
@@ -481,7 +481,7 @@ export async function POST(req) {
             </p>
             <p>
               <strong>Step G — deploy.</strong> Push to GitHub and deploy on Vercel/Netlify. Add{" "}
-              <code className="font-mono">QORIX_API</code> and <code className="font-mono">QORIX_KEY</code> as
+              <code className="font-mono">RESELLIO_API</code> and <code className="font-mono">RESELLIO_KEY</code> as
               environment variables in the hosting dashboard — done, your store is live.
             </p>
             <p className="rounded-xl border border-border/70 bg-secondary/40 p-4">
@@ -506,8 +506,8 @@ npm i node-telegram-bot-api dotenv`}</Code>
               <strong>Step C — .env</strong>
             </p>
             <Code>{`BOT_TOKEN=123456:ABC…
-QORIX_API=${base}
-QORIX_KEY=YOUR_API_KEY`}</Code>
+RESELLIO_API=${base}
+RESELLIO_KEY=YOUR_API_KEY`}</Code>
             <p>
               <strong>Step D — the whole bot</strong> (<code className="font-mono">index.js</code>): a product menu, a
               buy button and instant delivery.
@@ -517,10 +517,10 @@ const TelegramBot = require("node-telegram-bot-api");
 const bot = new TelegramBot(process.env.BOT_TOKEN, { polling: true });
 
 const api = (path, options = {}) =>
-  fetch(process.env.QORIX_API + path, {
+  fetch(process.env.RESELLIO_API + path, {
     ...options,
     headers: {
-      "Authorization": "Bearer " + process.env.QORIX_KEY,
+      "Authorization": "Bearer " + process.env.RESELLIO_KEY,
       "Content-Type": "application/json",
     },
   }).then(r => r.json());
@@ -626,7 +626,7 @@ bot.on("callback_query", async (q) => {
             </ul>
             <p><strong>2026-10-16 — Product data privacy</strong></p>
             <ul className="list-disc space-y-1 pl-5">
-              <li>Use the documented QORIX product endpoints rather than querying underlying database tables. Internal connection settings and diagnostics are private. Product IDs, selling prices, stock, descriptions, images and order endpoints are unchanged.</li>
+              <li>Use the documented RESELLIO product endpoints rather than querying underlying database tables. Internal connection settings and diagnostics are private. Product IDs, selling prices, stock, descriptions, images and order endpoints are unchanged.</li>
               <li>Webhook addresses must use public HTTPS on the default port, without embedded credentials. Private network destinations are rejected and redirects are not followed; use your final webhook URL.</li>
               <li>Unsuccessful automatic delivery returns the neutral error code <code>delivery_failed</code>. Read the response's <code>refunded</code> flag rather than assuming a balance change from the error code.</li>
             </ul>

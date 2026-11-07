@@ -21,7 +21,7 @@ const FEATURES: Feature[] = [
     key: "support",
     icon: Headphones,
     label: "Telegram Support",
-    detail: "Help through @QORIX3_bot",
+    detail: "Help through @Resellio_bot",
   },
 ];
 

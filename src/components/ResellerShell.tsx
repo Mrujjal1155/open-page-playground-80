@@ -79,7 +79,7 @@ export function ResellerShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const { v } = useSiteContent();
   const brandLogo = v("site_brand_logo");
-  const brandName = v("site_brand_name") || "QORIX";
+  const brandName = v("site_brand_name") || "RESELLIO";
 
   useEffect(() => {
     setCollapsed(localStorage.getItem("qorix-reseller-rail") === "collapsed");

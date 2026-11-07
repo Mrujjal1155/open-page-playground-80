@@ -36,13 +36,13 @@ export function BrandLogo({
   const effective = (src || "").trim() || cached;
 
   if (!effective || failed) {
-    return <span className={textClassName || "font-semibold"}>{label || "QORIX STORE"}</span>;
+    return <span className={textClassName || "font-semibold"}>{label || "RESELLIO"}</span>;
   }
 
   return (
     <img
       src={effective}
-      alt={label ? `${label} logo` : "QORIX STORE logo"}
+      alt={label ? `${label} logo` : "RESELLIO logo"}
       className={className}
       onError={() => setFailed(true)}
     />

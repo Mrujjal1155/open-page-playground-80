@@ -88,7 +88,7 @@ export function AdminShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const { v } = useSiteContent();
   const brandLogo = v("site_brand_logo");
-  const brandName = v("site_brand_name") || "QORIX";
+  const brandName = v("site_brand_name") || "RESELLIO";
   const fetchPending = useServerFn(countPendingOrders);
   const { data: pending } = useQuery({
     queryKey: ["pending-orders-count"],

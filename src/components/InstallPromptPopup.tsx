@@ -136,7 +136,7 @@ export function InstallPromptPopup() {
         <div className="min-w-0 pr-4">
           <p className="text-sm font-semibold text-foreground">{t("Install our app")}</p>
           <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-            {t("Add QORIX to your home screen for faster access and one-tap ordering.")}
+            {t("Add RESELLIO to your home screen for faster access and one-tap ordering.")}
           </p>
         </div>
       </div>

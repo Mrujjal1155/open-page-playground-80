@@ -15,13 +15,13 @@ import { sendPasswordResetEmail } from "@/lib/password-reset.functions";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in or create an account — QORIX Store" },
+      { title: "Sign in or create an account — RESELLIO" },
       {
         name: "description",
-        content: "Log in to QORIX Store to track orders, access delivered digital products and manage your profile.",
+        content: "Log in to RESELLIO to track orders, access delivered digital products and manage your profile.",
       },
-      { property: "og:title", content: "Sign in or create an account — QORIX Store" },
-      { property: "og:description", content: "Customer login for QORIX Store digital products." },
+      { property: "og:title", content: "Sign in or create an account — RESELLIO" },
+      { property: "og:description", content: "Customer login for RESELLIO digital products." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { property: "og:url", content: productionUrlFor("/auth") },

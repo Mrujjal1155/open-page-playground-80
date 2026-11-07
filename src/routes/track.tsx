@@ -16,9 +16,9 @@ import { useT } from "@/lib/i18n";
 export const Route = createFileRoute("/track")({
   head: () => ({
     meta: [
-      { title: "Track your order — QORIX Store" },
+      { title: "Track your order — RESELLIO" },
       { name: "description", content: "Enter your order number and email to check status and view your delivered digital product." },
-      { property: "og:title", content: "Track your order — QORIX Store" },
+      { property: "og:title", content: "Track your order — RESELLIO" },
       { property: "og:description", content: "Check order status and retrieve your delivery details." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -143,7 +143,7 @@ export async function autoDeliver(order: any) {
 export async function sendPaidEmails(order: any, settings: Record<string, string>, entity: string, gateway = "EPS") {
   try {
     const origin = resolveSiteOrigin();
-    const siteName = settings["bot_name"] || "Qorix Store";
+    const siteName = settings["bot_name"] || "RESELLIO";
     const notifyEmail = (settings["notify_email"] || "").trim();
     const { sendResendEmail, getEmailBrand } = await import("@/lib/email/resend.server");
     const { logoUrl } = await getEmailBrand();

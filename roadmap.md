@@ -1,5 +1,10 @@
 # Roadmap
 
+## RESELLIO rebranding
+- [ ] Audit all old identity references and distinguish branding from technical contracts.
+- [ ] Rebrand website, dashboards, bot messages, metadata, documentation and theme without changing payments or access rules.
+- [ ] Verify remaining references, existing tests and desktop/mobile navigation; report official-logo and live-flow limitations.
+
 - [x] Link and identify the new store Telegram connector as @Resellio_bot, without using the old bot token.
 - [x] Point new-store canonical links and automatic webhook repair to this project's stable host; two origin tests pass, new connector app getMe succeeds, latest build OK.
 - [ ] Register and verify the new bot webhook and command menu once the hosted deployment is ready: stable dev endpoint still reports 503 and requested publication is not reachable yet. Do not point Telegram at an unavailable endpoint. Actual /start readback requires the user's Telegram interaction.

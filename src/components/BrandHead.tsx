@@ -3,7 +3,7 @@ import { useSiteContent } from "@/lib/use-site-content";
 
 /**
  * Applies the admin-configured favicon and social share (OG) image to the
- * document head at runtime. Falls back to the bundled QORIX assets so a
+ * document head at runtime. Falls back to the bundled RESELLIO assets so a
  * placeholder icon is never shown.
  */
 function setLink(rel: string, href: string, type?: string) {

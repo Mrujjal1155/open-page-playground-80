@@ -1,8 +1,9 @@
 # Roadmap
 
 ## Qorix supplier
-- [ ] Add qorixlab.com reseller API supplier with existing catalogue, balance, order and recovery workflows; leave disabled until admin setup.
-- [ ] Test documented authentication, pricing, idempotent reference and pending/completed delivery rules without paid requests.
+- [x] Add qorixlab.com reseller API supplier with existing catalogue, balance and safe same-reference recovery; confirmed stored disabled until admin setup. No webhook registration API is documented, so existing catalogue polling is retained.
+- [x] Test documented authentication, pricing, idempotent reference and pending/completed delivery rules without paid requests; eight focused tests and six supplier regression tests pass, latest build OK.
+- [ ] Verify signed-in admin key setup, real catalogue and paid delivery; external unmanaged authentication and user-supplied supplier key/approved purchase required.
 
 ## Current uploaded branding
 - [x] Apply current admin logo/favicon throughout website, app installation and email; remove obsolete bundled brand media and stale logo cache, preserving business data.

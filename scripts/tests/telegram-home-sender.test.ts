@@ -7,11 +7,13 @@ const originalFetch = globalThis.fetch;
 const originalToken = process.env["TELEGRAM_BOT_TOKEN"];
 let calls: Array<{ method: string; body: Record<string, any> }> = [];
 let responses: Array<{ ok: boolean; error_code?: number; description?: string; result?: object }> = [];
-const html = buildHomeMessage({
+const welcome = buildHomeMessage({
   header: "Test store", greeting: "Test customer", welcome: "", choose: "Choose",
   account: [["User ID", "12345"]], wallet: [["Balance", "$137.94"]],
   referrals: [['<tg-emoji emoji-id="5204116184986844054">🔗</tg-emoji> Referral', '<a href="https://t.me/test_bot?start=ref_test">Invite</a>']],
 });
+// Rich table transport remains available to wallet/history screens, independent of home design.
+const html = '<table><tr><td>Balance</td><td>$137.94</td></tr></table>';
 const keyboard = [[{ text: "Shop", callback_data: "shop:0", icon_custom_emoji_id: "5204116184986844054", style: "primary" as const }]];
 
 beforeEach(() => {
@@ -29,13 +31,21 @@ afterEach(() => {
   else process.env["TELEGRAM_BOT_TOKEN"] = originalToken;
 });
 
-test("welcome sends native rich content with unchanged inline actions", async () => {
+test("rich content sends with unchanged inline actions", async () => {
   expect((await sendMessage(12345, html, keyboard)).ok).toBe(true);
   expect(calls).toHaveLength(1);
   expect(calls[0]?.method).toBe("sendRichMessage");
   expect(calls[0]?.body.rich_message).toEqual({ html });
   expect(calls[0]?.body.reply_markup.inline_keyboard).toEqual(keyboard);
   expect(calls[0]?.body.text).toBeUndefined();
+  expect(calls[0]?.body.allow_paid_broadcast).toBeUndefined();
+});
+
+test("start welcome uses native HTML with unchanged inline actions", async () => {
+  await sendMessage(12345, welcome, keyboard);
+  expect(calls).toHaveLength(1);
+  expect(calls[0]?.method).toBe("sendMessage");
+  expect(calls[0]?.body.reply_markup.inline_keyboard).toEqual(keyboard);
   expect(calls[0]?.body.allow_paid_broadcast).toBeUndefined();
 });
 

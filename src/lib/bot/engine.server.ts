@@ -62,7 +62,7 @@ import { binancePaymentAmount, exactBinanceAmount } from "@/lib/binance-payment"
 import { epsWalletCredit } from "@/lib/eps-payment";
 import { orderTimezone } from "@/lib/order-time";
 import { reservedCheckout } from "@/lib/bot/paid-checkout";
-import { buildHomeMessage, referralCopyButton, referralShareAnchor } from "@/lib/bot/home-message";
+import { buildHomeMessage, homeKeyboardStyle, referralCopyButton, referralShareAnchor } from "@/lib/bot/home-message";
 import { buildWalletHistory, historyOwner, historyPage } from "@/lib/bot/wallet-history";
 import { readWalletHistory } from "@/lib/bot/wallet-history.server";
 import { bybitEnabled, bybitTransactionKey } from "@/lib/bybit-payment";
@@ -837,35 +837,24 @@ async function getUser(telegramId: number) {
 /* ------------------------------------------------------------------ views */
 
 function homeKeyboard(settings: Record<string, string>, copyLink?: string): Button[][] {
-  const mBtn = (b: Button) => styled(b, btnColor(settings, "menu"));
-  return [
-    [
-      mBtn(iconButton(settings, "shop", "shop:0")),
-      mBtn(iconButton(settings, "cart", "cart")),
-      mBtn(iconButton(settings, "orders", "orders")),
-    ],
-
-
-    [
-      styled(iconButton(settings, "wallet", "wallet"), "default"),
-      styled(iconButton(settings, "freebies", "freebies"), "default"),
-      styled(iconButton(settings, "profile", "profile"), "default"),
-    ],
+  return homeKeyboardStyle([
+    [iconButton(settings, "shop", "shop:0")],
+    [iconButton(settings, "freebies", "freebies")],
+    [iconButton(settings, "wallet", "wallet"), iconButton(settings, "profile", "profile")],
+    [iconButton(settings, "support", "support")],
     [iconButton(settings, "referral", "refstore")],
+    [iconButton(settings, "cart", "cart"), iconButton(settings, "orders", "orders")],
     [
-      iconButton(settings, "support", "support"),
       iconUrlButton(
         settings,
         "emails",
         (settings["emails_trials_link"] || "").trim() || DEFAULT_EMAILS_LINK,
       ),
-    ],
-    [
       iconButton(settings, "api", "api"),
-      iconButton(settings, "clear", "clear"),
     ],
     ...(copyLink ? [[referralCopyButton(copyLink)]] : []),
-  ];
+    [iconButton(settings, "clear", "clear")],
+  ]);
 }
 
 /** Referral copy link for the home screen; absent when the user has no ref code. */
@@ -875,13 +864,25 @@ function homeCopyLink(settings: Record<string, string>, user: any): string | und
 
 async function homeText(user: any) {
   const s = await getSettings();
-  const botName = (s["bot_name"] || "SHOP").toUpperCase().split("").join(" ");
+  const botName = s["bot_name"] || "RESELLIO";
   const link = `https://t.me/${s["bot_username"] || "your_bot"}?start=ref_${user.ref_code}`;
   return buildHomeMessage({
-    header: sectionHead(s, "home", `<b>${escapeHtml(botName)}</b>`),
+    header: `${uiIconHtml(s, "home_greet")} <b>Welcome to ${escapeHtml(botName)}!</b>`,
     greeting: `${uiIconHtml(s, "home_greet")} ${escapeHtml(uiText(s, "home_greet"))}, <b>${escapeHtml(user.first_name ?? "friend")}</b>!`,
     welcome: renderRich(s["welcome_text"] ?? ""),
     choose: escapeHtml(uiText(s, "home_choose")),
+    menu: ([
+      ["shop", "Browse & buy products"],
+      ["freebies", "Free resources & content"],
+      ["wallet", "Add funds to your wallet"],
+      ["profile", "Balance, orders & settings"],
+      ["support", "Get help"],
+      ["referral", "Invite friends & earn rewards"],
+    ] as const).map(([key, description]) => {
+      const { customId, glyph } = menuButtonText(s, key);
+      const icon = customId ? `<tg-emoji emoji-id="${customId}">${escapeHtml(glyph)}</tg-emoji>` : escapeHtml(glyph);
+      return [`${icon} <b>${escapeHtml(MENU_ICONS[key][1])}</b>`, description];
+    }),
     account: [
       [uiTag(s, "prof_member"), `<b>${escapeHtml(String(user.membership ?? ""))}</b>`],
       [uiTag(s, "prof_userid"), `<code>${user.telegram_id}</code>`],

@@ -1,7 +1,8 @@
 # Roadmap
 
 ## Telegram start design
-- [ ] Match reference welcome quote and blue first/last full-width buttons, retaining all existing names, actions and configured emojis; verify focused checks. Live Telegram appearance requires an actual /start after deployment.
+- [x] Match reference welcome quote and blue first/last full-width buttons, retaining all existing names, actions and configured emojis; ten sender/action regression tests pass and latest build OK.
+- [ ] Verify live Telegram appearance with /start after deployment; Telegram theme controls the exact displayed shades/background, and real chat access is unavailable here.
 
 ## Qorix supplier
 - [x] Add qorixlab.com reseller API supplier with existing catalogue, balance and safe same-reference recovery; confirmed stored disabled until admin setup. No webhook registration API is documented, so existing catalogue polling is retained.

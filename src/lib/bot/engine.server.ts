@@ -878,10 +878,11 @@ async function homeText(user: any) {
       ["profile", "Balance, orders & settings"],
       ["support", "Get help"],
       ["referral", "Invite friends & earn rewards"],
-    ] as const).map(([key, description]) => [
-      `${uiIconHtml(s, `menu_icon_${key}`, MENU_ICONS[key][0])} <b>${escapeHtml(MENU_ICONS[key][1])}</b>`,
-      description,
-    ]),
+    ] as const).map(([key, description]) => {
+      const { customId, glyph } = menuButtonText(s, key);
+      const icon = customId ? `<tg-emoji emoji-id="${customId}">${escapeHtml(glyph)}</tg-emoji>` : escapeHtml(glyph);
+      return [`${icon} <b>${escapeHtml(MENU_ICONS[key][1])}</b>`, description];
+    }),
     account: [
       [uiTag(s, "prof_member"), `<b>${escapeHtml(String(user.membership ?? ""))}</b>`],
       [uiTag(s, "prof_userid"), `<code>${user.telegram_id}</code>`],

@@ -6,19 +6,26 @@ export type HomeMessageContent = {
   account: Array<[string, string]>;
   wallet: Array<[string, string]>;
   referrals: Array<[string, string]>;
+  menu?: Array<[string, string]>;
 };
 
 /** Cells contain already-escaped inline HTML, including configured custom emojis. */
 export function buildHomeMessage(content: HomeMessageContent): string {
-  const table = (heading: string, rows: Array<[string, string]>) =>
-    `<h3>${heading}</h3><table bordered striped compact>${rows.map(([label, value]) =>
-      `<tr><td>${label}</td><td align="right">${value}</td></tr>`).join("")}</table>`;
-  return `<p>${content.header}</p><p>${content.greeting}</p>` +
-    (content.welcome ? `<p><i>${content.welcome}</i></p>` : "") +
-    table("ACCOUNT", content.account) + table("WALLET", content.wallet) + table("REFERRALS", content.referrals) +
-    `<h3>Join Community</h3><p>Join for stock alerts and updates.</p>` +
-    `<p>👥 <a href="https://t.me/QORIXCHAT">Community Group</a> · 📢 <a href="https://t.me/qorixlab">Official Channel</a></p>` +
-    `<p>${content.choose}</p>`;
+  const menu = content.menu ?? [];
+  return `${content.header}\n\n${content.greeting}\n\n` +
+    (content.welcome ? `${content.welcome}\n\n` : "") +
+    (menu.length ? `<blockquote>${menu.map(([label, description]) =>
+      `${label} — ${description}`).join("\n")}</blockquote>\n\n` : "") +
+    `📢 <b>Channel:</b> <a href="https://t.me/qorixlab">Official Channel</a>\n` +
+    `👥 <b>Group:</b> <a href="https://t.me/QORIXCHAT">Community Group</a>\n\n` +
+    content.choose;
+}
+
+/** Native theme colours: blue edges, unhighlighted middle; preserve every action and emoji. */
+export function homeKeyboardStyle<T extends { style?: string }>(rows: T[][]): Array<Array<T & { style: "primary" | "default" }>> {
+  return rows.map((row, index) => row.map((button) => ({
+    ...button, style: index === 0 || index === rows.length - 1 ? "primary" : "default",
+  })));
 }
 
 /** Older Bot API servers get readable sections, never unsupported table tags. */

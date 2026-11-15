@@ -10,11 +10,21 @@ const respond = (data: unknown, status = 200) => {
 };
 afterEach(() => vi.unstubAllGlobals());
 describe("Qorix supplier contract", () => {
+  it.each([301, 302, 303, 307, 308])("rejects HTTP %s redirects without forwarding credentials or parsing the body", async (status) => {
+    const fetch = vi.fn().mockResolvedValue(new Response("not JSON", {
+      status,
+      headers: { Location: "https://other.example/me" },
+    }));
+    vi.stubGlobal("fetch", fetch);
+    await expect(supplierBalance(supplier)).rejects.toThrow(`Qorix redirect refused (HTTP ${status})`);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls[0]?.[1].redirect).toBe("manual");
+  });
   it("accepts the configured www Qorix endpoint without following redirects", async () => {
     const fetch = respond({ ok: true, reseller: { balance: 128.40, currency: "USD" } });
     expect(await supplierBalance({ ...supplier, base_url: "https://www.qorixlab.com/api/public/reseller/v1" })).toEqual({ balance: 128.40, currency: "USD" });
     expect(fetch.mock.calls[0]?.[0]).toBe("https://www.qorixlab.com/api/public/reseller/v1/me");
-    expect(fetch.mock.calls[0]?.[1].redirect).toBe("error");
+    expect(fetch.mock.calls[0]?.[1].redirect).toBe("manual");
   });
   it("rejects lookalike hosts before sending the API key", async () => {
     const fetch = respond({ ok: true });
@@ -26,7 +36,7 @@ describe("Qorix supplier contract", () => {
     expect(await supplierBalance(supplier)).toEqual({ balance: 128.40, currency: "USD" });
     expect(fetch.mock.calls[0]?.[0]).toBe(`${supplier.base_url}/me`);
     expect(fetch.mock.calls[0]?.[1].headers.Authorization).toBe("Bearer test-only-key");
-    expect(fetch.mock.calls[0]?.[1].redirect).toBe("error");
+    expect(fetch.mock.calls[0]?.[1].redirect).toBe("manual");
   });
   it("uses discounted 4.24 cost rather than 4.99 retail and keeps UUID IDs", async () => {
     const id = "b2c10000-0000-4000-8000-000000000001";

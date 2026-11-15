@@ -1,2 +1,3 @@
 - Qorix uses its dedicated REST contract, not the action dialect; only completed upstream orders with nonempty credentials are delivered.
 - Persist a stable Qorix external reference before purchase and reuse it during recovery, preventing repeat supplier debits.
+- Qorix fetches use manual redirect handling and reject every 3xx response before parsing; Workers do not support redirect:error and supplier credentials must never follow redirects.

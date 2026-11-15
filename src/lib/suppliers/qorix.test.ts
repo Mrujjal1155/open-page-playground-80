@@ -23,7 +23,7 @@ describe("Qorix supplier contract", () => {
   it("accepts the configured www Qorix endpoint without following redirects", async () => {
     const fetch = respond({ ok: true, reseller: { balance: 128.40, currency: "USD" } });
     expect(await supplierBalance({ ...supplier, base_url: "https://www.qorixlab.com/api/public/reseller/v1" })).toEqual({ balance: 128.40, currency: "USD" });
-    expect(fetch.mock.calls[0]?.[0]).toBe("https://www.qorixlab.com/api/public/reseller/v1/me");
+    expect(fetch.mock.calls[0]?.[0]).toBe("https://qorixlab.com/api/public/reseller/v1/me");
     expect(fetch.mock.calls[0]?.[1].redirect).toBe("manual");
   });
   it("rejects lookalike hosts before sending the API key", async () => {

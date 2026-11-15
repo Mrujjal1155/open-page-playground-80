@@ -448,7 +448,9 @@ async function call(
     if (base.protocol !== "https:" || !["qorixlab.com", "www.qorixlab.com"].includes(base.hostname) || base.port || base.username || base.password) {
       throw new Error("Qorix requires https://qorixlab.com/api/public/reseller/v1");
     }
-    const res = await fetch(`${base.origin}/api/public/reseller/v1${path}`, {
+    // The www host redirects to the canonical host. Normalize this allowlisted
+    // alias before sending credentials rather than following its redirect.
+    const res = await fetch(`https://qorixlab.com/api/public/reseller/v1${path}`, {
       method: init.method ?? "GET",
       redirect: "manual",
       signal: AbortSignal.timeout(60_000),

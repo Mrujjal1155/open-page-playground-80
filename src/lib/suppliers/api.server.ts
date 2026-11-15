@@ -448,13 +448,20 @@ async function call(
     if (base.protocol !== "https:" || !["qorixlab.com", "www.qorixlab.com"].includes(base.hostname) || base.port || base.username || base.password) {
       throw new Error("Qorix requires https://qorixlab.com/api/public/reseller/v1");
     }
-    const res = await fetch(`${base.origin}/api/public/reseller/v1${path}`, {
+    // The www host redirects to the canonical host. Normalize this allowlisted
+    // alias before sending credentials rather than following its redirect.
+    const res = await fetch(`https://qorixlab.com/api/public/reseller/v1${path}`, {
       method: init.method ?? "GET",
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(60_000),
       headers: { Authorization: `Bearer ${apiKeyFor(s)}`, "Content-Type": "application/json" },
       ...(init.body ? { body: JSON.stringify(init.body) } : {}),
     });
+    // Workers support manual/follow only. Reject redirects before parsing or
+    // issuing another request so bearer credentials never reach another host.
+    if (res.status >= 300 && res.status < 400) {
+      throw new Error(`Qorix redirect refused (HTTP ${res.status}); check the supplier API base URL`);
+    }
     const j = await res.json() as any;
     if (!res.ok || j?.ok !== true) throw new Error(`Qorix request failed (HTTP ${res.status})`);
     return j;

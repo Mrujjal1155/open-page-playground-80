@@ -1723,7 +1723,7 @@ function categoryButton(settings: Record<string, string>, cat: any, text: string
 
 
 /** Shop opens the flat active-product catalogue, one product per row. */
-export async function shopView(page: number, chatId?: number) {
+async function shopView(page: number, chatId?: number) {
   return allProductsView(page, "all", chatId, true);
 }
 

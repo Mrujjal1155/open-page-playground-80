@@ -1683,7 +1683,7 @@ type ColorSlot =
 
 const COLOR_SLOTS: { key: ColorSlot; label: string; def: ButtonStyle }[] = [
   { key: "category", label: "Category cards", def: "primary" },
-  { key: "product", label: "Product cards", def: "primary" },
+  { key: "product", label: "Product cards", def: "default" },
   { key: "quantity", label: "Quantity buttons", def: "primary" },
   { key: "orders", label: "Order list cards", def: "primary" },
   { key: "pagination", label: "Pagination (Prev/Next)", def: "primary" },
@@ -1691,7 +1691,7 @@ const COLOR_SLOTS: { key: ColorSlot; label: string; def: ButtonStyle }[] = [
   { key: "api", label: "Reseller API buttons", def: "primary" },
   { key: "flash", label: "Flash Deals button", def: "success" },
   { key: "top_category", label: "Top category cards", def: "success" },
-  { key: "nav", label: "Navigation & actions", def: "default" },
+  { key: "nav", label: "Navigation & actions", def: "primary" },
   { key: "menu", label: "Main menu", def: "primary" },
 ];
 
@@ -1805,7 +1805,7 @@ async function allProductsView(page: number, catId: "all" | string = "all", chat
     ]);
   kb.push([
     styled(iconButton(settings, "cart", "cart"), navStyle),
-    styled(iconButton(settings, "back", "home"), "danger"),
+    styled(iconButton(settings, "back", "home"), navStyle),
   ]);
 
 

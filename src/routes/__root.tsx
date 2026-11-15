@@ -173,11 +173,10 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootDocument({ children }: { children: ReactNode }) {
   const { theme } = useAdminTheme();
-  const isAdmin = useRouterState({
-    select: (state) => state.location.pathname === "/admin" || state.location.pathname.startsWith("/admin/"),
-  });
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
   return (
-    <html lang="en" className={isAdmin ? adminThemeClass(theme) : "dark"}>
+    <html lang="en" className={isAdmin ? adminThemeClass(theme) : pathname === "/" ? "landing-light" : "dark"}>
       <head>
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

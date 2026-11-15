@@ -649,6 +649,15 @@
   color: var(--foreground);
 }
 
+/* Homepage stays white independently of saved storefront/admin themes. */
+.landing-light {
+  color-scheme: light;
+  --background: oklch(1 0 0);
+}
+.landing-light .section-light {
+  --background: oklch(1 0 0);
+}
+
 /* ---------- Editorial landing (homepage only) ---------- */
 .editorial {
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;

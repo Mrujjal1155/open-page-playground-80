@@ -1,18 +1,22 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
+import { useRouterState } from "@tanstack/react-router";
 
-export const THEME_INIT_SCRIPT = `try{var t=localStorage.getItem('qorix-theme')||'dark';document.documentElement.classList.toggle('dark',t!=='light');}catch(e){}`;
+export const THEME_INIT_SCRIPT = `try{if(!document.documentElement.classList.contains('landing-light')){var t=localStorage.getItem('qorix-theme')||'dark';document.documentElement.classList.toggle('dark',t!=='light');}}catch(e){}`;
 
 export function useTheme() {
   const [theme, setTheme] = useState<"light" | "dark">("dark");
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
 
   useEffect(() => {
+    if (pathname === "/") return;
     const stored = (localStorage.getItem("qorix-theme") as "light" | "dark" | null) ?? "dark";
     setTheme(stored);
     document.documentElement.classList.toggle("dark", stored !== "light");
-  }, []);
+  }, [pathname]);
 
   function toggle() {
+    if (pathname === "/") return;
     const next = theme === "dark" ? "light" : "dark";
     setTheme(next);
     localStorage.setItem("qorix-theme", next);
@@ -24,6 +28,8 @@ export function useTheme() {
 
 export function ThemeToggle({ className = "" }: { className?: string }) {
   const { theme, toggle } = useTheme();
+  const isLanding = useRouterState({ select: (state) => state.location.pathname === "/" });
+  if (isLanding) return null;
   return (
     <button
       type="button"

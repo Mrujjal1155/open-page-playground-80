@@ -43,7 +43,7 @@ import {
 import { renderRich, plainRich, messageToRich } from "@/lib/bot/richtext";
 import { telegramFavoritesPage, TELEGRAM_TOP_PRODUCTS_KEY, TELEGRAM_VAULT_PRODUCTS_KEY, parseTopProductIds, selectTopProducts } from "@/lib/telegram-top-products";
 import { TELEGRAM_TOP_CATEGORIES_KEY, chunk, paginateRows, pickTopCategories } from "@/lib/bot/shop-layout";
-import { availableCatalogue, categoryCatalogue, isOutOfStock, stockRowStyle, telegramCategories } from "@/lib/bot/catalogue";
+import { availableCatalogue, categoryCatalogue, shopCatalogue, isOutOfStock, stockRowStyle, telegramCategories } from "@/lib/bot/catalogue";
 import {
   credentialItems,
   orderCode,
@@ -1722,93 +1722,9 @@ function categoryButton(settings: Record<string, string>, cat: any, text: string
 }
 
 
-/** Category picker — blue category buttons, green navigation buttons. */
+/** Shop opens the flat active-product catalogue, one product per row. */
 async function shopView(page: number, chatId?: number) {
-  const settings = await getSettings();
-  const products = availableCatalogue(await productsWithStock());
-  const inStock = products.length;
-  const flash = products.filter(isFlash);
-  const { categories } = await categoryLinks();
-
-  if (categories.length || products.length) {
-    const kb: Button[][] = [];
-    const catStyle = btnColor(settings, "category");
-    const navStyle = btnColor(settings, "nav");
-    if (flash.length)
-      kb.push([styled(uiBtn(settings, "shop_flash", "flash", `(${flash.length})`), btnColor(settings, "flash"))]);
-    // Admin-picked Reseller Vault (sold-out picks still count; hidden/off products never do).
-    const vaultCount = selectTopProducts(await productsWithStock(true), parseTopProductIds(settings[TELEGRAM_VAULT_PRODUCTS_KEY])).length;
-    if (vaultCount)
-      kb.push([styled(uiBtn(settings, "shop_vault", "vault", `(${vaultCount})`), btnColor(settings, "flash"))]);
-    // Admin-chosen top categories: two big buttons per row. Unset → legacy Gemini/Lovable/Muse.
-    const savedTop = settings[TELEGRAM_TOP_CATEGORIES_KEY];
-    const featured: any[] = savedTop != null
-      ? pickTopCategories(categories as any[], parseTopProductIds(savedTop))
-      : [/gemini/i, /lovable/i, /muse/i]
-          .map((re) => categories.find((c: any) => re.test(String(c.name ?? ""))))
-          .filter((c: any, i: number, a: any[]) => c && a.indexOf(c) === i);
-    const rows: Button[][] = [];
-    for (const pair of chunk(featured, 2)) {
-      rows.push(pair.map((c: any) => {
-        const ic = catIcon(settings, c);
-        return styled(categoryButton(settings, c, ic.customId ? c.name : `${ic.glyph} ${c.name}`, `cat:${c.id}:0`), btnColor(settings, "top_category"));
-      }));
-    }
-    const gridCats = categories.filter((c: any) => !featured.includes(c));
-    for (const trio of chunk(gridCats, 3)) {
-      rows.push(trio.map((c: any) => {
-        const ic = catIcon(settings, c);
-        return styled(categoryButton(settings, c, ic.customId ? c.name : `${ic.glyph} ${c.name}`, `cat:${c.id}:0`), catStyle);
-      }));
-    }
-    // Admin-chosen top products (in stock only) below the categories.
-    const prodStyle = btnColor(settings, "product");
-    const topProducts = selectTopProducts(
-      (await applyUserPrices(chatId, products)) as any[],
-      parseTopProductIds(settings[TELEGRAM_TOP_PRODUCTS_KEY]),
-    );
-    for (const p of topProducts) {
-      rows.push([styled(productIconButton(p,
-        `${p.name} | ${money(p.price)} | ${(p.delivery_type === "manual" && !p.manual_stock_limited) ? "manual" : `📦 ${p.stock}`}`,
-        `p:${p.id}`), prodRowStyle(p, prodStyle))]);
-    }
-    // Reserved: flash 1 + next 1 + prev 1 + all 1 + refresh 1 + cart/back 2.
-    const paged = paginateRows(rows, 7 + kb.length - (flash.length ? 1 : 0) - (vaultCount ? 1 : 0), page);
-    kb.push(...paged.rows);
-    const catPage = paged.page;
-    const catPages = paged.pages;
-
-    const curPage = catPage;
-    const pagStyle = btnColor(settings, "pagination");
-    if (catPage + 1 < catPages)
-      kb.push([styled(pageNavButton(settings, "next", `Next (${catPage + 2}/${catPages})`, `shop:${catPage + 1}`), pagStyle)]);
-    if (catPage > 0)
-      kb.push([styled(pageNavButton(settings, "prev", `Previous (${catPage}/${catPages})`, `shop:${catPage - 1}`), pagStyle)]);
-
-    const allIc = allProductsIcon(settings);
-    kb.push([
-      styled(
-        {
-          text: allIc.customId ? "All products" : `${allIc.glyph} All products`,
-          callback_data: "cat:all:0",
-          ...(allIc.customId ? { icon_custom_emoji_id: allIc.customId } : {}),
-        },
-        navStyle,
-      ),
-    ]);
-    kb.push([styled(iconButton(settings, "refresh", `shop:${curPage}`), navStyle)]);
-    kb.push([
-      styled(iconButton(settings, "cart", "cart"), navStyle),
-      styled(iconButton(settings, "back", "home"), "danger"),
-    ]);
-    const text =
-      `${sectionHead(settings, "shop", `${pageIconHtml(settings, "shop")} <b>C A T E G O R I E S</b>`)}\n\n` +
-      `${uiIconHtml(settings, "shop_instock")} <b>${inStock}</b> ${uiText(settings, "shop_instock")}\n` +
-      `<i>Every product is neatly organised by category — just tap a category below to browse and buy instantly.</i>\n\n🛍 <b>Happy shopping with RESELLIO!</b>`;
-    return { text, kb };
-  }
-
-  return allProductsView(page, "all", chatId);
+  return allProductsView(page, "all", chatId, true);
 }
 
 /** Flat product list — original shop page, optionally scoped to one category. */
@@ -1824,10 +1740,10 @@ async function applyUserPrices<T extends any>(chatId: number | undefined, produc
   });
 }
 
-async function allProductsView(page: number, catId: "all" | string = "all", chatId?: number) {
+async function allProductsView(page: number, catId: "all" | string = "all", chatId?: number, shop = false) {
   const settings = await getSettings();
-  const catalogue = await productsWithStock(catId !== "all");
-  const all = await applyUserPrices(chatId, catId === "all" ? availableCatalogue(catalogue) : catalogue);
+  const catalogue = await productsWithStock(shop || catId !== "all");
+  const all = await applyUserPrices(chatId, shop ? shopCatalogue(catalogue) : catId === "all" ? availableCatalogue(catalogue) : catalogue);
   let title = "P R O D U C T S";
   // All Products: in-house first, then supplier products (stable, keeps existing order inside each group).
   let products = catId === "all"
@@ -1849,11 +1765,11 @@ async function allProductsView(page: number, catId: "all" | string = "all", chat
     }
 
     hasCategories = true;
-  } else {
+  } else if (!shop) {
     const { categories } = await categoryLinks();
     hasCategories = categories.length > 0;
   }
-  const back = catId === "all" ? "cat:all" : `cat:${catId}`;
+  const back = shop ? "shop" : catId === "all" ? "cat:all" : `cat:${catId}`;
   const inStock = availableCatalogue(products).length;
   const flash = products.filter(isFlash);
   const slice = products.slice(page * PAGE, page * PAGE + PAGE);
@@ -1881,7 +1797,7 @@ async function allProductsView(page: number, catId: "all" | string = "all", chat
     nav.push(styled(uiBtn(settings, "shop_next", `${back}:${page + 1}`), pageStyle));
   if (nav.length) kb.push(nav);
   kb.push([styled(iconButton(settings, "refresh", `${back}:${page}`), navStyle)]);
-  if (hasCategories)
+  if (hasCategories && !shop)
     kb.push([
       catId === "all"
         ? styled(uiBtn(settings, "shop_categories", "shop:0"), navStyle)

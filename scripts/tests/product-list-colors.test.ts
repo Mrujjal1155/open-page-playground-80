@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { PRODUCT_LIST_COLORS, productListStyle } from "../../src/lib/bot/shop-layout";
 import { stockRowStyle } from "../../src/lib/bot/catalogue";
 

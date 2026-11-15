@@ -10,6 +10,11 @@ export function availableCatalogue<T extends StockProduct>(products: T[]): T[] {
   return products.filter((product) => !isOutOfStock(product));
 }
 
+/** Shop keeps every active row, including sold-out products; channel/ownership are checked by the reader. */
+export function shopCatalogue<T extends { is_active?: boolean }>(products: T[]): T[] {
+  return products.filter((product) => product.is_active === true);
+}
+
 /** Empty categories are still browseable; never cap the category count at 16. */
 export function telegramCategories<T extends Category>(categories: T[]): T[] {
   return categories.filter((category) => category.is_active === true && (category.channel ?? "both") !== "website");

@@ -43,6 +43,7 @@ import {
 import { renderRich, plainRich, messageToRich } from "@/lib/bot/richtext";
 import { telegramFavoritesPage, TELEGRAM_TOP_PRODUCTS_KEY, TELEGRAM_VAULT_PRODUCTS_KEY, parseTopProductIds, selectTopProducts } from "@/lib/telegram-top-products";
 import { PRODUCT_LIST_COLORS, TELEGRAM_TOP_CATEGORIES_KEY, chunk, paginateRows, pickTopCategories } from "@/lib/bot/shop-layout";
+import { styleProfileRows } from "@/lib/bot/profile-layout";
 import { availableCatalogue, categoryCatalogue, shopCatalogue, isOutOfStock, stockRowStyle, telegramCategories } from "@/lib/bot/catalogue";
 import {
   credentialItems,
@@ -959,12 +960,12 @@ async function profileView(chatId: number, user: any) {
       : `${uiTag(s, "tier_current")}: highest tier reached 🎉\n`) +
     `${uiTag(s, "prof_since")} ${fmtDate(user.created_at)}`;
 
-  const kb: Button[][] = [
+  const kb: Button[][] = styleProfileRows([
     [uiBtn(s, "prof_orders_btn", "orders"), uiBtn(s, "prof_refer_btn", "refstore")],
     [uiUrlBtn(s, "prof_share_btn", shareUrl(s, user))],
     [uiBtn(s, "prof_tiers_btn", "tiers")],
     [uiBtn(s, "prof_back_btn", "home")],
-  ];
+  ]);
   return { text, kb };
 }
 

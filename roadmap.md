@@ -230,3 +230,6 @@
 - Source of truth: PRODUCT_LIST_COLORS + productListStyle in src/lib/bot/shop-layout.ts, wired into COLOR_SLOTS; sold-out rows stay red.
 - Verified by building the live shop keyboard: 14 product rows => default, Refresh Stock/Cart/Main Menu => primary. 5 tests in scripts/tests/product-list-colors.test.ts.
 - [x] Product cards on the bot product/shop list are green (success); Refresh Stock, Cart and Main Menu stay blue (primary). Live keyboard verified: 14 rows => success, 3 control buttons => primary.
+
+## Profile screen button colours
+- [x] Make the two top buttons (Orders, Refer & Earn) and the single bottom Back button blue while the middle rows (Share Referral Link, View Tiers) stay green; five focused tests and a real send-path check pass, latest build OK.

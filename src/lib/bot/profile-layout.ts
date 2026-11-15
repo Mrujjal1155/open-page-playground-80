@@ -31,5 +31,10 @@ type Styleable = { style?: BotButtonStyle };
 export function styleProfileRows<T extends Styleable>(rows: T[][]): T[][] {
   if (rows.flat().length !== PROFILE_BUTTON_SLOTS.length) return rows;
   let i = 0;
-  return rows.map((row) => row.map((b) => ({ ...b, style: PROFILE_BUTTON_COLORS[PROFILE_BUTTON_SLOTS[i++]] }) as T));
+  return rows.map((row) =>
+    row.map((b) => {
+      const slot = PROFILE_BUTTON_SLOTS[i++]!;
+      return { ...b, style: PROFILE_BUTTON_COLORS[slot] } as T;
+    }),
+  );
 }

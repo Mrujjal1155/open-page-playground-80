@@ -5,11 +5,11 @@ export const TELEGRAM_TOP_CATEGORIES_KEY = "telegram_top_category_ids";
 export type BotButtonStyle = "primary" | "success" | "danger" | "default";
 
 /**
- * Product-list colours: product rows keep Telegram's own plain colour, while the
- * control buttons under them (Refresh Stock, Cart, Main Menu) are blue.
+ * Product-list colours: product cards are green, while the control buttons
+ * under them (Refresh Stock, Cart, Main Menu) are blue.
  */
 export const PRODUCT_LIST_COLORS: { product: BotButtonStyle; nav: BotButtonStyle } = {
-  product: "default",
+  product: "success",
   nav: "primary",
 };
 

@@ -445,7 +445,9 @@ async function call(
 ) {
   if (isQorixSupplier(s)) {
     const base = new URL(s.base_url);
-    if (base.protocol !== "https:" || !["qorixlab.com", "www.qorixlab.com"].includes(base.hostname) || base.port || base.username || base.password) {
+    const basePath = base.pathname.replace(/\/+$/, "");
+    if (base.protocol !== "https:" || !["qorixlab.com", "www.qorixlab.com"].includes(base.hostname) || base.port || base.username || base.password
+      || !["", "/api/public/reseller", "/api/public/reseller/v1"].includes(basePath)) {
       throw new Error("Qorix requires https://qorixlab.com/api/public/reseller/v1");
     }
     // The www host redirects to the canonical host. Normalize this allowlisted
@@ -454,7 +456,7 @@ async function call(
       method: init.method ?? "GET",
       redirect: "manual",
       signal: AbortSignal.timeout(60_000),
-      headers: { Authorization: `Bearer ${apiKeyFor(s)}`, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${apiKeyFor(s)}`, "x-api-key": apiKeyFor(s), "Content-Type": "application/json" },
       ...(init.body ? { body: JSON.stringify(init.body) } : {}),
     });
     // Workers support manual/follow only. Reject redirects before parsing or
@@ -462,8 +464,13 @@ async function call(
     if (res.status >= 300 && res.status < 400) {
       throw new Error(`Qorix redirect refused (HTTP ${res.status}); check the supplier API base URL`);
     }
-    const j = await res.json() as any;
-    if (!res.ok || j?.ok !== true) throw new Error(`Qorix request failed (HTTP ${res.status})`);
+    const j = await res.json().catch(() => null) as any;
+    if (!res.ok || j?.ok !== true) {
+      const hint = res.status === 401 ? "invalid API key" : res.status === 402 ? "insufficient balance"
+        : res.status === 403 ? "account or channel disabled" : res.status === 404 ? "wrong base URL" : "";
+      const reason = typeof j?.error === "string" ? j.error.slice(0, 160) : hint;
+      throw new Error(`Qorix request failed (HTTP ${res.status})${reason ? `: ${reason}` : ""}`);
+    }
     return j;
   }
   const canbosoCall = isCanboso(s);

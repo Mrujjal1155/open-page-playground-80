@@ -98,9 +98,12 @@ function ErrorComponentFallback({ error, reset }: ErrorComponentProps) {
 const ErrorLazyComponent = lazy(async () => ({ default: ErrorComponentFallback }));
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  loader: ({ context }) => context.queryClient.fetchQuery({
-    queryKey: ["site-content"], queryFn: () => getSiteContent(), staleTime: 0,
-  }),
+  loader: ({ context }) => context.queryClient
+    .fetchQuery({
+      queryKey: ["site-content"], queryFn: () => getSiteContent(), staleTime: 0,
+    })
+    // Branding/site text is cosmetic: never let a failed fetch blank the page.
+    .catch(() => ({})),
   head: ({ loaderData }) => ({
     meta: [
       { charSet: "utf-8" },

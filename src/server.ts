@@ -69,8 +69,10 @@ export default {
       const response = await handler.fetch(request, env, ctx);
       const out = await normalizeCatastrophicSsrResponse(response);
       try {
-        out.headers.set("X-Frame-Options", "SAMEORIGIN");
-        out.headers.set("Content-Security-Policy", "frame-ancestors 'self' https://*.lovable.app https://*.lovable.dev https://lovable.dev");
+        out.headers.set(
+          "Content-Security-Policy",
+          "frame-ancestors 'self' https://*.lovable.app https://*.lovable.dev https://lovable.dev https://*.bolt.new https://bolt.new",
+        );
         out.headers.set("X-Content-Type-Options", "nosniff");
         out.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
       } catch { /* immutable headers */ }

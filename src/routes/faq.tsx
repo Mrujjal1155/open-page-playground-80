@@ -9,12 +9,12 @@ import { BOT_FAQ } from "@/lib/telegram-bot";
 export const Route = createFileRoute("/faq")({
   head: () => ({
     meta: [
-      { title: "FAQ — QORIX Store Orders, Payment, Delivery & Telegram Bot" },
+      { title: "FAQ — RESELLIO Store Orders, Payment, Delivery & Telegram Bot" },
       {
         name: "description",
-        content: "Answers about payment methods, delivery, warranty, refunds and the QORIX Telegram bot @QORIX3_bot.",
+        content: "Answers about payment methods, delivery, warranty, refunds and the RESELLIO Telegram bot @Resellio_bot.",
       },
-      { property: "og:title", content: "FAQ — QORIX Store" },
+      { property: "og:title", content: "FAQ — RESELLIO Store" },
       { property: "og:description", content: "Everything about payment, delivery, warranty and support." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

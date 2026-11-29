@@ -16,10 +16,10 @@ import { BotProfile } from "@/components/mobile/BotAccount";
 export const Route = createFileRoute("/_authenticated/account/profile")({
   head: () => ({
     meta: [
-      { title: "Profile settings — QORIX Store" },
-      { name: "description", content: "Update your QORIX Store display name and change your account password." },
+      { title: "Profile settings — RESELLIO Store" },
+      { name: "description", content: "Update your RESELLIO Store display name and change your account password." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "Profile settings — QORIX Store" },
+      { property: "og:title", content: "Profile settings — RESELLIO Store" },
       { property: "og:description", content: "Manage your account details." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

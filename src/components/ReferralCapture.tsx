@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { applyReferralCode } from "@/lib/referral.functions";
 
-const KEY = "qorix-ref-code";
+const KEY = "resellio-ref-code";
 
 /**
  * Website referral capture:

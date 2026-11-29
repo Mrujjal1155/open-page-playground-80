@@ -45,12 +45,12 @@ type Step = (typeof STEPS)[number];
 export const Route = createFileRoute("/checkout")({
   head: () => ({
     meta: [
-      { title: "Checkout — QORIX Store" },
+      { title: "Checkout — RESELLIO Store" },
       {
         name: "description",
         content: "Step-by-step secure checkout: enter your details, pay with Binance Pay or USDT, then confirm your order.",
       },
-      { property: "og:title", content: "Checkout — QORIX Store" },
+      { property: "og:title", content: "Checkout — RESELLIO Store" },
       { property: "og:description", content: "Step-by-step secure crypto checkout for premium digital products." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

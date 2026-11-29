@@ -156,13 +156,13 @@ function OrdersPage() {
 
   // The chosen view is browser state, so it is restored after hydration.
   useEffect(() => {
-    const saved = localStorage.getItem("qorix-orders-view");
+    const saved = localStorage.getItem("resellio-orders-view");
     if (saved === "cards" || saved === "table") setView(saved);
   }, []);
 
   function changeView(v: "cards" | "table") {
     setView(v);
-    localStorage.setItem("qorix-orders-view", v);
+    localStorage.setItem("resellio-orders-view", v);
   }
 
 

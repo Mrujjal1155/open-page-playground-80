@@ -29,9 +29,9 @@ import {
 export const Route = createFileRoute("/admin/")({
   head: () => ({
     meta: [
-      { title: "Dashboard — QORIX Store Admin" },
+      { title: "Dashboard — RESELLIO Store Admin" },
       { name: "description", content: "Revenue, users, orders today and pending payments for your Telegram shop bot." },
-      { property: "og:title", content: "Dashboard — QORIX Store Admin" },
+      { property: "og:title", content: "Dashboard — RESELLIO Store Admin" },
       { property: "og:description", content: "Live stats for your Telegram digital product shop." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -130,7 +130,7 @@ function OverviewPage() {
 
   return (
     <AdminShell
-      title="Qorix Store Dashboard"
+      title="Resellio Store Dashboard"
       subtitle="Here's what's going on at your business right now"
       actions={
         <Button className="gap-2 rounded-full font-semibold">

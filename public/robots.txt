@@ -29,4 +29,4 @@ Disallow: /order/confirmation
 Disallow: /reseller/start
 Disallow: /reseller/panel
 
-Sitemap: https://qorixlab.com/sitemap.xml
+Sitemap: https://open-page-playground-80.lovable.app/sitemap.xml

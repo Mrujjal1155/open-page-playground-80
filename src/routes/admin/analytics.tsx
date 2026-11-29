@@ -24,9 +24,9 @@ const DAY = 86400000;
 export const Route = createFileRoute("/admin/analytics")({
   head: () => ({
     meta: [
-      { title: "Analytics — QORIX Store Admin" },
+      { title: "Analytics — RESELLIO Store Admin" },
       { name: "description", content: "Daily, weekly, monthly and quarterly sales, revenue and profit analytics." },
-      { property: "og:title", content: "Analytics — QORIX Store Admin" },
+      { property: "og:title", content: "Analytics — RESELLIO Store Admin" },
       { property: "og:description", content: "Sales and profit analytics for your store." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

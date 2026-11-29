@@ -5,7 +5,7 @@ import { Bell, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { listSupplierAlerts, clearSupplierAlerts, syncAllSuppliersNow } from "@/lib/supplier.functions";
 
-const SEEN_KEY = "qorix_supplier_alerts_seen";
+const SEEN_KEY = "resellio_supplier_alerts_seen";
 
 type Alert = {
   id: string;

@@ -91,7 +91,7 @@ export function AdminShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const { v } = useSiteContent();
   const brandLogo = v("site_brand_logo");
-  const brandName = v("site_brand_name") || "QORIX";
+  const brandName = v("site_brand_name") || "RESELLIO";
   const fetchPending = useServerFn(countPendingOrders);
   const { data: pending } = useQuery({
     queryKey: ["pending-orders-count"],
@@ -137,7 +137,7 @@ export function AdminShell({
   const isDashboard = pathname === "/admin" || pathname === "/admin/";
 
   useEffect(() => {
-    setCollapsed(localStorage.getItem("qorix-admin-rail") === "collapsed");
+    setCollapsed(localStorage.getItem("resellio-admin-rail") === "collapsed");
   }, []);
 
   function toggleRail() {
@@ -147,7 +147,7 @@ export function AdminShell({
     }
     setCollapsed((c) => {
       const next = !c;
-      localStorage.setItem("qorix-admin-rail", next ? "collapsed" : "expanded");
+      localStorage.setItem("resellio-admin-rail", next ? "collapsed" : "expanded");
       return next;
     });
   }

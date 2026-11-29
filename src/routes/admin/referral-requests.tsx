@@ -11,9 +11,9 @@ import { toast } from 'sonner';
 
 export const Route = createFileRoute('/admin/referral-requests')({
   head: () => ({ meta: [
-    { title: 'Referral Requests — QORIX Admin' },
-    { name: 'description', content: 'Review QORIX referral product reward requests and delivery status.' },
-    { property: 'og:title', content: 'Referral Requests — QORIX Admin' },
+    { title: 'Referral Requests — RESELLIO Admin' },
+    { name: 'description', content: 'Review RESELLIO referral product reward requests and delivery status.' },
+    { property: 'og:title', content: 'Referral Requests — RESELLIO Admin' },
     { property: 'og:description', content: 'Approve or reject referral points rewards.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
   ] }), component: ReferralRequestsPage,

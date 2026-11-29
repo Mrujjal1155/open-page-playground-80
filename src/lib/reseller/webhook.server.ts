@@ -90,11 +90,11 @@ export async function pushResellerEvent(
         const body = JSON.stringify(payload);
         const headers: Record<string, string> = {
           "content-type": "application/json",
-          "x-qorix-event": event,
-          "x-qorix-timestamp": at,
+          "x-resellio-event": event,
+          "x-resellio-timestamp": at,
         };
         const secret = String(reseller.webhook_secret ?? "");
-        if (secret) headers["x-qorix-signature"] = await sign(secret, body);
+        if (secret) headers["x-resellio-signature"] = await sign(secret, body);
         let status = "";
         try {
           const res = await sendCheckedWebhook(String(reseller.webhook_url), {
@@ -139,11 +139,11 @@ export async function pushResellerOrderEvent(resellerId: string, order: any) {
     const body = JSON.stringify({ event, at, order: orderPayload(order) });
     const headers: Record<string, string> = {
       "content-type": "application/json",
-      "x-qorix-event": event,
-      "x-qorix-timestamp": at,
+      "x-resellio-event": event,
+      "x-resellio-timestamp": at,
     };
     const secret = String(r.webhook_secret ?? "");
-    if (secret) headers["x-qorix-signature"] = await sign(secret, body);
+    if (secret) headers["x-resellio-signature"] = await sign(secret, body);
     let status = "";
     try {
       const res = await sendCheckedWebhook(url, { method: "POST", headers, body, signal: AbortSignal.timeout(8000) });

@@ -23,13 +23,13 @@ export const Route = createFileRoute("/auth")({
   }),
   head: () => ({
     meta: [
-      { title: "Sign in or create an account — QORIX Store" },
+      { title: "Sign in or create an account — RESELLIO Store" },
       {
         name: "description",
-        content: "Log in to QORIX Store to track orders, access delivered digital products and manage your profile.",
+        content: "Log in to RESELLIO Store to track orders, access delivered digital products and manage your profile.",
       },
-      { property: "og:title", content: "Sign in or create an account — QORIX Store" },
-      { property: "og:description", content: "Customer login for QORIX Store digital products." },
+      { property: "og:title", content: "Sign in or create an account — RESELLIO Store" },
+      { property: "og:description", content: "Customer login for RESELLIO Store digital products." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { property: "og:url", content: productionUrlFor("/auth") },
@@ -57,9 +57,9 @@ function AuthPage() {
   const [depositNotice, setDepositNotice] = useState(false);
 
   useEffect(() => {
-    const intentTime = Number(sessionStorage.getItem("qorix_deposit_notice"));
+    const intentTime = Number(sessionStorage.getItem("resellio_deposit_notice"));
     const fromDeposit = intentTime > 0 && Date.now() - intentTime >= 0 && Date.now() - intentTime < 15_000;
-    sessionStorage.removeItem("qorix_deposit_notice");
+    sessionStorage.removeItem("resellio_deposit_notice");
     setDepositNotice(current => current || Boolean(deposit) || fromDeposit);
   }, [deposit]);
 

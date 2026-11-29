@@ -90,7 +90,7 @@ export function BotStartProfile({
 
   return (
     <div className="w-[94%] max-w-none shrink-0 self-start overflow-hidden rounded-2xl rounded-bl-md bg-tg-bubble shadow-sm">
-      {banner && <img src={banner} alt="QORIX Store — Premium AI and software, delivered in seconds" className="aspect-[1920/691] w-full object-cover" />}
+      {banner && <img src={banner} alt="RESELLIO Store — Premium AI and software, delivered in seconds" className="aspect-[1920/691] w-full object-cover" />}
       <div className="px-3.5 py-2.5">
         <p className="flex items-center gap-2 text-[15px]">
           <ButtonPremiumIcon setting="ui_icon_home_greet" fallback={Hand} />

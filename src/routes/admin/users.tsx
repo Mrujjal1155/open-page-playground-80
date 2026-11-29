@@ -42,9 +42,9 @@ import { UserHistoryDialog } from "@/components/admin/UserHistoryDialog";
 export const Route = createFileRoute("/admin/users")({
   head: () => ({
     meta: [
-      { title: "Users — QORIX Admin" },
+      { title: "Users — RESELLIO Admin" },
       { name: "description", content: "Search Telegram bot users, adjust wallet balance, message them or ban abusers." },
-      { property: "og:title", content: "Users — QORIX Admin" },
+      { property: "og:title", content: "Users — RESELLIO Admin" },
       { property: "og:description", content: "Customer management for your Telegram digital shop." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

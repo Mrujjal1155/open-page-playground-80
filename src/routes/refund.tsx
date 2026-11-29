@@ -5,9 +5,9 @@ import { productionUrlFor } from "@/lib/site-url";
 export const Route = createFileRoute("/refund")({
   head: () => ({
     meta: [
-      { title: "Refund Policy — qorixlab.com" },
-      { name: "description", content: "Refund and warranty rules for digital product orders on qorixlab.com." },
-      { property: "og:title", content: "Refund Policy — qorixlab.com" },
+      { title: "Refund Policy — RESELLIO" },
+      { name: "description", content: "Refund and warranty rules for digital product orders on RESELLIO." },
+      { property: "og:title", content: "Refund Policy — RESELLIO" },
       { property: "og:description", content: "Refund and warranty rules for digital product orders." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

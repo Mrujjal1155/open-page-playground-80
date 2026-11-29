@@ -87,7 +87,7 @@ export function BotCheckout(p: {
               <Key premium="ui_icon_co_pay" tone="green" icon={CreditCard} disabled={Boolean(p.checkingConnection || p.connectionError)} onClick={() => setStage(p.connected ? "methods" : "details")}>{p.checkingConnection ? "Checking account…" : p.connectionError ? "Account check failed — refresh" : `Pay now · ${p.money(p.total)}`}</Key>
               <Key premium="ui_icon_qty_custom" icon={Pencil} onClick={() => setStage("qty")}>Change quantity</Key>
               <Keys cols={2}>
-                <KeyLink premium="menu_icon_shop" tone="green" icon={Store} to="/" onClick={() => localStorage.setItem("qorix_open", "products")}>SHOP</KeyLink>
+                <KeyLink premium="menu_icon_shop" tone="green" icon={Store} to="/" onClick={() => localStorage.setItem("resellio_open", "products")}>SHOP</KeyLink>
                 <KeyLink premium="menu_icon_back" tone="red" icon={ChevronLeft} to="/">Main Menu</KeyLink>
               </Keys>
             </>

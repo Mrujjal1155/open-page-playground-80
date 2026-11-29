@@ -1,6 +1,6 @@
 /** Single source for the public Telegram bot identity used across pages and JSON-LD. */
-export const BOT_HANDLE = "@QORIX3_bot";
-export const BOT_URL = "https://t.me/QORIX3_bot";
+export const BOT_HANDLE = "@Resellio_bot";
+export const BOT_URL = "https://t.me/Resellio_bot";
 export const BOT_PAGE_PATH = "/telegram-bot";
 
 /** Commands the bot actually answers (see the bot's /help text). */
@@ -16,7 +16,7 @@ export const BOT_COMMANDS: Array<[string, string]> = [
 /** Bot questions shown on /faq (always visible, so they also feed the FAQ JSON-LD). */
 export const BOT_FAQ: Array<{ title: string; text: string }> = [
   {
-    title: "Is there a QORIX Telegram bot?",
+    title: "Is there a RESELLIO Telegram bot?",
     text: `Yes. Our official shop bot is ${BOT_HANDLE} (${BOT_URL}). Open it in Telegram, tap Start, and you can browse the catalogue, pay and receive your order inside the chat.`,
   },
   {

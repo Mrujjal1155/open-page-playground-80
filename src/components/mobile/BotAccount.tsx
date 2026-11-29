@@ -275,7 +275,7 @@ export function BotOrders({ orders, loading }: { orders: any[]; loading: boolean
         </Bubble>
         {orders.map((o) => <OrderMsg key={o.order_no} o={o} />)}
         <Keys cols={2}>
-          <KeyLink tone="green" icon={Store} to="/" onClick={() => localStorage.setItem("qorix_open", "products")}>SHOP</KeyLink>
+          <KeyLink tone="green" icon={Store} to="/" onClick={() => localStorage.setItem("resellio_open", "products")}>SHOP</KeyLink>
           <KeyLink tone="red" icon={ChevronLeft} to="/">Main Menu</KeyLink>
         </Keys>
       </div>
@@ -326,7 +326,7 @@ export function BotProfile() {
         </Bubble>
         <Keys cols={2}>
           <KeyLink tone="green" icon={Package} to="/account/orders">Orders</KeyLink>
-          <KeyLink tone="green" icon={Gift} to="/" onClick={() => localStorage.setItem("qorix_open", "refer")}>Refer & Earn</KeyLink>
+          <KeyLink tone="green" icon={Gift} to="/" onClick={() => localStorage.setItem("resellio_open", "refer")}>Refer & Earn</KeyLink>
         </Keys>
         {data?.linked && data.referral_link && (
           <Keys cols={1}>

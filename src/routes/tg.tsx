@@ -13,10 +13,10 @@ import { ButtonPremiumIcon } from "@/components/mobile/ButtonPremiumIcon";
 
 export const Route = createFileRoute("/tg")({
   head: () => ({ meta: [
-    { title: "Connect Telegram — QORIX Store" },
-    { name: "description", content: "Securely connect your Telegram account to QORIX Store." },
-    { property: "og:title", content: "Connect Telegram — QORIX Store" },
-    { property: "og:description", content: "Confirm your Telegram account to access your QORIX wallet and orders." },
+    { title: "Connect Telegram — RESELLIO Store" },
+    { name: "description", content: "Securely connect your Telegram account to RESELLIO Store." },
+    { property: "og:title", content: "Connect Telegram — RESELLIO Store" },
+    { property: "og:description", content: "Confirm your Telegram account to access your RESELLIO wallet and orders." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex,nofollow" },
@@ -93,7 +93,7 @@ function TelegramWebsiteConsent() {
     {reconnecting ? <TelegramConnect onDone={() => void continueShopping()} onBack={() => setReconnecting(false)} /> : <Dialog open onOpenChange={open => { if (!open) cancel(); }}>
       <DialogContent className="border-border bg-tg-bubble text-tg-bubble-fg" onEscapeKeyDown={e => { if (busy.current) e.preventDefault(); }} onPointerDownOutside={e => e.preventDefault()}>
         <DialogTitle className="flex items-center gap-2 pr-6 text-lg leading-snug tracking-normal"><ButtonPremiumIcon setting="site_web_icon_connect_heading" fallback={Send} /><span className="min-w-0 break-words">{name && state !== "invalid" ? `Continue as ${name}` : "Connect Telegram"}</span></DialogTitle>
-        <DialogDescription className="text-sm text-tg-bubble-fg">{state === "ready" ? "Connect this Telegram account to QORIX Store — same wallet, balance and orders." : message}</DialogDescription>
+        <DialogDescription className="text-sm text-tg-bubble-fg">{state === "ready" ? "Connect this Telegram account to RESELLIO Store — same wallet, balance and orders." : message}</DialogDescription>
         <p className="mt-3 flex items-center gap-2 text-xs text-tg-muted"><LockKeyhole className="h-4 w-4 shrink-0" />One-time link · expires in 10 minutes</p>
       <Keys cols={1}>
         {(state === "ready" || state === "connecting") && <Key premium="site_web_icon_consent_confirm" tone="green" icon={ShieldCheck} disabled={state === "connecting"} onClick={() => void connect()}>{state === "connecting" ? "Connecting…" : `Connect as ${name}`}</Key>}
@@ -108,13 +108,13 @@ function TelegramWebsiteConsent() {
   if (reconnecting) return <main className="min-h-dvh bg-tg-chat p-4 text-tg-bubble-fg"><div className="mx-auto flex max-w-md flex-col gap-2"><TelegramConnect onDone={() => void continueShopping()} onBack={() => setReconnecting(false)} /></div></main>;
 
   return <main className="min-h-dvh bg-tg-chat text-tg-bubble-fg">
-    <div className="px-5 py-5 text-lg font-bold">QORIX Store</div>
+    <div className="px-5 py-5 text-lg font-bold">RESELLIO Store</div>
     <Dialog open onOpenChange={open => { if (!open) cancel(); }}>
       <DialogContent className="border-border bg-tg-bubble text-tg-bubble-fg" onEscapeKeyDown={e => { if (busy.current) e.preventDefault(); }} onPointerDownOutside={e => e.preventDefault()}>
         <div className="mx-auto grid h-16 w-16 place-items-center rounded-lg bg-tg-btn text-tg-btn-fg"><ButtonPremiumIcon setting="site_web_icon_connect_heading" fallback={Send} /></div>
         <DialogTitle className="break-words text-center text-xl leading-snug">{name ? `Continue as ${name}` : "Connect Telegram"}</DialogTitle>
         <DialogDescription className="text-center text-tg-muted">
-          {state === "ready" ? "Connect this Telegram account to QORIX Store — same wallet, balance and orders." : message}
+          {state === "ready" ? "Connect this Telegram account to RESELLIO Store — same wallet, balance and orders." : message}
         </DialogDescription>
         {(state === "ready" || state === "connecting") && <Button className="h-auto min-h-12 w-full whitespace-normal bg-tg-btn text-tg-btn-fg hover:bg-tg-btn/90" disabled={state === "connecting"} onClick={() => void connect()}><ButtonPremiumIcon setting="site_web_icon_consent_confirm" fallback={ShieldCheck} /><span className="min-w-0 break-words">{state === "connecting" ? "Connecting…" : `Connect as ${name}`}</span></Button>}
         {state === "invalid" && <Button className="bg-tg-btn text-tg-btn-fg" onClick={() => { credentials.current = null; setReconnecting(true); }}><RefreshCw className="h-4 w-4" />Reconnect Telegram</Button>}

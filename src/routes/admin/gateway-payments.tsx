@@ -13,10 +13,10 @@ import { BinancePaymentHistory } from "@/components/BinancePaymentHistory";
 export const Route = createFileRoute("/admin/gateway-payments")({
   head: () => ({
     meta: [
-      { title: "USDT & Gateway Payments — QORIX Admin" },
-      { name: "description", content: "Review QORIX Binance, Bybit, TRC20, BEP20, EPS and OxaPay payments and manual reconciliation." },
-      { property: "og:title", content: "USDT & Gateway Payments — QORIX Admin" },
-      { property: "og:description", content: "QORIX payment history and verified or unverified deposit review." },
+      { title: "USDT & Gateway Payments — RESELLIO Admin" },
+      { name: "description", content: "Review RESELLIO Binance, Bybit, TRC20, BEP20, EPS and OxaPay payments and manual reconciliation." },
+      { property: "og:title", content: "USDT & Gateway Payments — RESELLIO Admin" },
+      { property: "og:description", content: "RESELLIO payment history and verified or unverified deposit review." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

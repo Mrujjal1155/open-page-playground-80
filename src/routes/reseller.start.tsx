@@ -17,14 +17,14 @@ import { ArrowLeft, LogIn, Mail, UserPlus } from "lucide-react";
 export const Route = createFileRoute("/reseller/start")({
   head: () => ({
     meta: [
-      { title: "Reseller login & registration — QORIX Store" },
+      { title: "Reseller login & registration — RESELLIO Store" },
       {
         name: "description",
         content:
-          "Approved QORIX resellers register or sign in here to open the reseller panel, generate an API key and top up balance.",
+          "Approved RESELLIO resellers register or sign in here to open the reseller panel, generate an API key and top up balance.",
       },
-      { property: "og:title", content: "Reseller login & registration — QORIX Store" },
-      { property: "og:description", content: "Open your QORIX reseller panel." },
+      { property: "og:title", content: "Reseller login & registration — RESELLIO Store" },
+      { property: "og:description", content: "Open your RESELLIO reseller panel." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { property: "og:url", content: productionUrlFor("/reseller/start") },

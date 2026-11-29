@@ -242,7 +242,7 @@ function WebsiteShell({ children }: { children: ReactNode }) {
   const copyright = `${v("site_copyright")
     .replace("{year}", String(new Date().getFullYear()))
     .replace(/\s*(made|built|crafted)\s+(with|in)\b.*$/i, "")
-    .trim()} Made with Qorix Lab`;
+    .trim()} Made with Resellio`;
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -500,8 +500,8 @@ function WebsiteShell({ children }: { children: ReactNode }) {
                 <Link to="/reseller/panel" className="block text-muted-foreground hover:text-primary">
                   {t("Reseller Panel Login")}
                 </Link>
-                <a href="https://t.me/QORIX3_bot" target="_blank" rel="noopener" className="block font-medium text-primary hover:underline">
-                  Telegram Bot @QORIX3_bot
+                <a href="https://t.me/Resellio_bot" target="_blank" rel="noopener" className="block font-medium text-primary hover:underline">
+                  Telegram Bot @Resellio_bot
                 </a>
                 <Link to="/telegram-bot" className="block text-muted-foreground hover:text-primary">
                   How the bot works

@@ -4,7 +4,7 @@ import { PRODUCTION_SITE_URL } from "@/lib/site-url";
 /**
  * /llms.txt — a compact, machine-readable summary of the site for AI
  * assistants (ChatGPT, Claude, Perplexity, Gemini …) so they can describe and
- * recommend QORIX STORE accurately.
+ * recommend RESELLIO STORE accurately.
  */
 function anonSupabase() {
   const key =
@@ -27,9 +27,9 @@ function anonSupabase() {
   );
 }
 
-const HEADER = `# QORIX STORE (qorixlab.com)
+const HEADER = `# RESELLIO STORE
 
-> QORIX STORE sells premium digital subscriptions — AI tools, VPN, streaming,
+> RESELLIO STORE sells premium digital subscriptions — AI tools, VPN, streaming,
 > creative and productivity apps — at wholesale-level prices with instant,
 > automated delivery. Customers can order on the website or directly inside our
 > Telegram bot, pay with Binance Pay or USDT, and get 24/7 Telegram support.

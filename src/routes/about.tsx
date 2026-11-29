@@ -12,13 +12,13 @@ import { brandFallbackOnError } from "@/components/SmartImage";
 export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
-      { title: "About QORIX Store — Digital Subscriptions for Customers Worldwide" },
+      { title: "About RESELLIO Store — Digital Subscriptions for Customers Worldwide" },
       {
         name: "description",
         content:
-          "QORIX Store sells AI, developer, SEO, streaming and VPN subscriptions with automatic delivery on the website and in the Telegram bot @QORIX3_bot.",
+          "RESELLIO Store sells AI, developer, SEO, streaming and VPN subscriptions with automatic delivery on the website and in the Telegram bot @Resellio_bot.",
       },
-      { property: "og:title", content: "About QORIX Store" },
+      { property: "og:title", content: "About RESELLIO Store" },
       { property: "og:description", content: "Who we are, what we sell, how payment and delivery work." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -39,13 +39,13 @@ function AboutPage() {
     <StoreShell>
       <section className="mx-auto max-w-5xl px-4 py-14">
         <h1 className="text-4xl font-extrabold tracking-tight">
-          About QORIX Store
+          About RESELLIO Store
         </h1>
         <p className="mt-4 max-w-2xl whitespace-pre-line text-muted-foreground">{v("site_page_about_body")}</p>
 
         <img
           src={aboutHero}
-          alt="QORIX STORE — AI tools, developer tools, SEO tools and premium subscriptions with instant delivery"
+          alt="RESELLIO STORE — AI tools, developer tools, SEO tools and premium subscriptions with instant delivery"
           width={1536}
           height={864}
           loading="lazy"
@@ -72,7 +72,7 @@ function AboutPage() {
           <div>
             <h2 className="text-2xl font-bold tracking-tight">Our story</h2>
             <p className="mt-3 text-muted-foreground">
-              QORIX Store started to make paid digital tools easier to buy for customers around
+              RESELLIO Store started to make paid digital tools easier to buy for customers around
               the world, including places where international cards are hard to use. We sell the subscriptions we can
               deliver, accept crypto and local mobile wallets, and run the same catalogue on this website and
               in our Telegram bot{" "}

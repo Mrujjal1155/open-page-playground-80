@@ -19,7 +19,7 @@ import { ImageUploadField } from "@/components/ImageUploadField";
 
 const TEMPLATES: { id: SiteTemplate; name: string; desc: string; icon: typeof Monitor }[] = [
   { id: "basic", name: "Basic Template", desc: "The current website design — every page as it is today.", icon: Monitor },
-  { id: "mobile", name: "Mobile View Template", desc: "The whole shop looks exactly like the QORIX Telegram bot.", icon: Smartphone },
+  { id: "mobile", name: "Mobile View Template", desc: "The whole shop looks exactly like the RESELLIO Telegram bot.", icon: Smartphone },
 ];
 
 /** Settings → Template Management: pick the live website design and manage Mobile View images. */
@@ -107,7 +107,7 @@ export function TemplateManagerCard() {
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
             <Label>Bot name shown at the top</Label>
-            <Input value={name} placeholder="QORIX-store" onChange={(e) => setName(e.target.value)} />
+            <Input value={name} placeholder="RESELLIO-store" onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="space-y-1.5">
             <Label>Bot icon (round logo at the top)</Label>

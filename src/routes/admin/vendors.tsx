@@ -12,8 +12,8 @@ import { Check, X, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 
 export const Route=createFileRoute('/admin/vendors')({head:()=>({meta:[
-  {title:'Vendor Applications — QORIX Admin'}, {name:'description',content:'Review QORIX vendor applications and product supply proposals.'},
-  {property:'og:title',content:'Vendor Applications — QORIX Admin'}, {property:'og:description',content:'Private supplier onboarding and supply review for QORIX administrators.'},
+  {title:'Vendor Applications — RESELLIO Admin'}, {name:'description',content:'Review RESELLIO vendor applications and product supply proposals.'},
+  {property:'og:title',content:'Vendor Applications — RESELLIO Admin'}, {property:'og:description',content:'Private supplier onboarding and supply review for RESELLIO administrators.'},
   {property:'og:type',content:'website'}, {name:'twitter:card',content:'summary'}, {name:'robots',content:'noindex,nofollow'},
 ]}),component:VendorsPage});
 function VendorsPage(){

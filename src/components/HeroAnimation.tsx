@@ -200,7 +200,7 @@ export function HeroAnimation({
               </Link>
             </Button>
             <Button asChild size="lg" variant="outline" className="rounded-md px-6">
-              <a href="https://t.me/QORIX3_bot" target="_blank" rel="noreferrer">
+              <a href="https://t.me/Resellio_bot" target="_blank" rel="noreferrer">
                 <Send className="h-4 w-4" strokeWidth={1.75} /> {t("Shop on Telegram")}
               </a>
             </Button>

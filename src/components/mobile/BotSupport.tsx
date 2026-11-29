@@ -36,7 +36,7 @@ export function BotSupportView({ signedIn, go }: { signedIn: boolean; go: Go }) 
           {(info?.rules ?? DEFAULT_RULES).map((r, i) => <li key={i}>• {r}</li>)}
         </ul>
         <Hr />
-        <p className="flex items-center gap-2 text-sm"><User className="h-4 w-4 text-tg-quote-bar" /> Admin — <a className="text-tg-link" href={info?.link ?? "https://t.me/QORIXadmin"} target="_blank" rel="noreferrer">{info?.handle ?? "@QORIXadmin"}</a></p>
+        <p className="flex items-center gap-2 text-sm"><User className="h-4 w-4 text-tg-quote-bar" /> Admin — <a className="text-tg-link" href={info?.link ?? "https://t.me/RESELLIOadmin"} target="_blank" rel="noreferrer">{info?.handle ?? "@RESELLIOadmin"}</a></p>
       </Bubble>
       {signedIn ? (
         <Keys cols={1}>
@@ -49,7 +49,7 @@ export function BotSupportView({ signedIn, go }: { signedIn: boolean; go: Go }) 
           <Bubble><p className="text-sm italic">Support tickets are linked to your Telegram account. Connect Telegram to create and follow tickets here, or message the admin directly.</p></Bubble>
           <Keys cols={1}>
             <Key tone="green" icon={Send} onClick={() => go("tg")}>Connect Telegram</Key>
-            <a href={info?.link ?? "https://t.me/QORIXadmin"} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-tg-btn px-2 py-2 text-sm font-semibold text-tg-btn-fg shadow-sm"><User className="h-4 w-4" /> Message Admin</a>
+            <a href={info?.link ?? "https://t.me/RESELLIOadmin"} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-tg-btn px-2 py-2 text-sm font-semibold text-tg-btn-fg shadow-sm"><User className="h-4 w-4" /> Message Admin</a>
             <Key tone="red" icon={ArrowLeft} onClick={() => go("menu")}>Back</Key>
           </Keys>
         </>

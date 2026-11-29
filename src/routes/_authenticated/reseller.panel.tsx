@@ -55,10 +55,10 @@ export const Route = createFileRoute("/_authenticated/reseller/panel")({
   },
   head: () => ({
     meta: [
-      { title: "Reseller panel — QORIX Store" },
+      { title: "Reseller panel — RESELLIO Store" },
       { name: "description", content: "Your reseller dashboard: analytics, API key, balance and order history." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "Reseller panel — QORIX Store" },
+      { property: "og:title", content: "Reseller panel — RESELLIO Store" },
       { property: "og:description", content: "Reseller analytics, API key and balance." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -973,8 +973,8 @@ function SiteSettingsPanel({
 
   const api = `${SITE_ORIGIN}/api/public/reseller/v1`;
   const origin = reseller.site_url || "https://your-domain.com";
-  const env = `QORIX_API=${api}
-QORIX_KEY=${reseller.api_key}
+  const env = `RESELLIO_API=${api}
+RESELLIO_KEY=${reseller.api_key}
 SITE_URL=${origin}
 SITE_NAME=${reseller.site_name || reseller.name}
 MARKUP=${(Number(reseller.markup_percent || 0) / 100 + 1).toFixed(2)}
@@ -1076,7 +1076,7 @@ npm run bot      # telegram bot${reseller.bot_username ? ` -> @${reseller.bot_us
               <Label htmlFor="rs-hook">Notification URL</Label>
               <Input
                 id="rs-hook"
-                placeholder="https://mystore.com/api/qorix-stock"
+                placeholder="https://mystore.com/api/resellio-stock"
                 value={hookUrl}
                 onChange={(e) => setHookUrl(e.target.value)}
               />
@@ -1085,7 +1085,7 @@ npm run bot      # telegram bot${reseller.bot_username ? ` -> @${reseller.bot_us
               <Label htmlFor="rs-hook-secret">Signing secret</Label>
               <Input id="rs-hook-secret" readOnly value={hookSecret} placeholder="Saved after you add a URL" />
               <p className="text-xs text-muted-foreground">
-                Every request carries <code>x-qorix-signature</code> — an HMAC-SHA256 of the body with this secret.
+                Every request carries <code>x-resellio-signature</code> — an HMAC-SHA256 of the body with this secret.
               </p>
             </div>
           </div>
@@ -1136,7 +1136,7 @@ npm run bot      # telegram bot${reseller.bot_username ? ` -> @${reseller.bot_us
               </span>
             ) : null}
           </div>
-          <pre className="overflow-x-auto rounded-lg bg-muted p-3 font-mono text-xs">{`POST ${hookUrl || "https://mystore.com/api/qorix-stock"}
+          <pre className="overflow-x-auto rounded-lg bg-muted p-3 font-mono text-xs">{`POST ${hookUrl || "https://mystore.com/api/resellio-stock"}
 {
   "event": "restock" | "new" | "low" | "out" | "price" | "removed",
   "at": "2026-01-01T12:00:00.000Z",

@@ -23,7 +23,7 @@ export function BrandImageFallback({ className = "", alt }: { className?: string
     <span
       className={`${className} flex items-center justify-center overflow-hidden bg-gradient-to-br from-primary/15 via-background to-chart-4/15`}
       role="img"
-      aria-label={alt || "QORIX STORE"}
+      aria-label={alt || "RESELLIO STORE"}
     >
       {mark ? (
         <img

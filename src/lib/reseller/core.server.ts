@@ -242,7 +242,7 @@ export function publicProduct(
   custom?: ResellerCustomPrice,
 ) {
   const stock = p.supplier_id ? Number(p.supplier_stock ?? 0) : (counts[p.id] ?? 0);
-  // A reseller's own uploaded product costs them nothing at Qorix — they own the stock.
+  // A reseller's own uploaded product costs them nothing at Resellio — they own the stock.
   const own = Boolean(p.owner_reseller_id) && p.owner_reseller_id === reseller.id;
   // Custom price shows as the listing price only when a single item already
   // qualifies (min_qty 1); otherwise the normal price shows and the custom
@@ -340,7 +340,7 @@ export function orderPayload(o: any) {
   };
 }
 
-/** Pre-check stock/balance; refund only a persisted debit plus confirmed QORIX
+/** Pre-check stock/balance; refund only a persisted debit plus confirmed RESELLIO
  * delivery failure. Refund is terminal failed: never retry/refund twice.
  * Cancel/expiry never refunds. Unknown delivery outcomes require readback. */
 export async function purchase(
@@ -535,7 +535,7 @@ export async function purchase(
           String(p.supplier_external_id),
         );
         if (supplierCost) await supplierPreflight(sup, supplierCost * qty);
-        const res = await supplierOrder(sup as any, String(p.supplier_external_id), qty, `qorix-api-${reserved.id}`, {
+        const res = await supplierOrder(sup as any, String(p.supplier_external_id), qty, `resellio-api-${reserved.id}`, {
           customerEmail: input.customer_email ?? null,
         });
         if (res.code) await (db as any).rpc("set_order_supplier_ref", { p_order: reserved.id, p_ref: String(res.code) }).then(() => {}, () => {});

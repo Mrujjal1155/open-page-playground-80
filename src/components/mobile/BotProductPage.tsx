@@ -26,7 +26,7 @@ export function BotProductPage({ product, quantity, botUsername, refresh, quanti
           <Key premium="ui_icon_prod_buy" tone="green" icon={ShoppingCart} onClick={() => setChoosingQuantity(true)}>Buy Now</Key>
           <KeyLink premium="ui_icon_prod_addcart" tone="green" icon={Plus} to="/checkout" search={{ id: product.id, qty: quantity, step: "details" }}>Add to Cart</KeyLink>
         </> : <Button asChild variant="ghost" className="col-span-2 h-auto min-h-11 whitespace-normal bg-tg-btn-green text-tg-btn-fg hover:bg-tg-btn-green/90">
-          <a href={`https://t.me/${botUsername || "QORIX3_bot"}?start=p_${product.id}`} target="_blank" rel="noreferrer"><ButtonPremiumIcon setting="ui_icon_prod_notify" fallback={Bell} />Notify Me When Available</a>
+          <a href={`https://t.me/${botUsername || "Resellio_bot"}?start=p_${product.id}`} target="_blank" rel="noreferrer"><ButtonPremiumIcon setting="ui_icon_prod_notify" fallback={Bell} />Notify Me When Available</a>
         </Button>}
         <Key premium="ui_icon_prod_refresh" tone="green" icon={RefreshCw} onClick={refresh}>Refresh</Key>
         <Key premium="ui_icon_prod_back" tone="red" icon={ArrowLeft} onClick={back}>Back</Key>

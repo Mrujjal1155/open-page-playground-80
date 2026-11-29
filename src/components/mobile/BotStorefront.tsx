@@ -58,14 +58,14 @@ export function BotStorefront(props: {
   useEffect(() => {
     // Once Guest or Telegram was chosen, open straight on the menu (no Start again), like the bot.
     // Products button on other pages lands here and opens the full product list, like the bot.
-    const open = localStorage.getItem("qorix_open");
+    const open = localStorage.getItem("resellio_open");
     if (open) {
-      localStorage.removeItem("qorix_open");
+      localStorage.removeItem("resellio_open");
       if (open === "products") setView({ k: "prods", cat: null, page: 0 });
       else if (open === "refer") setView({ k: "refer" });
       else if (open === "support") setView({ k: "support" });
     }
-    if (localStorage.getItem("qorix_guest")) setView((v) => (v.k === "start" ? { k: "menu" } : v));
+    if (localStorage.getItem("resellio_guest")) setView((v) => (v.k === "start" ? { k: "menu" } : v));
     supabase.auth.getSession().then(({ data }) => {
       setSignedIn(Boolean(data.session));
       setAccountKey(data.session?.user.id ?? null);
@@ -77,7 +77,7 @@ export function BotStorefront(props: {
     });
     return () => sub.subscription.unsubscribe();
   }, []);
-  const begin = () => setView(signedIn || localStorage.getItem("qorix_guest") ? { k: "menu" } : { k: "choose" });
+  const begin = () => setView(signedIn || localStorage.getItem("resellio_guest") ? { k: "menu" } : { k: "choose" });
   const acct = (to: string, what: string, icon: LucideIcon, label: string, tone: "blue" | "green" = "blue") =>
     signedIn ? <KeyLink premium={`menu_icon_${what}`} tone={tone} icon={icon} to={to}>{label}</KeyLink>
       : <Key premium={`menu_icon_${what}`} tone={tone} icon={icon} onClick={() => setView({ k: "guest", what })}>{label}</Key>;
@@ -117,7 +117,7 @@ export function BotStorefront(props: {
           </Quote>
         </Bubble>
         <Keys cols={1}>
-          <Key icon={User} onClick={() => { localStorage.setItem("qorix_guest", "1"); setView({ k: "menu" }); }}>Continue as Guest</Key>
+          <Key icon={User} onClick={() => { localStorage.setItem("resellio_guest", "1"); setView({ k: "menu" }); }}>Continue as Guest</Key>
           <Key premium="site_web_icon_connect_button" tone="green" icon={Send} onClick={() => setView({ k: "tg" })}>Connect Telegram</Key>
         </Keys>
         <Keys cols={2}>
@@ -127,7 +127,7 @@ export function BotStorefront(props: {
       </>
     );
   } else if (view.k === "tg") {
-    body = <TelegramConnect onDone={() => { localStorage.setItem("qorix_guest", "1"); setView({ k: "menu" }); }} onBack={() => setView({ k: "choose" })} />;
+    body = <TelegramConnect onDone={() => { localStorage.setItem("resellio_guest", "1"); setView({ k: "menu" }); }} onBack={() => setView({ k: "choose" })} />;
   } else if (view.k === "guest") {
     body = (
       <>
@@ -194,7 +194,7 @@ export function BotStorefront(props: {
         </Keys>
         {signedIn && (
           <Keys cols={1}>
-            <Key tone="red" icon={CircleX} onClick={async () => { await supabase.auth.signOut(); localStorage.removeItem("qorix_guest"); setView({ k: "start" }); }}>Disconnect Telegram</Key>
+            <Key tone="red" icon={CircleX} onClick={async () => { await supabase.auth.signOut(); localStorage.removeItem("resellio_guest"); setView({ k: "start" }); }}>Disconnect Telegram</Key>
           </Keys>
         )}
       </>
@@ -206,7 +206,7 @@ export function BotStorefront(props: {
           <Title>CATEGORIES</Title>
           <p className="mt-2 flex items-center gap-2 text-sm font-medium"><CircleCheck className="h-4 w-4 text-tg-btn-green" /> {inStockCount} in stock</p>
           <p className="text-sm italic">Every product is neatly organised by category — just tap a category below to browse and buy instantly.</p>
-          <p className="mt-2 flex items-center gap-2 text-sm font-semibold"><ShoppingBag className="h-4 w-4 text-tg-quote-bar" /> Happy shopping with QORIX!</p>
+          <p className="mt-2 flex items-center gap-2 text-sm font-semibold"><ShoppingBag className="h-4 w-4 text-tg-quote-bar" /> Happy shopping with RESELLIO!</p>
         </Bubble>
         <Keys cols={1}><Key premium="cat_icon_all" tone="green" icon={Zap} onClick={() => setView({ k: "prods", cat: null, page: 0 })}>All products ({inStockCount})</Key></Keys>
         <Keys cols={categories.length > 8 ? 3 : 2}>

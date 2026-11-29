@@ -9,9 +9,9 @@ import { BotFrame, useMobileTemplate } from "@/components/mobile/BotFrame";
 import { TelegramConnect } from "@/components/mobile/BotStorefront";
 import { useRouter } from "@tanstack/react-router";
 
-const TITLE = "QORIX Telegram Bot — @QORIX3_bot | Shop AI Tools on Telegram";
+const TITLE = "RESELLIO Telegram Bot — @Resellio_bot | Shop AI Tools on Telegram";
 const DESC =
-  "@QORIX3_bot is the QORIX Store shop on Telegram: browse AI, developer, SEO, streaming and VPN subscriptions, pay from your bot wallet, and get automatic delivery in the chat.";
+  "@Resellio_bot is the RESELLIO Store shop on Telegram: browse AI, developer, SEO, streaming and VPN subscriptions, pay from your bot wallet, and get automatic delivery in the chat.";
 
 export const Route = createFileRoute("/telegram-bot")({
   head: () => ({
@@ -31,8 +31,8 @@ export const Route = createFileRoute("/telegram-bot")({
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "SoftwareApplication",
-          name: `QORIX Telegram Bot (${BOT_HANDLE})`,
-          alternateName: ["QORIX3_bot", "QORIX Store bot"],
+          name: `RESELLIO Telegram Bot (${BOT_HANDLE})`,
+          alternateName: ["Resellio_bot", "RESELLIO Store bot"],
           applicationCategory: "ShoppingApplication",
           operatingSystem: "Telegram",
           url: BOT_URL,
@@ -67,9 +67,9 @@ function BotPage() {
     <StoreShell>
       <section className="mx-auto max-w-5xl px-4 py-14">
         <p className="text-sm font-semibold uppercase tracking-wide text-primary">Telegram shop</p>
-        <h1 className="mt-2 text-4xl font-extrabold tracking-tight">QORIX Telegram Bot — {BOT_HANDLE}</h1>
+        <h1 className="mt-2 text-4xl font-extrabold tracking-tight">RESELLIO Telegram Bot — {BOT_HANDLE}</h1>
         <p className="mt-4 max-w-2xl text-muted-foreground">
-          {BOT_HANDLE} is the QORIX Store shop inside Telegram. You can find a product, pay and receive it
+          {BOT_HANDLE} is the RESELLIO Store shop inside Telegram. You can find a product, pay and receive it
           without leaving the chat.
         </p>
         <Button asChild size="lg" className="mt-6 rounded-full px-8">

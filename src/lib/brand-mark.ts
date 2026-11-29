@@ -1,4 +1,4 @@
-const KEY = "qorix_brand_logo_url";
+const KEY = "resellio_brand_logo_url";
 
 let current = "";
 

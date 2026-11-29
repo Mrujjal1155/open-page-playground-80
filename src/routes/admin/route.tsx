@@ -12,10 +12,10 @@ export const Route = createFileRoute("/admin")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Admin Console — QORIX Store" },
-      { name: "description", content: "Private administration console for QORIX Store operators." },
+      { title: "Admin Console — RESELLIO Store" },
+      { name: "description", content: "Private administration console for RESELLIO Store operators." },
       { name: "robots", content: "noindex, nofollow" },
-      { property: "og:title", content: "Admin Console — QORIX Store" },
+      { property: "og:title", content: "Admin Console — RESELLIO Store" },
       { property: "og:description", content: "Private administration console." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -8,13 +8,13 @@ import { RESELLER_API_BASE_PRODUCTION, productionUrlFor } from "@/lib/site-url";
 export const Route = createFileRoute("/reseller/docs")({
   head: () => ({
     meta: [
-      { title: "QORIX Reseller API — Official documentation" },
+      { title: "RESELLIO Reseller API — Official documentation" },
       {
         name: "description",
         content:
-          "Sell the QORIX catalogue from your own website or Telegram bot: step-by-step setup, every endpoint, order statuses, errors and copy-paste code.",
+          "Sell the RESELLIO catalogue from your own website or Telegram bot: step-by-step setup, every endpoint, order statuses, errors and copy-paste code.",
       },
-      { property: "og:title", content: "QORIX Reseller API — Official documentation" },
+      { property: "og:title", content: "RESELLIO Reseller API — Official documentation" },
       { property: "og:description", content: "Connect in 5 minutes: read products, place an order, deliver items to your buyer." },
       { property: "og:type", content: "article" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -236,7 +236,7 @@ function DocsPage() {
       <div className="border-b border-border/60 bg-linear-to-b from-primary/10 to-transparent">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
           <span className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-medium text-primary"><Sparkles className="h-3.5 w-3.5" /> Official documentation</span>
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl">QORIX Reseller API</h1>
+          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl">RESELLIO Reseller API</h1>
           <p className="mt-2 text-lg font-medium text-foreground/80 sm:text-xl">Sell our catalogue from your own website or Telegram bot.</p>
           <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
             One simple API: read products and your prices, place an order, and deliver the returned items to your buyer. Every
@@ -319,8 +319,8 @@ function DocsPage() {
 
           <Section id="ai" icon={Bot} title="Setting up with an AI assistant">
             <p>Paste this into ChatGPT, Claude, Cursor or any AI coding tool to build your integration:</p>
-            <Code label="prompt">{`Build a reseller integration for the QORIX Reseller API.
-Docs: https://qorixlab.com/reseller/docs
+            <Code label="prompt">{`Build a reseller integration for the RESELLIO Reseller API.
+Docs: https://open-page-playground-80.lovable.app/reseller/docs
 Base URL: ${base}
 Auth header: Authorization: Bearer <API_KEY> (keep the key on the server only)
 Endpoints: GET /me, GET /products, GET /products/{id}, POST /orders, GET /orders/{id}, GET /orders, GET /transactions
@@ -626,7 +626,7 @@ X-API-Key: YOUR_API_KEY`}</Code>
                 [
                   "JavaScript",
                   `const BASE = "${base}";
-const KEY = process.env.QORIX_API_KEY;
+const KEY = process.env.RESELLIO_API_KEY;
 
 async function api(path, init = {}) {
   const res = await fetch(BASE + path, {
@@ -651,7 +651,7 @@ console.log(order.status, order.items);`,
                   `import os, requests
 
 BASE = "${base}"
-H = {"Authorization": f"Bearer {os.environ['QORIX_API_KEY']}"}
+H = {"Authorization": f"Bearer {os.environ['RESELLIO_API_KEY']}"}
 
 products = requests.get(f"{BASE}/products", headers=H).json()["products"]
 r = requests.post(f"{BASE}/orders", headers=H, json={
@@ -670,7 +670,7 @@ $ch = curl_init("$base/orders");
 curl_setopt_array($ch, [
   CURLOPT_RETURNTRANSFER => true,
   CURLOPT_POST => true,
-  CURLOPT_HTTPHEADER => ["Authorization: Bearer " . getenv("QORIX_API_KEY"), "Content-Type: application/json"],
+  CURLOPT_HTTPHEADER => ["Authorization: Bearer " . getenv("RESELLIO_API_KEY"), "Content-Type: application/json"],
   CURLOPT_POSTFIELDS => json_encode(["product_id" => "PRODUCT_ID", "quantity" => 1, "external_ref" => "my-order-1"]),
 ]);
 $r = json_decode(curl_exec($ch), true);
@@ -682,7 +682,7 @@ echo $r["ok"] ? implode("\\n", $r["order"]["items"]) : $r["error"];`,
 
           <Section id="instructions" icon={ScrollText} title="Instructions & Terms">
             <ul className="list-disc space-y-1 pl-5">
-              <li>All products are sold as QORIX products. Resell them under your own brand at your own price.</li>
+              <li>All products are sold as RESELLIO products. Resell them under your own brand at your own price.</li>
               <li>Balance is prepaid and used only for orders. Failed deliveries are refunded to balance automatically.</li>
               <li>Pass the product instructions to your buyer; warranty follows the product description.</li>
               <li>Do not share your API key. Abuse or chargebacks can disable the account.</li>
@@ -714,7 +714,7 @@ echo $r["ok"] ? implode("\\n", $r["order"]["items"]) : $r["error"];`,
           </Section>
 
           <Section id="support" icon={MessageCircle} title="Support">
-            <p>Questions or a stuck order? Contact QORIX support from the Telegram bot and include your <C>order.id</C> or <C>external_ref</C>.</p>
+            <p>Questions or a stuck order? Contact RESELLIO support from the Telegram bot and include your <C>order.id</C> or <C>external_ref</C>.</p>
             <div className="grid gap-2 sm:flex">
               <Button asChild><Link to="/reseller/start">Open Reseller Dashboard</Link></Button>
               <Button asChild variant="outline"><Link to="/reseller">Reseller portal</Link></Button>

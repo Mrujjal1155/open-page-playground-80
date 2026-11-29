@@ -27,7 +27,7 @@ export type ProductListSnapshot = {
 export type ProductListMode = "all" | "category" | "selected" | "new";
 export type ProductListCopy = { title: string; intro: string; instant: string; warranty: string; bulk: string; channel: string; updates: string; chat: string };
 export function defaultProductListCopy(mode: ProductListMode, name: string): ProductListCopy {
-  return { title: mode === "category" ? `${name} — PRODUCT LIST` : mode === "selected" ? "TOP SELLING PRODUCTS" : mode === "new" ? "FRESH ARRIVALS AT QORIX" : `${name} — PRICE LIST`,
+  return { title: mode === "category" ? `${name} — PRODUCT LIST` : mode === "selected" ? "TOP SELLING PRODUCTS" : mode === "new" ? "FRESH ARRIVALS AT RESELLIO" : `${name} — PRICE LIST`,
     intro: mode === "category" ? `${name} products — explore the latest prices below.` : mode === "new" ? "Brand-new products just landed in our store — limited stock, instant delivery. Grab yours before they're gone!" : "Explore our latest products and prices.",
     instant: "Instant delivery — pay and it arrives in seconds, any hour of the day.",
     warranty: "Covered by warranty — a problem gets replaced, not argued about.",

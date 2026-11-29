@@ -1,7 +1,7 @@
 /* Cross-tab / cross-panel signal so every shell (admin, reseller, user, store)
    re-fetches editable site content the moment the admin saves something. */
 
-const CHANNEL = "qorix-site-content";
+const CHANNEL = "resellio-site-content";
 const STORAGE_KEY = "qorix:site-content-updated";
 
 export function broadcastSiteUpdate() {

@@ -146,7 +146,7 @@ async function deliverOne(p: any, o: any): Promise<boolean> {
     if (!sup?.is_enabled) return false;
     const { supplierOrder } = await import("@/lib/suppliers/api.server");
     try {
-      const res = await supplierOrder(sup as any, externalId, qty, `qorix-pre-${o.id}`);
+      const res = await supplierOrder(sup as any, externalId, qty, `resellio-pre-${o.id}`);
       items = res.items ?? [];
       if (res.code) await (db as any).rpc("set_order_supplier_ref", { p_order: o.id, p_ref: String(res.code) }).then(() => {}, () => {});
     } catch (e) {

@@ -5,9 +5,9 @@ import { productionUrlFor } from "@/lib/site-url";
 export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
-      { title: "Terms of Service — qorixlab.com" },
-      { name: "description", content: "Terms and conditions for ordering and using digital products from qorixlab.com." },
-      { property: "og:title", content: "Terms of Service — qorixlab.com" },
+      { title: "Terms of Service — RESELLIO" },
+      { name: "description", content: "Terms and conditions for ordering and using digital products from RESELLIO." },
+      { property: "og:title", content: "Terms of Service — RESELLIO" },
       { property: "og:description", content: "Terms and conditions for ordering and using digital products." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -15,10 +15,10 @@ export const Route = createFileRoute("/_authenticated/account/")({
     search["deposit"] === true || search["deposit"] === "1" || search["deposit"] === "true" ? { deposit: true } : {},
   head: () => ({
     meta: [
-      { title: "My account — QORIX Store" },
-      { name: "description", content: "See your QORIX Store orders, spending and delivered digital products in one place." },
+      { title: "My account — RESELLIO Store" },
+      { name: "description", content: "See your RESELLIO Store orders, spending and delivered digital products in one place." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "My account — QORIX Store" },
+      { property: "og:title", content: "My account — RESELLIO Store" },
       { property: "og:description", content: "Your orders, spending and deliveries." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

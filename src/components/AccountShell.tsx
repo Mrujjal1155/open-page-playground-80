@@ -57,10 +57,10 @@ export function AccountShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const { v } = useSiteContent();
   const brandLogo = v("site_brand_logo");
-  const brandName = v("site_brand_name") || "QORIX";
+  const brandName = v("site_brand_name") || "RESELLIO";
 
   useEffect(() => {
-    setCollapsed(localStorage.getItem("qorix-account-rail") === "collapsed");
+    setCollapsed(localStorage.getItem("resellio-account-rail") === "collapsed");
   }, []);
 
   function toggleRail() {
@@ -70,7 +70,7 @@ export function AccountShell({
     }
     setCollapsed((c) => {
       const next = !c;
-      localStorage.setItem("qorix-account-rail", next ? "collapsed" : "expanded");
+      localStorage.setItem("resellio-account-rail", next ? "collapsed" : "expanded");
       return next;
     });
   }

@@ -40,9 +40,9 @@ export const Route = createFileRoute("/store/")({
   },
   head: ({ loaderData }) => ({
     meta: [
-      { title: "All Products — QORIX Store" },
+      { title: "All Products — RESELLIO Store" },
       { name: "description", content: "Browse AI tools, creative apps, VPN, streaming and productivity subscriptions with instant delivery." },
-      { property: "og:title", content: "All Products — QORIX Store" },
+      { property: "og:title", content: "All Products — RESELLIO Store" },
       { property: "og:description", content: "AI, developer, SEO, streaming and VPN subscriptions with automatic delivery after payment." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

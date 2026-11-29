@@ -21,9 +21,9 @@ import type { TrackingResult } from "@/lib/order-tracking";
 export const Route = createFileRoute("/track")({
   head: () => ({
     meta: [
-      { title: "Track your order — QORIX Store" },
-      { name: "description", content: "Track your QORIX order using an order ID or email. Delivery details stay protected." },
-      { property: "og:title", content: "Track your order — QORIX Store" },
+      { title: "Track your order — RESELLIO Store" },
+      { name: "description", content: "Track your RESELLIO order using an order ID or email. Delivery details stay protected." },
+      { property: "og:title", content: "Track your order — RESELLIO Store" },
       { property: "og:description", content: "Check order status and retrieve your delivery details." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

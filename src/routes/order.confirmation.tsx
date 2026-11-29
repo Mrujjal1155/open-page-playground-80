@@ -23,9 +23,9 @@ export const Route = createFileRoute("/order/confirmation")({
   }),
   head: () => ({
     meta: [
-      { title: "Order confirmation — QORIX Store" },
+      { title: "Order confirmation — RESELLIO Store" },
       { name: "description", content: "Your order summary with product details, converted total, payment reference and wallet balance." },
-      { property: "og:title", content: "Order confirmation — QORIX Store" },
+      { property: "og:title", content: "Order confirmation — RESELLIO Store" },
       { property: "og:description", content: "Order summary, total amount and wallet update." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -231,7 +231,7 @@ function BotConfirmation({ orderNo, email, o, loading, failed, money }: {
           {done && o.delivered_content ? <BotDelivery content={String(o.delivered_content)} orderNo={o.order_no} productName={o.product_name} /> : null}
           <KeyLink icon={Search} to="/track" search={{}}>Track order</KeyLink>
           <Keys cols={2}>
-            <KeyLink tone="green" icon={Store} to="/" onClick={() => localStorage.setItem("qorix_open", "products")}>SHOP</KeyLink>
+            <KeyLink tone="green" icon={Store} to="/" onClick={() => localStorage.setItem("resellio_open", "products")}>SHOP</KeyLink>
             <KeyLink tone="red" icon={ChevronLeft} to="/">Main Menu</KeyLink>
           </Keys>
         </div>

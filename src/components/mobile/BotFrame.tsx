@@ -24,7 +24,7 @@ export function useBotHeader() {
   const { v } = useSiteContent();
   const { data: stats } = useQuery({ queryKey: ["public-stats"], queryFn: () => getPublicStats(), staleTime: 300_000 });
   return {
-    name: v(MOBILE_NAME_KEY) || "QORIX-store",
+    name: v(MOBILE_NAME_KEY) || "RESELLIO-store",
     logo: v(MOBILE_LOGO_KEY) || v("site_brand_logo"),
     users: ((stats as any)?.users ?? null) as number | null,
   };
@@ -47,12 +47,12 @@ export const bottomBarCls = "grid grid-cols-3 gap-1.5 rounded-full bg-tg-header 
 /** Dark mode flag for Mobile View; stored in the browser, applied to <html> after hydration. */
 export function useTgDark() {
   const [dark, setDark] = useState(false);
-  useEffect(() => { setDark(localStorage.getItem("qorix_tg_dark") === "1"); }, []);
+  useEffect(() => { setDark(localStorage.getItem("resellio_tg_dark") === "1"); }, []);
   useEffect(() => {
     document.documentElement.classList.toggle("tg-dark", dark);
     return () => document.documentElement.classList.remove("tg-dark");
   }, [dark]);
-  const toggle = () => setDark((d) => { localStorage.setItem("qorix_tg_dark", d ? "0" : "1"); return !d; });
+  const toggle = () => setDark((d) => { localStorage.setItem("resellio_tg_dark", d ? "0" : "1"); return !d; });
   return { dark, toggle };
 }
 
@@ -110,10 +110,10 @@ export function BotFrame({ children, footer, onBack, onMenu, scrollRef, bare }: 
         {!bare && <footer className="space-y-2 px-1.5 pb-1.5">
           {footer ?? (
             <div className={bottomBarCls}>
-              <Link to="/" onClick={() => localStorage.setItem("qorix_open", "products")} className={bottomCls}><ButtonPremiumIcon setting="menu_icon_bottom_products" fallback={LayoutGrid} /><span className="truncate">Products</span></Link>
+              <Link to="/" onClick={() => localStorage.setItem("resellio_open", "products")} className={bottomCls}><ButtonPremiumIcon setting="menu_icon_bottom_products" fallback={LayoutGrid} /><span className="truncate">Products</span></Link>
               {location.pathname === "/auth"
                 ? <Link to="/auth" search={{ mode: "in", deposit: true }} className={bottomCls}><ButtonPremiumIcon setting="menu_icon_bottom_deposit" fallback={Wallet} /><span className="truncate">Deposit</span></Link>
-                : <Link to="/account" onClick={() => sessionStorage.setItem("qorix_deposit_notice", String(Date.now()))} className={bottomCls}><ButtonPremiumIcon setting="menu_icon_bottom_deposit" fallback={Wallet} /><span className="truncate">Deposit</span></Link>}
+                : <Link to="/account" onClick={() => sessionStorage.setItem("resellio_deposit_notice", String(Date.now()))} className={bottomCls}><ButtonPremiumIcon setting="menu_icon_bottom_deposit" fallback={Wallet} /><span className="truncate">Deposit</span></Link>}
               <Link to="/account/orders" className={bottomCls}><ButtonPremiumIcon setting="menu_icon_bottom_orders" fallback={Package} /><span className="truncate">My Orders</span></Link>
             </div>
           )}

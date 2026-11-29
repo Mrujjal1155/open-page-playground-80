@@ -138,7 +138,7 @@ export function ProductCard({
           </Button>
           {soldOut ? (
             <Button asChild size="sm" variant="outline" className="h-auto min-h-8 flex-1 whitespace-normal rounded-md py-1 text-xs">
-              <a href={`https://t.me/QORIX3_bot?start=p_${product.id}`} target="_blank" rel="noreferrer">
+              <a href={`https://t.me/Resellio_bot?start=p_${product.id}`} target="_blank" rel="noreferrer">
                 <Bell className="h-4 w-4" strokeWidth={1.75} /> {t("Notify me when back in stock")}
               </a>
             </Button>

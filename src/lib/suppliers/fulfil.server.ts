@@ -77,8 +77,9 @@ export async function supplierOrderWithRetry(
 ) {
   const { supplierOrder } = await import("@/lib/suppliers/api.server");
   const { isInsightStore } = await import("@/lib/suppliers/insight.server");
+  const { isQorix } = await import("@/lib/suppliers/qorix");
   // Insight owns its bounded, refund-verified replacement; never add a transport retry.
-  if (isInsightStore(sup)) return supplierOrder(sup, externalId, qty, ref, opts as any);
+  if (isInsightStore(sup) || isQorix(sup)) return supplierOrder(sup, externalId, qty, ref, opts as any);
   try {
     const res = await supplierOrder(sup, externalId, qty, ref, opts as any);
     if (res.items.length) return res;

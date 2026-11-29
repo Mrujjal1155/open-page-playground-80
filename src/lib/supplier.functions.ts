@@ -78,7 +78,7 @@ export const testSupplier = createServerFn({ method: "POST" })
       const ping = await supplierPing(s);
       // Space out back-to-back calls so strict per-IP limiters (Canboso) don't trip.
       await new Promise((r) => setTimeout(r, 2000));
-      const bal = await supplierBalance(s).catch(() => ({ balance: 0, currency: "USD" }));
+      const bal = await supplierBalance(s);
       return { ok: true, message: `Connected (${ping.status}) · balance ${bal.balance} ${bal.currency}` };
     } catch (e) {
       return { ok: false, message: e instanceof Error ? e.message : "Failed" };

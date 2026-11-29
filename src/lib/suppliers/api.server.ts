@@ -1,6 +1,7 @@
 // Server-only client for reseller supplier APIs (Qamify-compatible).
 // Never expose supplier names/branding to end users — this is internal only.
 import { isInsightStore, insightBalance, insightProducts, insightOrder } from "./insight.server";
+import { isQorix, qorixBase } from "./qorix";
 
 export type SupplierRow = {
   id: string;
@@ -448,8 +449,9 @@ async function call(
   const canbosoCall = isCanboso(s);
   const techSellCall = isTechSellPro(s);
   const vexoranCall = isActionDialect(s);
+  const qorixCall = isQorix(s);
   if (techSellCall) assertTechSellProBase(s);
-  const legacyBase = (s.base_url || "https://api.qamify.site").replace(/\/$/, "");
+  const legacyBase = qorixCall ? qorixBase(s) : (s.base_url || "https://api.qamify.site").replace(/\/$/, "");
   const bases: string[] = canbosoCall
     ? ["https://canboso.com"]
     : vexoranCall && !isMailReader(s)
@@ -466,7 +468,7 @@ async function call(
     ? {}
     : techSellCall
       ? { "X-API-KEY": key }
-      : { Authorization: `Bearer ${key}` };
+      : { Authorization: `Bearer ${key}`, ...(qorixCall ? { "X-API-Key": key } : {}) };
   if (canbosoCall && init.body) init = { ...init, body: { key, ...init.body } };
 
   // Vexoran runs on a Supabase edge function; different reseller deployments
@@ -484,7 +486,7 @@ async function call(
   // Canboso rate-limits by server IP. Retrying the same request extends its
   // nginx penalty window, so make only one attempt for that supplier.
   const writeRequest = (init.method ?? "GET").toUpperCase() !== "GET";
-  const maxAttempts = canbosoCall || techSellCall || writeRequest || init.oneShot ? 1 : 3;
+  const maxAttempts = canbosoCall || techSellCall || qorixCall || writeRequest || init.oneShot ? 1 : 3;
 
   let lastErr: unknown = null;
   for (let b = 0; b < bases.length; b++) {
@@ -506,7 +508,7 @@ async function call(
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
           res = await fetch(url, {
             method: init.method ?? "GET",
-            ...(init.oneShot || techSellCall ? { redirect: 'manual' as const, signal: AbortSignal.timeout(12000) } : {}),
+            ...(init.oneShot || techSellCall || qorixCall ? { redirect: 'manual' as const, signal: AbortSignal.timeout(qorixCall ? 60000 : 12000) } : {}),
             headers: {
               ...variant.headers,
               "Content-Type": "application/json",
@@ -516,6 +518,7 @@ async function call(
             ...(init.body ? { body: JSON.stringify(init.body) } : {}),
           });
           text = await res.text();
+          if (qorixCall && res.status >= 300 && res.status < 400) throw new Error("Qorix API redirected; check the configured Base URL");
           if (res.status !== 429) break;
           let retryAfter = Number(res.headers.get("retry-after") ?? 0);
           try {
@@ -752,6 +755,10 @@ async function callAny(
 }
 
 export async function supplierPing(s: SupplierRow) {
+  if (isQorix(s)) {
+    await supplierBalance(s);
+    return { ok: true as const, status: "active" };
+  }
   if (isInsightStore(s)) {
     await insightBalance(s);
     return { ok: true as const, status: "active" };
@@ -825,6 +832,12 @@ export async function supplierDeleteWebhook(s: SupplierRow, endpointId: string) 
 
 
 export async function supplierBalance(s: SupplierRow) {
+  if (isQorix(s)) {
+    const j = await call(s, "/me");
+    const balance = Number(j?.reseller?.balance ?? Number(j?.reseller?.balance_cents) / 100);
+    if (!j?.reseller || !Number.isFinite(balance)) throw new Error("Invalid Qorix account response");
+    return { balance, currency: String(j.reseller.currency ?? "USD") };
+  }
   if (isInsightStore(s)) return insightBalance(s);
   if (isTechSellPro(s)) {
     const j = await call(s, actionPath("balance"));
@@ -932,7 +945,8 @@ export async function supplierProducts(s: SupplierRow): Promise<SupplierProduct[
     ? await call(s, actionPath("products"))
     : isCanboso(s)
       ? await callAny(s, CANBOSO_PRODUCT_PATHS)
-      : await call(s, "/v1/products");
+      : await call(s, isQorix(s) ? "/products" : "/v1/products");
+  if (isQorix(s) && !Array.isArray(j?.products)) throw new Error("Invalid Qorix catalogue response");
   const list: any[] = j.products ?? j.data?.products ?? j.data?.items ?? j.data ?? j.items ?? [];
 
   if (isCanboso(s)) {
@@ -983,7 +997,7 @@ export async function supplierProducts(s: SupplierRow): Promise<SupplierProduct[
       // Service products (Vexoran `requires_stock: false`) carry `stock: null`
       // and are always sellable — treating that null as 0 wrongly showed them
       // as sold out on the site and in the bot.
-      const unlimited = p.requires_stock === false && p.available !== false;
+      const unlimited = (p.requires_stock === false || (isQorix(s) && p.stock_unlimited === true)) && p.available !== false;
       const bulkMin = Array.isArray(p.bulk_discounts) && p.bulk_discounts.length
         ? Number(p.bulk_discounts[0]?.min_qty) || undefined
         : undefined;
@@ -1155,12 +1169,36 @@ export async function supplierOrder(
   externalId: string,
   qty: number,
   idempotencyKey: string,
-  opts: { customerEmail?: string | null; oneShot?: boolean } = {},
+  opts: { customerEmail?: string | null; customerInputs?: Record<string, string>; oneShot?: boolean } = {},
 ): Promise<{ code: string | null; items: string[] }> {
   if (isInsightStore(s)) return insightOrder(s, externalId, qty, idempotencyKey, opts.oneShot === true);
   // Buy watches never probe alternate hosts/auth or submit replacement purchases.
   const orderCall = (supplier: SupplierRow, path: string, init: { method?: string; body?: any; headers?: Record<string, string> } = {}) =>
     call(supplier, path, { ...init, ...(opts.oneShot ? { oneShot: true } : {}) });
+  if (isQorix(s)) {
+    if (!Number.isInteger(qty) || qty < 1 || qty > 50) throw new Error("Qorix quantity must be 1–50");
+    if (!idempotencyKey.trim() || idempotencyKey.length > 120) throw new Error("Qorix requires an order reference of 1–120 characters");
+    const j = await orderCall(s, "/orders", {
+      method: "POST",
+      headers: { "Idempotency-Key": idempotencyKey },
+      body: { product_id: externalId, quantity: qty, external_ref: idempotencyKey,
+        ...(opts.customerEmail ? { customer_email: opts.customerEmail } : {}),
+        ...(opts.customerInputs ? { customer_inputs: opts.customerInputs } : {}) },
+    });
+    const order = j?.order;
+    if (!order?.id) throw new Error("Invalid Qorix order response; reconcile by the same order reference");
+    const code = String(order.id);
+    let latest = order;
+    if (latest.status === "pending" && !opts.oneShot) {
+      for (let attempt = 0; attempt < 3 && latest.status === "pending"; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+        try { latest = (await orderCall(s, `/orders/${encodeURIComponent(code)}`))?.order ?? latest; }
+        catch { break; } // Retain the accepted order ID on uncertain reads.
+      }
+    }
+    return { code, items: latest.status === "completed" && Array.isArray(latest.items)
+      ? latest.items.filter((item: unknown): item is string => typeof item === "string" && Boolean(item.trim())) : [] };
+  }
   const canboso = isCanboso(s);
   // Canboso requires an Idempotency-Key header of 8-128 chars.
   const idemKey = (idempotencyKey || "")

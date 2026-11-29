@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Repair Qorix connection, catalogue and UUID order dialect against current docs; saved-key /me and /products both return 200 (61 products), 70 focused/regression tests pass. No purchases or publication; signed-in admin verification unavailable with user-managed auth.
+
 - [x] Extend existing five-second sold-out supplier buy watches to all nine configured supplier adapters; preserve paused spending authorization, descending quantities, atomic claims and uncertain-outcome review. Share fresh catalogue reads within each tick, exclude manual/input-required products, enforce provider minimums and single-purchase mode without changing customer checkout. 97 focused/SQL/regression tests pass; preview build OK. No real purchases, saved-order changes or deployment.
 - [ ] Verify signed-in save/activate/history and actual stock-arrival delivery after separately approved deployment and supplier-wallet spending; external account access and real-purchase approval required.
 

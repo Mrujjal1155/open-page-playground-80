@@ -71,7 +71,7 @@ export const webApiAction = createServerFn({ method: "POST" })
       return { ok: true, key };
     }
     if (data.action === "revoke") { await db.from("resellers").update({ is_active: !r.is_active }).eq("id", r.id); return { ok: true }; }
-    await db.from("resellers").update({ low_bal_alert: data.amount }).eq("id", r.id);
+    await db.from("resellers").update({ low_bal_alert: data.amount } as never).eq("id", r.id);
     return { ok: true };
   });
 

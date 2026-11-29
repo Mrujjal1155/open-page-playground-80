@@ -556,11 +556,11 @@ export const searchTrackingOrders = createServerFn({ method: "POST" })
     setResponseHeader("Cache-Control", "no-store");
     const search = trackingQuery(data.query);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: rows, error } = await supabaseAdmin.rpc("find_tracking_orders", { _kind: search.kind, _value: search.value });
+    const { data: rows, error } = await (supabaseAdmin.rpc as any)("find_tracking_orders", { _kind: search.kind, _value: search.value });
     if (error) throw new Error("Could not check order status. Please try again.");
     const { verifyOrderAccessToken, callerEmail } = await import("@/lib/order-access.server");
     const signedInEmail = await callerEmail();
-    return (rows ?? []).map(row => {
+    return ((rows ?? []) as any[]).map((row: any) => {
       const email = String(row.customer_email ?? "").trim().toLowerCase();
       const owner = Boolean(email) && (signedInEmail === email || verifyOrderAccessToken(row.order_no, email, data.token));
       return trackingProjection(row, owner);

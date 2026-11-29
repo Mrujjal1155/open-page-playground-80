@@ -7,9 +7,12 @@
  * scope) and fails soft: a missing key or a provider error never throws, so
  * order/reseller flows are never blocked by email delivery.
  */
+import { EMAIL_LOGO_BASE64, EMAIL_LOGO_CID, EMAIL_LOGO_FILENAME } from "./logo-data";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 
+/** Inline logo reference used by the email header (attached as a cid image). */
+export const EMAIL_LOGO_SRC = `cid:${EMAIL_LOGO_CID}`;
 
 
 /** Email kinds that admins can switch on/off from the admin panel. */
@@ -75,7 +78,7 @@ export function siteBaseUrl(): string {
  * bundled logo served from /email-logo.png. Never throws.
  */
 export async function getEmailBrand(): Promise<{ siteName: string; logoUrl: string }> {
-  let siteName = "RESELLIO";
+  let siteName = "Qorix Store";
   let logo = "";
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -97,15 +100,16 @@ export async function getEmailBrand(): Promise<{ siteName: string; logoUrl: stri
 /**
  * Turn the admin-uploaded website logo into something an email client can load.
  * Absolute URLs (Supabase Storage uploads) are used as-is, site-relative paths
- * are made absolute against the live site; missing logos use text branding.
+ * are made absolute against the live site, and anything else falls back to the
+ * bundled QORIX logo attached inline as a cid image.
  */
 export function resolveLogoUrl(raw: string | undefined): string {
   const v = (raw ?? "").trim();
-  if (!v) return "";
+  if (!v) return EMAIL_LOGO_SRC;
   if (/^https?:\/\//i.test(v)) return v;
   if (v.startsWith("//")) return `https:${v}`;
   if (v.startsWith("/")) return `${siteBaseUrl()}${v}`;
-  return "";
+  return EMAIL_LOGO_SRC;
 }
 
 
@@ -121,7 +125,7 @@ function envFromAddress(): string {
   const domain = (process.env["PRODUCTION_SITE_URL"] ?? "https://qorixlab.com")
     .replace(/^https?:\/\//, "")
     .replace(/\/+$/, "");
-  return `RESELLIO <noreply@${domain}>`;
+  return `Qorix Store <noreply@${domain}>`;
 }
 
 /**
@@ -143,7 +147,7 @@ export async function getEmailConfig(): Promise<EmailConfig> {
 
   const envFrom = envFromAddress();
   const envMatch = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(envFrom);
-  const fallbackName = (envMatch?.[1] || cfg["bot_name"] || "RESELLIO").trim();
+  const fallbackName = (envMatch?.[1] || cfg["bot_name"] || "Qorix Store").trim();
   const fallbackAddress = (envMatch?.[2] || envFrom).trim();
 
   const fromName = (cfg["email_from_name"] || fallbackName).trim();
@@ -174,7 +178,7 @@ export async function getEmailConfig(): Promise<EmailConfig> {
 export async function sendResendEmail(input: SendEmailInput): Promise<SendEmailResult> {
   const apiKey = process.env["RESEND_API_KEY"];
   if (!apiKey) {
-    console.warn("[email] RESEND_API_KEY not configured — skipping send to", input.to);
+    console.warn("[email] RESEND_API_KEY not configured — email not sent");
     return { ok: false, error: "RESEND_API_KEY not configured" };
   }
 
@@ -200,13 +204,24 @@ export async function sendResendEmail(input: SendEmailInput): Promise<SendEmailR
         text: input.text,
         reply_to: (input.replyTo || config.replyTo || "").trim() || undefined,
         tags: input.tags,
+        attachments: input.html.includes(EMAIL_LOGO_SRC)
+          ? [
+              {
+                filename: EMAIL_LOGO_FILENAME,
+                content: EMAIL_LOGO_BASE64,
+                content_type: "image/png",
+                content_id: EMAIL_LOGO_CID,
+                disposition: "inline",
+              },
+            ]
+          : undefined,
       }),
     });
 
 
     if (!res.ok) {
       const body = await res.text();
-      console.error(`[email] Resend error [${res.status}] for ${input.to}: ${body}`);
+      console.error(`[email] Resend error [${res.status}] : ${body}`);
       return { ok: false, error: `Resend ${res.status}: ${body}` };
     }
 

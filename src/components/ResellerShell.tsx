@@ -2,6 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import {
+  ArrowLeft,
   BarChart3,
   BookOpen,
   Globe,
@@ -21,6 +22,8 @@ import { ThemeToggle } from "@/components/theme";
 import { cn } from "@/lib/utils";
 import { useSiteContent } from "@/lib/use-site-content";
 import { BrandLogo } from "@/components/BrandLogo";
+import { BotFrame, useMobileTemplate } from "@/components/mobile/BotFrame";
+import { Bubble, Key, Keys } from "@/components/mobile/BotStorefront";
 
 export type ResellerTab =
   | "analytics"
@@ -74,12 +77,13 @@ export function ResellerShell({
   children: ReactNode;
 }) {
   const navigate = useNavigate();
+  const mobile = useMobileTemplate();
   const queryClient = useQueryClient();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { v } = useSiteContent();
   const brandLogo = v("site_brand_logo");
-  const brandName = v("site_brand_name") || "RESELLIO";
+  const brandName = v("site_brand_name") || "QORIX";
 
   useEffect(() => {
     setCollapsed(localStorage.getItem("qorix-reseller-rail") === "collapsed");
@@ -105,6 +109,20 @@ export function ResellerShell({
   }
 
   const labelCls = collapsed ? "lg:hidden" : "";
+
+  if (mobile) return <BotFrame>
+    <Bubble className="w-full max-w-full">
+      <h1 className="break-words text-lg font-bold">{title}</h1>
+      {subtitle && <p className="mt-1 text-sm text-tg-muted">{subtitle}</p>}
+      {actions && <div className="mt-2 flex flex-wrap gap-2">{actions}</div>}
+    </Bubble>
+    <Keys cols={2}>
+      {NAV_GROUPS.flatMap((group) => group.items).map((item) => <Key key={item.id} tone={active === item.id ? "green" : "blue"} active={active === item.id} leading={<item.icon className="h-4 w-4 shrink-0" />} onClick={() => onSelect(item.id)}>{item.label}</Key>)}
+    </Keys>
+    <div className="tg-page w-full rounded-2xl rounded-bl-md bg-tg-bubble px-3 py-3 shadow-sm">{children}</div>
+    <Key tone="blue" icon={ArrowLeft} onClick={() => { void navigate({ to: "/account" }); }}>Back</Key>
+    <Key tone="red" icon={LogOut} onClick={() => { void signOut(); }}>Sign out</Key>
+  </BotFrame>;
 
   return (
     <div className="admin-theme flex min-h-screen">
@@ -204,6 +222,18 @@ export function ResellerShell({
         </nav>
 
         <div className={cn("mt-auto border-t border-sidebar-border px-3 py-3", collapsed && "lg:px-2")}>
+          <Link
+            to="/account"
+            title="Back to website"
+            onClick={() => setMobileOpen(false)}
+            className={cn(
+              "mb-1 flex w-full items-center justify-start gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+              collapsed && "lg:justify-center",
+            )}
+          >
+            <ArrowLeft className="size-[1.15rem] shrink-0" />
+            <span className={labelCls}>Back</span>
+          </Link>
           <button
             onClick={signOut}
             className={cn(

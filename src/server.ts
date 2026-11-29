@@ -69,10 +69,7 @@ export default {
       const response = await handler.fetch(request, env, ctx);
       const out = await normalizeCatastrophicSsrResponse(response);
       try {
-        out.headers.set(
-          "Content-Security-Policy",
-          "frame-ancestors 'self' https://*.lovable.app https://*.lovable.dev https://lovable.dev https://*.bolt.new https://bolt.new",
-        );
+        out.headers.set("Content-Security-Policy", "frame-ancestors 'self' https://*.lovable.app https://*.lovable.dev https://lovable.dev https://*.bolt.new https://bolt.new");
         out.headers.set("X-Content-Type-Options", "nosniff");
         out.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
       } catch { /* immutable headers */ }
@@ -86,6 +83,12 @@ export default {
     }
   },
   scheduled(_controller: unknown, _env: unknown, ctx: ExecutionContext) {
+    // Supplier buy orders: stock check every 5 seconds; buy immediately when stock is enough.
+    ctx.waitUntil(
+      Promise.all([import("./lib/suppliers/buy-watch.server"), import("./integrations/supabase/client.server")])
+        .then(([{ runBuyWatchWindow }, { supabaseAdmin }]) => runBuyWatchWindow(supabaseAdmin))
+        .catch((error) => console.error("Supplier buy watch failed:", error)),
+    );
     ctx.waitUntil(
       import("./lib/suppliers/sync.server")
         .then(async ({ drainAllNotifications, maybeAutoSyncSuppliers }) => {

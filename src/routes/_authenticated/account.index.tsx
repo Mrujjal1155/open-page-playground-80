@@ -6,15 +6,19 @@ import { ArrowRight, CheckCircle2, Clock, Package, Wallet } from "lucide-react";
 import { getMyAccount, linkMyOrders } from "@/lib/account.functions";
 import { AccountShell, statusTone } from "@/components/AccountShell";
 import { priceTag } from "@/components/StoreShell";
+import { useMobileTemplate } from "@/components/mobile/BotFrame";
+import { BotWallet } from "@/components/mobile/BotAccount";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const Route = createFileRoute("/_authenticated/account/")({
+  validateSearch: (search: Record<string, unknown>): { deposit?: boolean } =>
+    search["deposit"] === true || search["deposit"] === "1" || search["deposit"] === "true" ? { deposit: true } : {},
   head: () => ({
     meta: [
-      { title: "My account — RESELLIO" },
-      { name: "description", content: "See your RESELLIO orders, spending and delivered digital products in one place." },
+      { title: "My account — QORIX Store" },
+      { name: "description", content: "See your QORIX Store orders, spending and delivered digital products in one place." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "My account — RESELLIO" },
+      { property: "og:title", content: "My account — QORIX Store" },
       { property: "og:description", content: "Your orders, spending and deliveries." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -42,6 +46,9 @@ function AccountOverview() {
   ];
 
   const recent = (data?.orders ?? []).slice(0, 5);
+  const mobile = useMobileTemplate();
+  const { deposit } = Route.useSearch();
+  if (mobile || deposit) return <BotWallet />;
 
   return (
     <AccountShell title="My account" subtitle={data?.email ? `Signed in as ${data.email}` : undefined}>

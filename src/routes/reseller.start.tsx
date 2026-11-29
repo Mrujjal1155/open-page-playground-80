@@ -10,18 +10,21 @@ import { toast } from "sonner";
 import { productionUrlFor } from "@/lib/site-url";
 import { sendPasswordResetEmail } from "@/lib/password-reset.functions";
 import { signUpWithBrandedEmail } from "@/lib/auth-signup.functions";
+import { BotFrame, useMobileTemplate } from "@/components/mobile/BotFrame";
+import { Bubble, Key, Keys, Title } from "@/components/mobile/BotStorefront";
+import { ArrowLeft, LogIn, Mail, UserPlus } from "lucide-react";
 
 export const Route = createFileRoute("/reseller/start")({
   head: () => ({
     meta: [
-      { title: "Reseller login & registration — RESELLIO" },
+      { title: "Reseller login & registration — QORIX Store" },
       {
         name: "description",
         content:
-          "Approved RESELLIO resellers register or sign in here to open the reseller panel, generate an API key and top up balance.",
+          "Approved QORIX resellers register or sign in here to open the reseller panel, generate an API key and top up balance.",
       },
-      { property: "og:title", content: "Reseller login & registration — RESELLIO" },
-      { property: "og:description", content: "Open your RESELLIO reseller panel." },
+      { property: "og:title", content: "Reseller login & registration — QORIX Store" },
+      { property: "og:description", content: "Open your QORIX reseller panel." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { property: "og:url", content: productionUrlFor("/reseller/start") },
@@ -34,6 +37,7 @@ export const Route = createFileRoute("/reseller/start")({
 
 function ResellerStartPage() {
   const navigate = useNavigate();
+  const mobile = useMobileTemplate();
   const [mode, setMode] = useState<"up" | "in" | "forgot">("up");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -78,9 +82,28 @@ function ResellerStartPage() {
     }
   }
 
+  if (mobile) return <BotFrame bare>
+    <form className="flex flex-col gap-2" onSubmit={submit}>
+      <Bubble className="w-full"><Title>{mode === "forgot" ? "RESET PASSWORD" : mode === "up" ? "RESELLER SIGN UP" : "RESELLER SIGN IN"}</Title>
+        <div className="mt-4 space-y-3">
+          {resetSent && mode === "forgot" ? <p role="status" className="text-sm">If an account exists for this email, a reset link will arrive shortly. Check your inbox and spam folder.</p> : <>
+            {mode === "up" && <div className="space-y-1.5"><Label htmlFor="rs-mobile-name">Full name / business name</Label><Input id="rs-mobile-name" value={name} onChange={e => setName(e.target.value)} required /></div>}
+            <div className="space-y-1.5"><Label htmlFor="rs-mobile-email">Email</Label><Input id="rs-mobile-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required /></div>
+            {mode !== "forgot" && <div className="space-y-1.5"><Label htmlFor="rs-mobile-password">Password</Label><Input id="rs-mobile-password" type="password" autoComplete={mode === "up" ? "new-password" : "current-password"} minLength={6} value={password} onChange={e => setPassword(e.target.value)} required /></div>}
+          </>}
+        </div>
+      </Bubble>
+      {!(resetSent && mode === "forgot") && <Button type="submit" disabled={loading} className="min-h-12 w-full bg-tg-btn-green text-tg-btn-fg hover:bg-tg-btn-green/90">{mode === "forgot" ? <Mail /> : mode === "up" ? <UserPlus /> : <LogIn />}{loading ? "Please wait…" : mode === "forgot" ? "Send reset link" : mode === "up" ? "Create account" : "Sign in"}</Button>}
+    </form>
+    <Keys cols={1}>
+      {mode !== "forgot" && <Key icon={Mail} disabled={loading} onClick={() => { setMode("forgot"); setResetSent(false); }}>Forgot password?</Key>}
+      <Key icon={mode === "in" ? UserPlus : ArrowLeft} disabled={loading} onClick={() => { setMode(mode === "in" ? "up" : "in"); setResetSent(false); }}>{mode === "in" ? "Create account" : "Back to sign in"}</Key>
+    </Keys>
+  </BotFrame>;
+
   return (
-    <StoreShell>
-      <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-12">
+    <Wrap mobile={mobile}>
+      <div className={mobile ? "tg-page w-full overflow-hidden rounded-2xl rounded-bl-md bg-tg-bubble shadow-sm" : "mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-12"}>
         <Card className="border-border/70 bg-card/80">
           <CardHeader>
             <CardTitle>{mode === "forgot" ? "Reset reseller password" : mode === "up" ? "Create your reseller login" : "Reseller sign in"}</CardTitle>
@@ -139,7 +162,7 @@ function ResellerStartPage() {
               {mode === "forgot" ? "Back to sign in" : mode === "up" ? "Already registered? Sign in" : "New here? Create an account"}
             </Button>
 
-            <p className="mt-4 text-center text-xs text-muted-foreground">
+            {!mobile && <p className="mt-4 text-center text-xs text-muted-foreground">
               Not approved yet?{" "}
               <Link to="/reseller" className="text-primary">
                 Apply as a reseller
@@ -148,10 +171,14 @@ function ResellerStartPage() {
               <Link to="/reseller/docs" className="text-primary">
                 API docs
               </Link>
-            </p>
+            </p>}
           </CardContent>
         </Card>
       </div>
-    </StoreShell>
+    </Wrap>
   );
+}
+
+function Wrap({ mobile, children }: { mobile: boolean; children: React.ReactNode }) {
+  return mobile ? <BotFrame bare>{children}</BotFrame> : <StoreShell>{children}</StoreShell>;
 }

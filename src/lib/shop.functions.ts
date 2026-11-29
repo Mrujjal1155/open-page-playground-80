@@ -1,8 +1,10 @@
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { likeExact } from "@/lib/ilike-escape";
 import { createServerFn } from "@tanstack/react-start";
 import { resolveSiteOrigin } from "@/lib/site-url";
 import { bybitTxidSchema } from "@/lib/bybit-payment";
 import { chainSchema, chainTxid } from "@/lib/blockchain-payment";
+import { trackingInput, trackingQuery, trackingProjection } from "@/lib/order-tracking";
 
 /* Public storefront server functions — no auth required.
    Reads use the publishable key (anon RLS), writes are validated then
@@ -95,7 +97,9 @@ export const getPublicStats = createServerFn({ method: "GET" }).handler(async ()
     .from("orders")
     .select("id", { count: "exact", head: true })
     .eq("status", "completed");
-  return { delivered: error ? null : (count ?? null) };
+  // Lifetime bot members (only the number leaves the server).
+  const users = await supabaseAdmin.from("bot_users").select("telegram_id", { count: "exact", head: true });
+  return { delivered: error ? null : (count ?? null), users: users.error ? null : (users.count ?? null) };
 });
 
 /** Resolve /store/<param> (slug, old slug or UUID) to the product id and its current slug. */
@@ -131,6 +135,29 @@ export const getStoreProduct = createServerFn({ method: "GET" })
     const { productInStock, isStockCounted } = await import("@/lib/stock-status");
     const shaped = { ...row, id: String(row.id ?? ""), name: String(row.name ?? ""), stock };
     return { ...shaped, in_stock: productInStock(shaped as any), stock_counted: isStockCounted(shaped as any) };
+  });
+
+/** Public bulk-discount tiers for one product, with per-piece prices computed server-side. Never throws. */
+export const getProductBulkTiers = createServerFn({ method: "GET" })
+  .inputValidator((d: { id: string }) => ({ id: String(d?.id ?? "").slice(0, 64) }))
+  .handler(async ({ data }) => {
+    try {
+      const { publicProducts } = await import("@/lib/public-products.server");
+      const { data: row } = await publicProducts().select("id,price,flash_ends_at").eq("id", data.id).eq("is_active", true).maybeSingle();
+      if (!row) return { rows: [] as any[] };
+      const { flashActive } = await import("@/lib/bulk-discount");
+      // Same rule as bot/API: no bulk discount while a flash sale is running.
+      if (flashActive(row)) return { rows: [] as any[] };
+      const { bulkTiersFor } = await import("@/lib/bulk-discount.server");
+      // Display-only: show every active rule for this product, whatever its channel.
+      const [bot, api] = await Promise.all([bulkTiersFor([data.id], "bot"), bulkTiersFor([data.id], "api")]);
+      const tiers = [...(bot[data.id] ?? []), ...(api[data.id] ?? [])];
+      const { bulkTierRows } = await import("@/lib/bulk-discount");
+      return { rows: bulkTierRows(tiers, Number((row as any).price ?? 0)) };
+    } catch (e) {
+      console.error("[storefront] bulk tiers unavailable:", e);
+      return { rows: [] as any[] };
+    }
   });
 
 /**
@@ -223,9 +250,12 @@ export const getStorePayInfo = createServerFn({ method: "GET" }).handler(async (
 
 
 
-export const placeWebsiteOrder = createServerFn({ method: "POST" })
-  .inputValidator(
-    (d: {
+/** Website orders have no fixed quantity cap (like the bot); stock checks still apply. */
+const MAX_WEB_QTY = 100000;
+/** Accounts created by Telegram login use this placeholder email domain; never email it. */
+const TELEGRAM_EMAIL_DOMAIN = "@telegram.qorixlab.com";
+
+const parseWebsiteOrderInput = (d: {
       product_id: string;
       quantity: number;
       customer_name: string;
@@ -233,7 +263,7 @@ export const placeWebsiteOrder = createServerFn({ method: "POST" })
       payment_method: string;
       txid: string;
     }) => {
-      const qty = Math.max(1, Math.min(20, Math.floor(Number(d.quantity) || 1)));
+      const qty = Math.max(1, Math.min(MAX_WEB_QTY, Math.floor(Number(d.quantity) || 1)));
       const email = String(d.customer_email ?? "").trim();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error("Valid email is required");
       const name = String(d.customer_name ?? "").trim().slice(0, 80);
@@ -246,18 +276,14 @@ export const placeWebsiteOrder = createServerFn({ method: "POST" })
         bybitTxidSchema.parse(txid);
       }
       return { product_id: String(d.product_id), quantity: qty, customer_name: name, customer_email: email, payment_method: method, txid };
-    },
-  )
-  .handler(async ({ data }) => {
+    };
+
+type WebsiteOrderInput = ReturnType<typeof parseWebsiteOrderInput>;
+
+/** Same gateway switches as product checkout; returns the chain address snapshot when relevant. */
+async function assertWebsiteMethod(method: string): Promise<string> {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: product } = await supabaseAdmin
-      .from("products")
-      .select("id,name,price,delivery_type,is_active,supplier_id,supplier_external_id,supplier_stock")
-      .eq("id", data.product_id)
-      .maybeSingle();
-    if (!product || !product.is_active) throw new Error("Product is not available");
     let chainSnapshot = "";
-    {
       const { data: rows } = await supabaseAdmin
         .from("bot_settings")
         .select("key,value")
@@ -265,20 +291,33 @@ export const placeWebsiteOrder = createServerFn({ method: "POST" })
       const raw: Record<string, string> = {};
       for (const r of rows ?? []) raw[r.key] = r.value ?? "";
       const sw = binanceSwitches(raw);
-      let allowed = data.payment_method === "binance" ? sw.payid : sw.crypto;
-      if (data.payment_method === "bybit") {
+      let allowed = method === "binance" ? sw.payid : sw.crypto;
+      if (method === "bybit") {
         const { bybitSettings } = await import("@/lib/bybit.server");
         const { bybitEnabled } = await import("@/lib/bybit-payment");
         allowed = bybitEnabled(await bybitSettings());
       }
-      if (data.payment_method.startsWith("chain_")) {
+      if (method.startsWith("chain_")) {
         const { blockchainGateways } = await import("@/lib/blockchain.server");
-        const gateway = (await blockchainGateways()).find(g => `chain_${g.network}` === data.payment_method);
+        const gateway = (await blockchainGateways()).find(g => `chain_${g.network}` === method);
         allowed = Boolean(gateway?.enabled && gateway.verified && gateway.address);
         chainSnapshot = gateway?.address ?? "";
       }
       if (!allowed) throw new Error("This payment method is currently unavailable");
-    }
+    return chainSnapshot;
+}
+
+async function createWebsiteOrder(data: WebsiteOrderInput, owner: { telegram_id: number; user_id: string } | null) {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: product } = await supabaseAdmin
+      .from("products")
+      .select("id,name,price,delivery_type,is_active,supplier_id,supplier_external_id,supplier_stock,manual_stock_limited")
+      .eq("id", data.product_id)
+      .maybeSingle();
+    if (!product || !product.is_active) throw new Error("Product is not available");
+    const { supplierProductEnabled } = await import("@/lib/suppliers/visibility-guard.server");
+    if (!(await supplierProductEnabled(supabaseAdmin, product))) throw new Error("Product is not available");
+    const chainSnapshot = await assertWebsiteMethod(data.payment_method);
 
     // Never accept a supplier order against a stale catalogue snapshot. Read
     // the supplier API immediately before submission and fail closed if its
@@ -312,6 +351,13 @@ export const placeWebsiteOrder = createServerFn({ method: "POST" })
       if (liveStock < data.quantity) throw new Error(liveStock > 0 ? `Only ${liveStock} item(s) are available` : "Product is out of stock");
     }
 
+    // In-house stock: no fixed quantity cap any more, so never accept more than is in stock.
+    if (!product.supplier_id && (product.delivery_type === "auto" || (product as any).manual_stock_limited)) {
+      const { data: c } = await (supabaseAdmin as any).rpc("stock_counts", { _product_ids: [product.id] });
+      const left = Number((c ?? [])[0]?.available ?? 0);
+      if (left < data.quantity) throw new Error(left > 0 ? `Only ${left} item(s) are available` : "Product is out of stock");
+    }
+
     let duplicateQuery = supabaseAdmin.from("orders").select("id").eq("txid", data.txid);
     duplicateQuery = data.payment_method.startsWith("chain_") ? duplicateQuery.eq("payment_method", data.payment_method) : data.payment_method === "bybit" ? duplicateQuery.eq("payment_method", "bybit") : duplicateQuery.neq("payment_method", "bybit");
     const dup = await duplicateQuery.maybeSingle();
@@ -329,7 +375,15 @@ export const placeWebsiteOrder = createServerFn({ method: "POST" })
 
 
 
-    const unit = Number(product.price);
+    // Website orders get the same bulk discount as the bot (channel bot/both); flash sales skip it.
+    let unit = Number(product.price);
+    try {
+      const { bulkTiersFor, bulkUnit } = await import("@/lib/bulk-discount.server");
+      const tiers = await bulkTiersFor([String(product.id)], "bot");
+      unit = bulkUnit(product, unit, data.quantity, tiers[String(product.id)]);
+    } catch (e) {
+      console.error("[storefront] bulk discount lookup failed; using base price:", e);
+    }
     let paymentMeta = {};
     if (data.payment_method.startsWith("chain_")) paymentMeta = { chain_address: chainSnapshot };
     if (data.payment_method === "bybit") {
@@ -339,7 +393,8 @@ export const placeWebsiteOrder = createServerFn({ method: "POST" })
     const { data: order, error } = await supabaseAdmin
       .from("orders")
       .insert({
-        telegram_id: 0,
+        telegram_id: owner?.telegram_id ?? 0,
+        user_id: owner?.user_id ?? null,
         source: "website",
         product_id: product.id,
         product_name: product.name,
@@ -389,7 +444,7 @@ export const placeWebsiteOrder = createServerFn({ method: "POST" })
         .in("key", ["notify_email", "bot_name"]);
       const cfg: Record<string, string> = {};
       for (const r of cfgRows ?? []) cfg[r.key] = r.value ?? "";
-      const siteName = cfg["bot_name"] || "RESELLIO";
+      const siteName = cfg["bot_name"] || "Qorix Store";
       const notifyEmail = (cfg["notify_email"] || "").trim();
 
       const { sendResendEmail, getEmailBrand } = await import("@/lib/email/resend.server");
@@ -402,7 +457,7 @@ export const placeWebsiteOrder = createServerFn({ method: "POST" })
       const adminUrl = `${origin}/admin/orders`;
 
       await Promise.allSettled([
-        sendResendEmail({
+        data.customer_email.endsWith(TELEGRAM_EMAIL_DOMAIN) ? Promise.resolve() : sendResendEmail({
           to: data.customer_email,
           kind: "order_receipt",
           ...orderReceiptEmail({
@@ -447,6 +502,29 @@ export const placeWebsiteOrder = createServerFn({ method: "POST" })
       order_no: order?.order_no as number,
       token: orderAccessToken(order?.order_no as number, data.customer_email),
     };
+  }
+
+export const placeWebsiteOrder = createServerFn({ method: "POST" })
+  .inputValidator(parseWebsiteOrderInput)
+  .handler(async ({ data }) => createWebsiteOrder(data, null));
+
+/** Telegram-connected website buyer: no name/email form; the order is saved under their bot account. */
+export const placeConnectedWebsiteOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { product_id: string; quantity: number; payment_method: string; txid: string }) =>
+    parseWebsiteOrderInput({ ...d, customer_name: "Telegram user", customer_email: "placeholder@example.com" }),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: prof } = await supabaseAdmin.from("profiles").select("telegram_id,email").eq("id", context.userId).maybeSingle();
+    const tid = Number((prof as any)?.telegram_id ?? 0);
+    if (!tid) throw new Error("Connect your Telegram account first.");
+    const email = String((prof as any)?.email ?? (context.claims as any)?.email ?? "").trim().toLowerCase() || `tg${tid}${TELEGRAM_EMAIL_DOMAIN}`;
+    const { data: bu } = await supabaseAdmin.from("bot_users").select("username,first_name,is_banned").eq("telegram_id", tid).maybeSingle();
+    if ((bu as any)?.is_banned) throw new Error("This account cannot place orders.");
+    const name = String((bu as any)?.first_name || ((bu as any)?.username ? `@${(bu as any).username}` : `Telegram ${tid}`)).slice(0, 80);
+    const r = await createWebsiteOrder({ ...data, customer_name: name.length >= 2 ? name : `Telegram ${tid}`, customer_email: email }, { telegram_id: tid, user_id: context.userId });
+    return { ...r, email };
   });
 
 export const trackWebsiteOrder = createServerFn({ method: "POST" })
@@ -471,15 +549,37 @@ export const trackWebsiteOrder = createServerFn({ method: "POST" })
     return { ...safe, delivered_content: owner ? delivered_content : null, locked: !owner && Boolean(delivered_content) };
   });
 
+export const searchTrackingOrders = createServerFn({ method: "POST" })
+  .inputValidator((input: { query: string; token?: string }) => trackingInput.parse(input))
+  .handler(async ({ data }) => {
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    setResponseHeader("Cache-Control", "no-store");
+    const search = trackingQuery(data.query);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows, error } = await supabaseAdmin.rpc("find_tracking_orders", { _kind: search.kind, _value: search.value });
+    if (error) throw new Error("Could not check order status. Please try again.");
+    const { verifyOrderAccessToken, callerEmail } = await import("@/lib/order-access.server");
+    const signedInEmail = await callerEmail();
+    return (rows ?? []).map(row => {
+      const email = String(row.customer_email ?? "").trim().toLowerCase();
+      const owner = Boolean(email) && (signedInEmail === email || verifyOrderAccessToken(row.order_no, email, data.token));
+      return trackingProjection(row, owner);
+    });
+  });
+
 /* ------------------------------------------------- editable site content */
 
 export const getSiteContent = createServerFn({ method: "GET" }).handler(async () => {
   const map: Record<string, string> = {};
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await supabaseAdmin.from("bot_settings").select("key,value").like("key", "site_%");
-    if (error) throw error;
-    for (const r of data ?? []) map[r.key as string] = (r.value as string) ?? "";
+    for (let offset = 0; ; offset += 500) {
+      const { data, error } = await supabaseAdmin.from("bot_settings").select("key,value").like("key", "site_%")
+        .order("key").range(offset, offset + 499);
+      if (error) throw error;
+      for (const r of data ?? []) map[r.key as string] = (r.value as string) ?? "";
+      if ((data?.length ?? 0) < 500) break;
+    }
   } catch (e) {
     console.error("[storefront] site content via admin unavailable:", e);
   }
@@ -547,4 +647,67 @@ export const getOrderConfirmation = createServerFn({ method: "POST" })
 
     const { customer_email, ...safe } = row as any;
     return { order: safe, wallet };
+  });
+
+/** Email-only website account: add funds to the website wallet. Same gateways, TXID rules and verification as product checkout. */
+export const placeWebsiteTopup = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { amount: number; payment_method: string; txid: string }) => {
+    const amount = Math.round(Number(d.amount) * 100) / 100;
+    if (!(amount >= 1 && amount <= 10000)) throw new Error("Enter an amount between 1 and 10000.");
+    const base = parseWebsiteOrderInput({ product_id: "topup", quantity: 1, customer_name: "Customer", customer_email: "placeholder@example.com", payment_method: d.payment_method, txid: d.txid });
+    return { amount, payment_method: base.payment_method, txid: base.txid };
+  })
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: prof } = await supabaseAdmin.from("profiles").select("telegram_id,email,full_name,is_banned").eq("id", context.userId).maybeSingle();
+    if (!prof || prof.is_banned) throw new Error("This account cannot add funds.");
+    if (prof.telegram_id) throw new Error("Your Telegram wallet is connected — use the Deposit page for the bot wallet.");
+    const email = String(prof.email ?? "").trim().toLowerCase();
+    if (!email) throw new Error("Your account has no email.");
+    const chainSnapshot = await assertWebsiteMethod(data.payment_method);
+
+    let dupQ = supabaseAdmin.from("orders").select("id").eq("txid", data.txid);
+    dupQ = data.payment_method.startsWith("chain_") ? dupQ.eq("payment_method", data.payment_method) : data.payment_method === "bybit" ? dupQ.eq("payment_method", "bybit") : dupQ.neq("payment_method", "bybit");
+    if ((await dupQ.maybeSingle()).data) throw new Error("This transaction ID has already been used");
+    const { count: openCount } = await supabaseAdmin.from("orders").select("id", { count: "exact", head: true })
+      .eq("source", "website").eq("status", "pending").eq("user_id", context.userId);
+    if ((openCount ?? 0) >= 5) throw new Error("You already have several payments awaiting confirmation. Please wait until they are reviewed.");
+
+    let meta: Record<string, unknown> = { wallet_topup: true };
+    if (data.payment_method.startsWith("chain_")) meta = { ...meta, chain_address: chainSnapshot };
+    if (data.payment_method === "bybit") {
+      const { bybitSettings } = await import("@/lib/bybit.server");
+      meta = { ...meta, bybit_uid: (await bybitSettings())["bybit_uid"] };
+    }
+    const { data: order, error } = await supabaseAdmin.from("orders").insert({
+      telegram_id: 0, user_id: context.userId, source: "website", product_id: null, product_name: "Wallet top-up",
+      quantity: 1, unit_price: data.amount, total: data.amount, status: "pending", delivery_type: "auto",
+      customer_name: String(prof.full_name || "Customer").slice(0, 80), customer_email: email,
+      payment_method: data.payment_method, txid: data.txid, meta: meta as any,
+    }).select("id,order_no").maybeSingle();
+    if (error || !order) throw new Error(error?.message?.includes("txid") ? "This transaction ID has already been used" : "Could not save the payment. Please try again.");
+    try {
+      if (data.payment_method.startsWith("chain_")) {
+        const { verifyBlockchainWebsiteOrder } = await import("@/lib/blockchain-settle.server");
+        await verifyBlockchainWebsiteOrder(String(order.id));
+      } else if (data.payment_method === "bybit") {
+        const { verifyBybitWebsiteOrder } = await import("@/lib/bybit-settle.server");
+        await verifyBybitWebsiteOrder(String(order.id));
+      } else {
+        const { verifyWebsiteOrderTxid } = await import("@/lib/website-binance-verify.server");
+        await verifyWebsiteOrderTxid(String(order.id));
+      }
+    } catch (e) { console.error("[topup] verification failed:", e); }
+    const { data: after } = await supabaseAdmin.from("orders").select("status").eq("id", order.id).maybeSingle();
+    return { id: String(order.id), order_no: Number(order.order_no), credited: after?.status === "credited" };
+  });
+
+export const getWebsiteTopup = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => { const id = String(d.id ?? ""); if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error("Invalid id"); return { id }; })
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: o } = await supabaseAdmin.from("orders").select("status").eq("id", data.id).eq("user_id", context.userId).eq("meta->>wallet_topup", "true").maybeSingle();
+    return { status: String(o?.status ?? "unknown") };
   });

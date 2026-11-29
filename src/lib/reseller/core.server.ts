@@ -1,3 +1,4 @@
+import { normalizeInputFields, validateCustomerInputs } from "./customer-inputs";
 import { likeExact } from "@/lib/ilike-escape";
 import { TtlCache, sha256Hex, AUTH_TTL_MS, PRODUCT_TTL_MS, LAST_USED_MIN_GAP_MS } from "./read-cache.server";
 // Server-only core for the public Reseller API (website + bot channels).
@@ -190,7 +191,7 @@ export async function catalogue(reseller: Reseller, channel: Channel) {
     db
       .from("products")
       .select(
-        "id,name,emoji,description,important_note,quick_guide,price,old_price,delivery_type,category_id,sort_order,image_url,delivery_time,badge,featured_rank,supplier_id,supplier_stock,owner_reseller_id,is_active,api_price,flash_ends_at,flash_discount,manual_stock_limited",
+        "id,name,emoji,description,important_note,quick_guide,price,old_price,delivery_type,category_id,sort_order,image_url,delivery_time,badge,featured_rank,supplier_id,supplier_stock,owner_reseller_id,is_active,api_price,flash_ends_at,flash_discount,manual_stock_limited,customer_input_fields",
       )
       .eq("is_active", true)
       .or(`owner_reseller_id.is.null,owner_reseller_id.eq.${reseller.id}`)
@@ -219,8 +220,9 @@ export async function catalogue(reseller: Reseller, channel: Channel) {
     (prods ?? []).map((p: any) => String(p.id)),
   );
 
-  const { guardVisibleProducts } = await import("@/lib/suppliers/visibility-guard.server");
-  const products = guardVisibleProducts(prods ?? [], "api")
+  const { guardVisibleProducts, onlyEnabledSupplierProducts } = await import("@/lib/suppliers/visibility-guard.server");
+  const visibleProducts = await onlyEnabledSupplierProducts(db, guardVisibleProducts(prods ?? [], "api"));
+  const products = visibleProducts
     .filter((p: any) => !p.category_id || allowed.has(p.category_id))
     .map((p: any) => publicProduct(p, reseller, counts, catName, customPrices[p.id]))
     // Same rule as the bot/website: out-of-stock products are hidden until restocked.
@@ -270,6 +272,13 @@ export function publicProduct(
     instant: p.delivery_type === "auto" || Boolean(p.supplier_id),
     stock,
     in_stock: stock > 0 || (p.delivery_type !== "auto" && !p.manual_stock_limited),
+    customer_input_fields: normalizeInputFields(p.customer_input_fields).fields,
+    customer_input_configuration_valid: normalizeInputFields(p.customer_input_fields).valid,
+    stock_known: true,
+    stock_unlimited: p.delivery_type !== "auto" && !p.manual_stock_limited,
+    min_qty: 1,
+    max_qty: 50,
+    units_per_item: 1,
     featured_rank: Number(p.featured_rank ?? 0),
     sort_order: Number(p.sort_order ?? 0),
   };
@@ -279,13 +288,15 @@ export async function singleProduct(reseller: Reseller, id: string) {
   const { data: p } = await db
     .from("products")
     .select(
-      "id,name,emoji,description,important_note,quick_guide,price,old_price,delivery_type,category_id,sort_order,image_url,delivery_time,badge,featured_rank,supplier_id,supplier_stock,owner_reseller_id,api_price,flash_ends_at,flash_discount,manual_stock_limited",
+      "id,name,emoji,description,important_note,quick_guide,price,old_price,delivery_type,category_id,sort_order,image_url,delivery_time,badge,featured_rank,supplier_id,supplier_stock,owner_reseller_id,api_price,flash_ends_at,flash_discount,manual_stock_limited,customer_input_fields",
     )
     .eq("id", id)
     .eq("is_active", true)
     .or(`owner_reseller_id.is.null,owner_reseller_id.eq.${reseller.id}`)
     .maybeSingle();
   if (!p) return null;
+  const { supplierProductEnabled } = await import("@/lib/suppliers/visibility-guard.server");
+  if (!(await supplierProductEnabled(db, p))) return null;
   // Stock from the exact stock_counters table (no stock_items scan); supplier
   // products use supplier_stock, so no count is needed for them. Category in parallel.
   const [stockRes, catRes, customMap] = await Promise.all([
@@ -317,16 +328,24 @@ export function orderPayload(o: any) {
     status: o.status,
     delivery_type: o.delivery_type,
     items: o.delivered_content ? String(o.delivered_content).split("\n---\n") : [],
+    idempotency_key: o.external_ref ?? null,
+    qty: o.quantity,
+    total_cents: Math.round(Number(o.total) * 100),
+    delivered_item_count: o.delivered_content ? String(o.delivered_content).split("\n---\n").length : 0,
+    created_at_unix: o.created_at ? Math.floor(Date.parse(String(o.created_at)) / 1000) : null,
+    ...(o.meta?.reseller_owner_rule || o.meta?.refunded === true ? { refunded: o.meta?.refunded === true } : {}),
     customer_name: o.customer_name ?? null,
     customer_email: o.customer_email ?? null,
     created_at: o.created_at,
   };
 }
 
-/** Buy a product on behalf of a reseller: debit wallet, fulfil, refund on failure. */
+/** Pre-check stock/balance; refund only a persisted debit plus confirmed QORIX
+ * delivery failure. Refund is terminal failed: never retry/refund twice.
+ * Cancel/expiry never refunds. Unknown delivery outcomes require readback. */
 export async function purchase(
   reseller: Reseller,
-  input: { product_id: string; quantity: number; external_ref?: string | null; customer_name?: string | null; customer_email?: string | null; channel: Channel },
+  input: { product_id: string; quantity: number; external_ref?: string | null; customer_name?: string | null; customer_email?: string | null; customer_inputs?: unknown; channel: Channel },
 ) {
   const qty = Math.max(1, Math.min(50, Math.floor(Number(input.quantity) || 1)));
 
@@ -342,10 +361,23 @@ export async function purchase(
 
   const { data: p } = await db
     .from("products")
-    .select("id,name,price,delivery_type,is_active,supplier_id,supplier_external_id,supplier_stock,owner_reseller_id,api_price,flash_ends_at,flash_discount,manual_stock_limited")
+    .select("id,name,price,delivery_type,is_active,supplier_id,supplier_external_id,supplier_stock,owner_reseller_id,api_price,flash_ends_at,flash_discount,manual_stock_limited,customer_input_fields")
     .eq("id", input.product_id)
     .maybeSingle();
   if (!p || !p.is_active) return { ok: false as const, status: 404, error: "Product not found" };
+  const { supplierProductEnabled } = await import("@/lib/suppliers/visibility-guard.server");
+  if (!(await supplierProductEnabled(db, p))) return { ok: false as const, status: 404, error: "Product not found" };
+  // Buyer inputs are validated before any stock check, reservation or debit.
+  const inputConfig = normalizeInputFields(p.customer_input_fields);
+  if (!inputConfig.valid) return { ok: false as const, status: 409, code: "input_configuration_invalid", error: "Product temporarily unavailable" };
+  let customerInputs: Record<string, string> = {};
+  if (inputConfig.fields.length) {
+    const checked = validateCustomerInputs(inputConfig.fields, input.customer_inputs, input.customer_email);
+    if (!checked.ok) return { ok: false as const, status: 400, code: "invalid_customer_inputs", error: checked.error };
+    customerInputs = checked.values;
+    const emailField = inputConfig.fields.find((f) => f.type === "email");
+    if (emailField && customerInputs[emailField.key]) input = { ...input, customer_email: customerInputs[emailField.key] ?? null };
+  }
   if (p.owner_reseller_id && p.owner_reseller_id !== reseller.id)
     return { ok: false as const, status: 404, error: "Product not found" };
 
@@ -353,16 +385,29 @@ export async function purchase(
   // A custom price (qty >= min_qty) is final: no discount percent, no bulk tiers.
   const customMap = ownProduct ? {} : await resellerCustomPrices(reseller.id, [String(p.id)]);
   const custom = customMap[String(p.id)];
-  const customApplies = Boolean(custom && qty >= custom!.min_qty);
-  let unit = ownProduct ? 0 : customApplies ? custom!.price : apiUnitPrice(p, reseller);
+  const customApplies = custom !== undefined && qty >= custom.min_qty;
+  let unit = ownProduct ? 0 : customApplies && custom ? custom.price : apiUnitPrice(p, reseller);
   if (!ownProduct && !customApplies) {
     const { bulkTiersFor, bulkUnit } = await import("@/lib/bulk-discount.server");
     const bulk = await bulkTiersFor([String(p.id)], "api");
     unit = bulkUnit(p, unit, qty, bulk[String(p.id)]);
   }
   const total = Math.round(unit * qty * 100) / 100;
-  if (Number(reseller.balance) + 1e-9 < total)
-    return { ok: false as const, status: 402, error: "Insufficient balance", balance: Number(reseller.balance), required: total };
+  // No reservation, debit or refund on a pre-check rejection. Unlimited manual
+  // products retain their existing availability; no channel/category allowlist.
+  if (p.delivery_type === "auto" || p.manual_stock_limited) {
+    const { data: stock, error: stockError } = p.supplier_id
+      ? { data: [{ available: p.supplier_stock }], error: null }
+      : await db.rpc("stock_counts", { _product_ids: [p.id] });
+    if (stockError) return { ok: false as const, status: 503, error: "Product temporarily unavailable" };
+    if (Number(stock?.[0]?.available ?? 0) < qty)
+      return { ok: false as const, status: 409, code: "out_of_stock", error: "Product temporarily unavailable", refunded: false };
+  }
+  const { data: liveBalance, error: balanceError } = await db.from("resellers").select("balance").eq("id", reseller.id).maybeSingle();
+  if (balanceError) return { ok: false as const, status: 503, error: "Balance temporarily unavailable" };
+  const balanceBefore = Number(liveBalance?.balance ?? reseller.balance);
+  if (balanceBefore + 1e-9 < total)
+    return { ok: false as const, status: 402, error: "Insufficient balance", balance: balanceBefore, required: total };
   // Limited manual stock is taken only after the order is recorded and paid
   // (step 2b below), so a dropped/duplicate/unpaid order never consumes a unit.
 
@@ -381,8 +426,8 @@ export async function purchase(
       quantity: qty,
       unit_price: unit,
       total,
-      // orders.status only allows pending | completed | cancelled — reserve as pending.
       status: "pending",
+      meta: { reseller_owner_rule: true, refunded: false, ...(Object.keys(customerInputs).length ? { customer_inputs: customerInputs } : {}) },
       delivery_type: p.delivery_type,
       customer_name: input.customer_name ?? reseller.name,
       customer_email: input.customer_email ?? null,
@@ -421,7 +466,7 @@ export async function purchase(
       .neq("status", "cancelled")
       .neq("id", reserved.id)
       .gte("created_at", since);
-    if (hasEmail) q = q.ilike("customer_email", likeExact(input.customer_email!));
+    if (hasEmail && input.customer_email) q = q.ilike("customer_email", likeExact(input.customer_email));
     else {
       q = q.is("customer_email", null);
       q = input.customer_name ? q.eq("customer_name", input.customer_name) : q.eq("customer_name", reseller.name);
@@ -429,38 +474,33 @@ export async function purchase(
     const { data: twins } = await q.order("created_at", { ascending: true }).limit(1);
     const first = (twins ?? [])[0];
     if (first && (first.created_at < reserved.created_at || (first.created_at === reserved.created_at && first.id < reserved.id))) {
-      await db.from("orders").delete().eq("id", reserved.id);
+      await db.from("orders").update({ status: "cancelled", delivered_content: null, meta: { ...reserved.meta, refunded: false, duplicate_of: first.id } }).eq("id", reserved.id);
       return { ok: true as const, duplicate: true, order: orderPayload(first) };
     }
   }
 
   // 2) Debit the wallet atomically (the DB rejects a negative balance).
-  const { data: balanceAfter, error: debitError } = await db.rpc("reseller_adjust_balance", {
-    _reseller_id: reseller.id,
-    _amount: -total,
-    _type: "order",
-    _reference: ref,
-    _note: `${qty}× ${p.name}`,
-  });
-  if (debitError) {
-    await db.from("orders").delete().eq("id", reserved.id);
-    return { ok: false as const, status: 402, error: "Unable to process balance. Please check your balance and try again." };
+  // Wrapper still uses reseller_adjust_balance for the successful debit, but
+  // persists transfer success on the order and ledger in that same transaction.
+  const { data: debit, error: debitError } = await db.rpc("debit_reseller_order", { _order_id: reserved.id });
+  if (debitError) return { ok: false as const, status: 503, error: "Order payment could not be confirmed — check your existing order." };
+  if (debit?.status !== "debited" && debit?.status !== "insufficient_balance")
+    return { ok: false as const, status: 503, error: "Order payment could not be confirmed — check your existing order." };
+  if (debit?.status !== "debited") {
+    await db.from("orders").update({ status: "cancelled", delivered_content: null, meta: { ...(reserved.meta ?? {}), refunded: false, debit_failed: true } }).eq("id", reserved.id);
+    const { data: current } = await db.from("resellers").select("balance").eq("id", reseller.id).maybeSingle();
+    return { ok: false as const, status: 402, error: "Insufficient balance", balance: Number(current?.balance ?? reseller.balance), required: total };
   }
+  const balanceAfter = debit.balance;
 
   // 2b) Limited manual stock: take the unit now. If none is left (or the
   //     check fails), refund the debit and void the order — nothing is lost.
   if (p.delivery_type === "manual" && p.manual_stock_limited) {
     const { data: took, error: takeError } = await db.rpc("take_manual_stock", { _pid: p.id, _qty: qty });
     if (takeError || took === false) {
-      await db.rpc("reseller_adjust_balance", {
-        _reseller_id: reseller.id,
-        _amount: total,
-        _type: "refund",
-        _reference: ref,
-        _note: "Refund: out of stock",
-      });
-      await db.from("orders").delete().eq("id", reserved.id);
-      return { ok: false as const, status: 409, error: "Out of stock. Your balance was refunded.", refunded: true };
+      if (takeError) return { ok: false as const, status: 503, error: "Delivery status could not be confirmed — please contact support." };
+      const { refundResellerDeliveryFailure } = await import("./failure-refund.server");
+      return refundResellerDeliveryFailure(reserved.id, "out_of_stock");
     }
   }
 
@@ -477,12 +517,13 @@ export async function purchase(
   let delivered: string | null = null;
   let status = "pending";
   let failReason: string | null = null;
+  let confirmedFailure = false;
 
   try {
-    if (p.supplier_id && p.supplier_external_id) {
+    if (p.delivery_type === "auto" && p.supplier_id && p.supplier_external_id) {
       const { data: sup } = await db.from("suppliers").select("*").eq("id", p.supplier_id).maybeSingle();
-      if (!sup) failReason = "Supplier record not found";
-      else if (!sup.is_enabled) failReason = "Supplier is temporarily unavailable";
+      if (!sup) { failReason = "Supplier record not found"; confirmedFailure = true; }
+      else if (!sup.is_enabled) { failReason = "Supplier is temporarily unavailable"; confirmedFailure = true; }
       else {
         const { supplierOrder } = await import("@/lib/suppliers/api.server");
         const { supplierPreflight, supplierUnitCost } = await import("@/lib/suppliers/fulfil.server");
@@ -497,6 +538,7 @@ export async function purchase(
         const res = await supplierOrder(sup as any, String(p.supplier_external_id), qty, `qorix-api-${reserved.id}`, {
           customerEmail: input.customer_email ?? null,
         });
+        if (res.code) await (db as any).rpc("set_order_supplier_ref", { p_order: reserved.id, p_ref: String(res.code) }).then(() => {}, () => {});
         if (res.items.length) {
           delivered = res.items.join("\n---\n");
           status = "completed";
@@ -513,6 +555,7 @@ export async function purchase(
         status = "completed";
       } else if (result.status === "out_of_stock") {
         failReason = "Out of stock";
+        confirmedFailure = true;
       } else {
         throw new Error("Stock delivery awaiting recovery");
       }
@@ -529,23 +572,17 @@ export async function purchase(
       };
     }
     failReason = e instanceof Error ? e.message : "Fulfilment failed";
+    confirmedFailure = (e as { deliveryOutcome?: string })?.deliveryOutcome === "rejected";
   }
 
-  // 3a) Supplier-linked product failed on OUR side (e.g. our supplier wallet is
-  // empty): keep the reseller's payment and park the order as pending so the
-  // admin can top up and press "Retry API". The reseller gets "submitted".
+  // Unknown supplier outcomes are NOT confirmed delivery failures. STOP this
+  // case: preserve pending/readback and prohibit another supplier purchase.
   const fromSupplierLink = Boolean(p.supplier_id && p.supplier_external_id);
-  if (status !== "completed" && fromSupplierLink) {
+  if (status !== "completed" && fromSupplierLink && p.delivery_type === "auto" && !confirmedFailure) {
     console.error("reseller supplier fulfilment parked", p.id, failReason);
-    const { data: parked } = await db
-      .from("orders")
-      .update({
-        status: "pending",
-        meta: { ...((reserved as any).meta ?? {}), supplier_failed: true, supplier_error: String(failReason ?? "").slice(0, 300) },
-      })
-      .eq("id", reserved.id)
-      .select("*")
-      .maybeSingle();
+    const { saveResellerDelivery } = await import("./delivery-save.server");
+    const parked = await saveResellerDelivery(reserved.id, null, String(failReason ?? "Unknown delivery outcome"));
+    if (!parked) return { ok: false as const, status: 503, error: "Delivery status could not be confirmed — please contact support." };
     const notify = (async () => {
       const { notifyAdmins } = await import("@/lib/bot/engine.server");
       const esc = (t: string) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -553,8 +590,7 @@ export async function purchase(
         `⚠️ <b>API order #${(reserved as any).order_no}</b> waiting — supplier purchase failed.\n` +
           `Reseller: ${esc(reseller.name)}\n${qty}× ${esc(p.name)}\n` +
           `Reason: ${esc(String(failReason ?? "unknown"))}\n` +
-          `Top up the supplier, then press Retry.`,
-        [[{ text: "🔁 Retry API delivery", callback_data: `adm:ar:${reserved.id}` }]] as any,
+          `Reconcile the existing supplier order before any retry.`,
       );
     })().catch(() => {});
     const { backgroundWaitUntil } = await import("@/lib/bg.server");
@@ -563,39 +599,23 @@ export async function purchase(
       ok: true as const,
       submitted: true,
       message: "Order submitted — delivery is being processed. Check GET /orders/{id} for the items.",
-      order: orderPayload(parked ?? { ...reserved, status: "pending", delivered_content: null }),
+      order: orderPayload(parked),
       balance: Number(balanceAfter ?? reseller.balance - total),
     };
   }
 
-  // 3) Nothing delivered on an instant product → refund and void the order.
+  // 3) Confirmed delivery rejection only: atomic refund and terminal failed row.
   if (status !== "completed" && p.delivery_type === "auto") {
-    await db.rpc("reseller_adjust_balance", {
-      _reseller_id: reseller.id,
-      _amount: total,
-      _type: "refund",
-      _reference: ref,
-      _note: failReason === "Out of stock" ? "Refund: out of stock" : "Refund: delivery failed",
-    });
-    await db.from("orders").delete().eq("id", reserved.id);
-    // Supplier-side errors (e.g. OUR supplier wallet is empty → "Insufficient balance")
-    // must not look like the reseller's own balance problem.
-    const fromSupplier = Boolean(p.supplier_id && p.supplier_external_id);
-    const error = fromSupplier
-      ? "Product temporarily unavailable — please try again later. Your balance was refunded."
-      : failReason === "Out of stock" ? "Out of stock. Your balance was refunded." : "Delivery failed — please try again later. Your balance was refunded.";
-    if (fromSupplier) console.error("reseller supplier fulfilment failed", p.id, failReason);
-    return { ok: false as const, status: 409, error, code: "delivery_failed", refunded: true };
+    const { refundResellerDeliveryFailure } = await import("./failure-refund.server");
+    if (fromSupplierLink) console.error("reseller supplier fulfilment failed", p.id, failReason);
+    return refundResellerDeliveryFailure(reserved.id, fromSupplierLink ? "delivery_rejected" : "out_of_stock", fromSupplierLink ? failReason : null);
   }
 
-  const { data: order } = await db
-    .from("orders")
-    .update({ status, delivered_content: delivered })
-    .eq("id", reserved.id)
-    .select("*")
-    .maybeSingle();
+  const { saveResellerDelivery } = await import("./delivery-save.server");
+  const order = await saveResellerDelivery(reserved.id, delivered);
+  if (!order) return { ok: false as const, status: 503, error: "Delivery status could not be confirmed — please contact support." };
 
-  if (status === "completed") {
+  if (order.status === "completed") {
     // Must be awaited (or handed to waitUntil): the worker kills unawaited
     // work as soon as the API response is sent, so the group post was lost.
     const post = (async () => {
@@ -609,7 +629,7 @@ export async function purchase(
 
   return {
     ok: true as const,
-    order: orderPayload(order ?? { ...reserved, status, delivered_content: delivered }),
+    order: orderPayload(order),
     balance: Number(balanceAfter ?? reseller.balance - total),
   };
 }

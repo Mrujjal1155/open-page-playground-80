@@ -39,5 +39,19 @@
 - Telegram tables share pure builders and send/edit fallback only on definitive format rejection, never uncertain failure. Wallet history keeps ledger/payment attempts separate and reads only the verified private-chat sender to preserve accounting/privacy.
 - Category edits use validated schemas and shared position moves; name-only saves preserve metadata.
 - Bybit: UID-bound read-only reads, exact matching, atomic prefixed claims; not Merchant Pay. Wallet/checkout share Bybit/chain icons.
+- Telegram Stars wallet/checkout buttons share the `wal_stars` registry entry and existing Bot Admin emoji editor, keeping artwork independent of payment availability and settlement.
 - Blockchain: service-only settings/claims, solidified TRON/finalized BSC, exact amounts. TronGrid uses server-only TRONGRID_API_KEY, no redirects.
 - Store URLs: trigger-kept service-only `product_slugs`; UUID/old slugs 301; checkout/bot use UUIDs.
+- Templates: `site_template`/`site_mobile_*` settings via `src/lib/mobile-template.ts`; design only.
+- Mobile payment gateway artwork uses a browser-safe captured media map and shared icon renderer; checkout/wallet IDs preserve their distinct bot icons without changing gateway availability or settlement.
+- Captured Premium media resolves through `premiumAssetUrl` to the verified public Lovable asset origin because the external shop does not serve `/__l5e/assets-v1/`; animation fetches omit credentials.
+- Mobile action icons use captured bot setting keys through ButtonPremiumIcon; explicit per-action keys preserve distinct back/cart/payment artwork without changing behavior.
+- WelcomePremiumHeading renders the captured ordered bot header letters as media, never Telegram HTML; welcome menu explanations share the button setting map.
+- Connected website wallet purchases use a service-only request-idempotent atomic debit/order/own-stock RPC and website prices; supplier attempts are durably claimed once and uncertain outcomes require review, never automatic replay.
+- Mobile product messages use the existing safe full-product reader and React-rendered captured emoji tokens, never injected Telegram HTML; catalogue/payment behavior stays separate from presentation.
+- Mobile wallet connect reuses fresh Telegram login authorization to sign into the existing linked account across browsers, never reassigns its wallet. Hosted connected checkouts resolve identity server-side through authenticated wrappers and share gateway creation helpers with guest checkout.
+- Insight initial delivery permits one refund-verified replacement; admin Retry reuses a completed first purchase or buys with a fixed per-order idempotency key so repeats never double-charge.
+- Bot links use single-use private consent and bounded product/quantity/checkout/deposit paths; never trust usernames.
+
+
+- Balance mirror triggers guard with tx-local `app.unified_balance_sync`, not trigger depth, so nested changes still mirror.

@@ -70,7 +70,7 @@ export function FaqTeaser() {
           </Link>
           <p className="mt-3 text-sm text-muted-foreground">
             Prefer Telegram? Order through{" "}
-            <a href="https://t.me/Resellio_bot" target="_blank" rel="noopener" className="font-semibold text-primary hover:underline">@Resellio_bot</a>.
+            <a href="https://t.me/QORIX3_bot" target="_blank" rel="noopener" className="font-semibold text-primary hover:underline">@QORIX3_bot</a>.
           </p>
         </div>
         <div className="divide-y divide-border border-y border-border lg:col-span-8">
@@ -100,7 +100,7 @@ export function ResellerTeaser() {
             <span><span className="text-primary">06</span> — Resellers</span>
           </p>
           <h2 className="mt-3 text-3xl leading-[1.05] sm:text-5xl">Become a reseller</h2>
-          <p className="mt-4 max-w-xl text-muted-foreground">Reseller prices, with one balance shared between the Telegram bot @Resellio_bot and our REST API.</p>
+          <p className="mt-4 max-w-xl text-muted-foreground">Reseller prices, with one balance shared between the Telegram bot @QORIX3_bot and our REST API.</p>
         </div>
         <div className="md:col-span-4 md:flex md:justify-end">
           <Button asChild size="lg" className="rounded-md px-7">
@@ -130,7 +130,7 @@ export function StayUpdated() {
           </div>
         </div>
         <Button asChild size="lg" variant="outline" className="shrink-0 rounded-md px-6">
-          <a href="https://t.me/qorixlab" target="_blank" rel="noreferrer">Join our Telegram channel</a>
+          <a href="https://t.me/qorixlab" target="_blank" rel="noreferrer">Join @qorixlab on Telegram</a>
         </Button>
       </div>
     </section>
@@ -149,7 +149,7 @@ export function WeeklyOffers({ products }: { products: StoreProduct[] }) {
       <SectionHeader index="08" label="Offers" title={<>This week&apos;s offers</>} />
       <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
         {offers.map((p) => (
-          <ProductCard key={p.id} product={p} />
+          <ProductCard key={p.id} product={p} stockOnly />
         ))}
       </div>
     </section>

@@ -1,3 +1,4 @@
+import { priceFixed, usdPrice } from "@/lib/price-format";
 import { createFileRoute, Link, notFound, redirect, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -28,11 +29,15 @@ import { SmartImage } from "@/components/SmartImage";
 import { duplicateNotes } from "@/lib/duplicate-products";
 import { useT } from "@/lib/i18n";
 import { StoreShell } from "@/components/StoreShell";
+import { BulkDiscountTable } from "@/components/BulkDiscountTable";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { usePrefs } from "@/lib/prefs";
 import { productionUrlFor } from "@/lib/site-url";
 import { breadcrumbJsonLd, metaText, productMetaDescription, productImageUrl } from "@/lib/seo";
+import { useMobileTemplate } from "@/components/mobile/BotFrame";
+import { BotProductPage } from "@/components/mobile/BotProductPage";
+import { websiteQuantity } from "@/lib/telegram-website-login";
 
 
 
@@ -64,12 +69,12 @@ export const Route = createFileRoute("/store/$id")({
     const path = `/store/${loaderData?.slug ?? params.id}`;
     const url = productionUrlFor(path);
     const name = seo?.name?.trim() || "Product";
-    const title = seo ? `${name} — Buy online at the best price | RESELLIO` : "Product unavailable — RESELLIO";
+    const title = seo ? `${name} — Buy online at the best price | QORIX Store` : "Product unavailable — QORIX Store";
     const description = seo
       ? (productMetaDescription(name, plainRich(seo.description)) ||
-          metaText(`Buy ${name} from RESELLIO at the best price. Instant automated delivery, secure crypto checkout and 24/7 Telegram support.`))
-      : "This product is not available right now. Browse the RESELLIO catalogue for similar products.";
-    const image = seo ? productImageUrl(seo.id, seo.image_url) : "";
+          metaText(`Buy ${name} from QORIX Store at the best price. Instant automated delivery, secure crypto checkout and 24/7 Telegram support.`))
+      : "This product is not available right now. Browse the QORIX Store catalogue for similar products.";
+    const image = seo ? productImageUrl(seo.id, seo.image_url) : productionUrlFor("/og-image.png");
 
     return {
       meta: [
@@ -79,9 +84,9 @@ export const Route = createFileRoute("/store/$id")({
         { property: "og:description", content: description },
         { property: "og:type", content: "product" },
         { property: "og:url", content: url },
-        ...(image ? [{ property: "og:image", content: image }] : []),
+        { property: "og:image", content: image },
         { name: "twitter:card", content: "summary_large_image" },
-        ...(image ? [{ name: "twitter:image", content: image }] : []),
+        { name: "twitter:image", content: image },
         ...(seo ? [] : [{ name: "robots", content: "noindex" }]),
       ],
       links: [{ rel: "canonical", href: url }],
@@ -97,16 +102,16 @@ export const Route = createFileRoute("/store/$id")({
                 image: [image],
                 url,
                 sku: seo.id,
-                brand: { "@type": "Brand", name: "RESELLIO" },
+                brand: { "@type": "Brand", name: "QORIX STORE" },
                 offers: {
                   "@type": "Offer",
                   url,
-                  price: Number(seo.price ?? 0).toFixed(2),
+                  price: priceFixed(seo.price),
                   priceCurrency: "USD",
                   // Same rule and same data as the visible stock badge.
                   availability: seo.in_stock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
                   itemCondition: "https://schema.org/NewCondition",
-                  seller: { "@type": "Organization", name: "RESELLIO" },
+                  seller: { "@type": "Organization", name: "QORIX STORE" },
                 },
               }),
             },
@@ -140,22 +145,25 @@ export const Route = createFileRoute("/store/$id")({
       </section>
     </StoreShell>
   ),
-  validateSearch: (search: Record<string, unknown>): { buy?: boolean } =>
-    search["buy"] === true || search["buy"] === "true" || search["buy"] === "1" ? { buy: true } : {},
+  validateSearch: (search: Record<string, unknown>): { buy?: boolean; stage?: string; qty?: number } => ({
+    ...(search["buy"] === true || search["buy"] === "true" || search["buy"] === "1" ? { buy: true } : {}),
+    ...(search["stage"] === "quantity" ? { stage: "quantity", qty: websiteQuantity(search["qty"]) } : {}),
+  }),
   component: ProductPage,
 });
 
 function ProductPage() {
   const t = useT();
+  const mobile = useMobileTemplate();
   const { productId: id, product: initialProduct } = Route.useLoaderData();
-  const { buy } = Route.useSearch();
+  const { buy, stage, qty: initialQuantity } = Route.useSearch();
   const navigate = useNavigate();
   const fetchProduct = useServerFn(getStoreProduct);
   const fetchPay = useServerFn(getStorePayInfo);
   const fetchStore = useServerFn(listStorefront);
 
 
-  const { data: product } = useQuery({
+  const { data: product, refetch } = useQuery({
     ...productQuery(id, fetchProduct as any),
     initialData: initialProduct,
     refetchInterval: 5_000,
@@ -163,7 +171,8 @@ function ProductPage() {
   });
   const { data: pay } = useQuery({ queryKey: ["store-pay"], queryFn: () => fetchPay() });
 
-  const [qty, setQty] = useState(1);
+  const [qty, setQty] = useState(initialQuantity ?? 1);
+  useEffect(() => { setQty(initialQuantity ?? 1); }, [id, initialQuantity]);
   const { money, usd, currency } = usePrefs();
 
   const total = Number(product?.price ?? 0) * qty;
@@ -176,7 +185,7 @@ function ProductPage() {
   const counted = (product as any)?.stock_counted === true;
   const claimed = stock + sold > 0 ? Math.round((sold / (stock + sold)) * 100) : 0;
   const botUser = pay?.["bot_username"] ?? "";
-  const supportContact = (pay?.["support_contact"] ?? "").replace(/^@/, "").replace(/^vibexAcademybd$/i, "Resellio_bot");
+  const supportContact = (pay?.["support_contact"] ?? "").replace(/^@/, "").replace(/^vibexAcademybd$/i, "QORIX3_bot");
 
   // Near-duplicate listings (same name): show what tells them apart.
   const { data: store } = useQuery({ queryKey: ["storefront"], queryFn: () => fetchStore(), staleTime: 60_000 });
@@ -195,6 +204,7 @@ function ProductPage() {
     toast.success("Copied");
   }
 
+  if (mobile && product) return <BotProductPage key={`${id}:${stage ?? "product"}:${initialQuantity ?? 1}`} product={product} quantity={qty} quantityStep={stage === "quantity"} botUsername={botUser} refresh={() => { void refetch(); }} />;
 
   return (
     <StoreShell>
@@ -366,7 +376,7 @@ function ProductPage() {
                   type="button"
                   aria-label="Increase quantity"
                   className="px-3 py-1.5 text-muted-foreground hover:text-foreground"
-                  onClick={() => setQty((q) => Math.min(20, q + 1))}
+                  onClick={() => setQty((q) => q + 1)}
                 >
                   <Plus className="h-4 w-4" />
                 </button>
@@ -380,11 +390,13 @@ function ProductPage() {
             ) : null}
             </>)}
 
+            {product ? <BulkDiscountTable productId={id} /> : null}
+
             {product && !inStock ? (
               <div className="mt-4">
                 {/* Out of stock: no checkout. Restock alerts live in the Telegram bot. */}
                 <Button asChild size="lg" variant="outline" className="w-full rounded-xl">
-                  <a href={`https://t.me/${botUser || "Resellio_bot"}?start=p_${id}`} target="_blank" rel="noreferrer">
+                  <a href={`https://t.me/${botUser || "QORIX3_bot"}?start=p_${id}`} target="_blank" rel="noreferrer">
                     <Bell className="h-4 w-4" /> {t("Notify me when back in stock")}
                   </a>
                 </Button>
@@ -413,12 +425,12 @@ function ProductPage() {
 
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <Button asChild variant="outline" size="lg" className="rounded-xl border-success/50 text-success">
-                <a href={`https://t.me/${supportContact || "Resellio_bot"}`} target="_blank" rel="noreferrer">
+                <a href={`https://t.me/${supportContact || "QORIX3_bot"}`} target="_blank" rel="noreferrer">
                   <MessageCircle className="h-4 w-4" /> Order on Support
                 </a>
               </Button>
               <Button asChild variant="outline" size="lg" className="rounded-xl border-primary/50 text-primary">
-                <a href={`https://t.me/${botUser || "Resellio_bot"}?start=p_${id}`} target="_blank" rel="noreferrer">
+                <a href={`https://t.me/${botUser || "QORIX3_bot"}?start=p_${id}`} target="_blank" rel="noreferrer">
                   <Send className="h-4 w-4" /> Order on Telegram
                 </a>
               </Button>

@@ -54,7 +54,7 @@ export const Route = createFileRoute("/api/public/order-file/$token/$name")({
           .select("value")
           .eq("key", "bot_name")
           .maybeSingle();
-        const brand = String(brandRow?.value ?? "").trim() || "RESELLIO";
+        const brand = String(brandRow?.value ?? "").trim() || "QORIX";
 
         const body = parsed.kind === "plain" ? orderPlainText(order) : orderFileText(order, brand);
         const name = String(params.name ?? "order.txt").replace(/[^A-Za-z0-9._-]/g, "");

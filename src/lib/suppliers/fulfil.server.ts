@@ -2,7 +2,6 @@
 // Used by the bot admin panel ("Retry API delivery") and the website admin orders page.
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { isQorixSupplier, qorixOrderRef } from "./qorix";
 
 const db = supabaseAdmin as any;
 
@@ -64,11 +63,6 @@ export async function supplierPreflight(supplier: any, needed: number): Promise<
 
 export type RetryResult = { ok: boolean; reason?: string | undefined; items?: string[] | undefined };
 
-/** Ambiguous failures (timeout/network) may already be charged, so they are never retried automatically. */
-function isAmbiguousFailure(msg: string) {
-  return /timeout|timed out|abort|network|fetch failed|ECONN|socket|5\d\d/i.test(msg);
-}
-
 /**
  * Supplier purchase with one automatic retry a few seconds later. Both attempts
  * use the same reference, and only clear rejections are retried, so one order
@@ -82,19 +76,17 @@ export async function supplierOrderWithRetry(
   opts?: { customerEmail?: string | null },
 ) {
   const { supplierOrder } = await import("@/lib/suppliers/api.server");
+  const { isInsightStore } = await import("@/lib/suppliers/insight.server");
+  // Insight owns its bounded, refund-verified replacement; never add a transport retry.
+  if (isInsightStore(sup)) return supplierOrder(sup, externalId, qty, ref, opts as any);
   try {
     const res = await supplierOrder(sup, externalId, qty, ref, opts as any);
     if (res.items.length) return res;
     throw new Error(`Supplier accepted the order but returned no items${res.code ? ` (ref ${res.code})` : ""}`);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    if (isAmbiguousFailure(msg) || /returned no items/.test(msg)) throw e;
+    if ((e as { deliveryOutcome?: string })?.deliveryOutcome !== "rejected") throw e;
     await new Promise((r) => setTimeout(r, 5000));
-    const result = await supplierOrder(sup, externalId, qty, ref, opts as any);
-    if (isQorixSupplier(sup) && !result.items.length) {
-      throw new Error(`Supplier accepted the order but returned no items${result.code ? ` (ref ${result.code})` : ""}`);
-    }
-    return result;
+    return await supplierOrder(sup, externalId, qty, ref, opts as any);
   }
 }
 
@@ -117,6 +109,17 @@ export async function recordSupplierError(orderId: string, reason: string | null
 export async function retrySupplierDelivery(orderId: string): Promise<RetryResult> {
   const { data: order } = await db.from("orders").select("*").eq("id", orderId).maybeSingle();
   if (!order) return { ok: false, reason: "Order not found" };
+  if (order.source === "website" && order.payment_method !== "wallet" &&
+    (order.meta?.website_supplier_attempt || (!order.meta?.supplier_error && !order.meta?.insight_reference))) {
+    const { fulfillWebsiteOrder } = await import("@/lib/website-fulfillment.server");
+    return fulfillWebsiteOrder(orderId);
+  }
+  if (order.payment_method === "wallet" && order.meta?.wallet_supplier_attempt)
+    return { ok: false, reason: "Wallet delivery attempt requires review before another purchase" };
+  if (order.reseller_id && (order.meta?.refunded === true || ["failed", "refunded", "cancelled", "expired"].includes(order.status)))
+    return { ok: false, reason: "Terminal orders cannot be retried for delivery" };
+  if (order.meta?.reseller_owner_rule && order.meta?.supplier_outcome === "unknown")
+    return { ok: false, reason: "Delivery outcome needs reconciliation before retry" };
 
   const { data: product } = await db
     .from("products")
@@ -139,6 +142,10 @@ export async function retrySupplierDelivery(orderId: string): Promise<RetryResul
   if (order.status === "completed") return { ok: false, reason: "Order is already completed" };
   if (!product?.supplier_id || !product.supplier_external_id)
     return { ok: false, reason: "This product is not linked to a supplier API — deliver it manually." };
+  // New supplier purchases own their attempt. Never race a pending initial
+  // purchase/refund with this legacy timestamp-reference retry path.
+  if (order.meta?.reseller_owner_rule)
+    return { ok: false, reason: "Delivery outcome needs reconciliation before retry" };
 
   // Always order against the supplier's live id/stock/cost, never a stale snapshot.
   let liveCost: number | undefined;
@@ -156,6 +163,17 @@ export async function retrySupplierDelivery(orderId: string): Promise<RetryResul
   const { data: sup } = await db.from("suppliers").select("*").eq("id", product.supplier_id).maybeSingle();
   if (!sup) return { ok: false, reason: "Supplier record not found" };
   if (!sup.is_enabled) return { ok: false, reason: `Supplier “${sup.name ?? sup.key}” is disabled in admin` };
+  const { isInsightStore, insightRetryDelivery } = await import("@/lib/suppliers/insight.server");
+  const insight = isInsightStore(sup);
+  // Legacy Insight recovery is provider-idempotent. Never replay legacy buys
+  // for another provider when the earlier delivery outcome is unknown.
+  if (order.source === "website" && !insight)
+    return { ok: false, reason: "Earlier delivery requires reconciliation before another purchase" };
+  if (insight && (order.meta?.paid !== true || order.meta?.refunded === true || order.meta?.awaiting_payment === true || order.status !== "pending"))
+    return { ok: false, reason: "Only paid, non-refunded pending orders can recover Insight delivery" };
+  const reference = insight
+    ? undefined
+    : `qorix-retry-${order.id}-${Date.now()}`;
 
   // Advisory only: some supplier balance endpoints under-report (or return 0)
   // even when the API wallet is funded, so never block the purchase on it —
@@ -171,15 +189,13 @@ export async function retrySupplierDelivery(orderId: string): Promise<RetryResul
     : { ok: true };
 
   try {
-    const res = await supplierOrderWithRetry(
+    const res = insight ? await insightRetryDelivery(
+      sup, String(product.supplier_external_id), Number(order.quantity ?? 1), String(order.id), order.meta?.insight_reference,
+    ) : await supplierOrderWithRetry(
       sup as any,
       String(product.supplier_external_id),
       Number(order.quantity ?? 1),
-      isQorixSupplier(sup)
-        ? ((order.meta as any)?.supplier_external_ref || (order.source === "api" || order.reseller_id
-          ? `qorix-api-${order.id}` : (order.meta as any)?.preorder_supplier_empty
-            ? `qorix-pre-${order.id}` : qorixOrderRef(order.id)))
-        : `qorix-retry-${order.id}-${Date.now()}`,
+      reference as string,
       { customerEmail: (order as any).customer_email ?? null },
     );
 
@@ -187,16 +203,20 @@ export async function retrySupplierDelivery(orderId: string): Promise<RetryResul
     const meta = { ...((order.meta as any) ?? {}) };
     delete meta.supplier_error;
     delete meta.supplier_error_at;
-    await db.from("orders").update({ status: "completed", delivered_content: content, meta }).eq("id", order.id);
+    if (res.code) meta.supplier_order_id = String(res.code).slice(0, 120);
+    const { error: saveError } = await db.from("orders").update({ status: "completed", delivered_content: content, meta }).eq("id", order.id);
+    if (insight && saveError) throw new Error("Delivery received but could not be saved; press Retry again to load the same delivery (no new charge)");
     // Bot orders are announced by the bot flow; website orders are announced here.
     if ((order as any).source === "website") {
       const { announceOrderSale } = await import("@/lib/bot/engine.server");
       await announceOrderSale(String(order.id));
+      const { sendWebsiteOrderDelivery } = await import("@/lib/website-order-delivery.server");
+      await sendWebsiteOrderDelivery(String(order.id)).catch(() => false);
     }
 
     // The purchase is already paid for and stored — a Telegram hiccup must not
     // report the delivery as failed.
-    if (order.telegram_id) {
+    if (order.telegram_id && order.source !== "website") {
       try {
         const { sendMessage } = await import("@/lib/telegram.server");
         const { deliverItemsToChat } = await import("@/lib/bot/deliver-items.server");

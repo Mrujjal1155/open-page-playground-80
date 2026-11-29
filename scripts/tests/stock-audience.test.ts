@@ -11,9 +11,22 @@ mock.module("@/lib/telegram.server", () => ({ sendAlertMessage: async (id: numbe
 const { drainStockAudience: drain } = await import("../../src/lib/bot/stock-audience.server");
 function drainStockAudience(db: any, runtime?: Parameters<typeof drain>[1]) {
   const original = db.rpc;
-  return drain({ ...db, rpc: async (name: string, args: any) => name === "active_stock_notification_claims"
-    ? { data: args._event_ids.map((event_id: string, i: number) => ({ event_id, telegram_id: args._telegram_ids[i] })) }
-    : original(name, args) }, runtime);
+  return drain({ ...db, rpc: async (name: string, args: any) => {
+    if (name === "active_stock_notification_claims")
+      return { data: args._event_ids.map((event_id: string, i: number) => ({ event_id, telegram_id: args._telegram_ids[i] })) };
+    if (name === "checkpoint_stock_notification_recipients") {
+      // Mirror the batched RPC as the per-row writes it replaces.
+      for (const r of args._rows) {
+        const value = r.status === "pending" ? { status: "pending", claimed_at: null }
+          : { status: r.status, claimed_at: null, next_attempt_at: r.next_attempt_at, last_error: r.last_error };
+        const res = await db.from("stock_notification_recipients").update(value).eq("event_id", r.event_id).eq("telegram_id", r.telegram_id).eq("status", "sending");
+        if (res?.error) return { error: res.error };
+        if (r.status === "sent" && r.product_id) await db.from("stock_alerts").update({ notified_at: "now" }).eq("telegram_id", r.telegram_id).eq("product_id", r.product_id).is("notified_at", null);
+      }
+      return { data: args._rows.length, error: null };
+    }
+    return original(name, args);
+  } }, runtime);
 }
 
 test("fast dispatch sends more than ten recipients in paced waves without losing anyone", async () => {
@@ -32,31 +45,31 @@ test("fast dispatch sends more than ten recipients in paced waves without losing
   };
   const result = await drainStockAudience(db, { now: () => clock, wait: async ms => { waits.push(ms); clock += ms; } });
   expect(result.sent).toBe(24);
-  expect(waits).toEqual([200, 200, 200]);
+  expect(waits).toEqual([240, 240, 240]);
   expect(ids.every(id => sentTo.includes(id))).toBe(true);
   sentTo.length = 0;
 });
 
-test("free broadcasts start thirty distinct recipients per second without a larger burst", async () => {
+test("default 1500/min pacing starts twenty-five recipients per second", async () => {
   let clock = 0;
   const waves: { at: number; count: number }[] = [];
   let count = 0;
   const db = {
     rpc: async () => ({ data: Array.from({ length: 60 }, (_, i) => ({ event_id: "pace", telegram_id: 300 + i, message: { text: "notice", kind: "new" } })) }),
     from: () => ({ update: () => {
-      count += 1;
       const chain: any = { eq: () => chain, then: (resolve: any) => resolve({ error: null }) };
       return chain;
     } }),
   };
   const result = await drainStockAudience(db, { now: () => clock, wait: async ms => {
-    waves.push({ at: clock, count }); count = 0; clock += ms;
+    await new Promise(r => setTimeout(r, 0));
+    count = sentTo.length - count; waves.push({ at: clock, count }); count = sentTo.length; clock += ms;
   } });
-  waves.push({ at: clock, count });
+  waves.push({ at: clock, count: sentTo.length - count });
   expect(result.sent).toBe(60);
   expect(waves.every(w => w.count === 6)).toBe(true);
   expect(waves.filter(w => w.at < 1_000).reduce((n, w) => n + w.count, 0)).toBe(30);
-  expect(waves.map(w => w.at)).toEqual([0, 200, 400, 600, 800, 1000, 1200, 1400, 1600, 1800]);
+  expect(waves.map(w => w.at)).toEqual([0, 240, 480, 720, 960, 1200, 1440, 1680, 1920, 2160]);
   sentTo.length = 0;
 });
 
@@ -132,7 +145,7 @@ test("time budget releases untouched recipients without falsely marking them sen
       return chain;
     } }),
   };
-  expect(await drainStockAudience(db, { now: () => clock, wait: async () => { clock = 10_000; } })).toEqual({ sent: 6, retry: 0 });
+  expect(await drainStockAudience(db, { now: () => clock, wait: async () => { clock = 13_000; } })).toEqual({ sent: 6, retry: 0 });
   expect(updates.filter(row => row.status === "pending")).toHaveLength(6);
   expect(sentTo.includes(206)).toBe(false);
 });
@@ -157,4 +170,52 @@ test("failed cancellation check never sends customer messages", async () => {
     ? { error: { message: "offline" } } : { data: [{ event_id: "cancel", telegram_id: 900, message: { text: "price" } }] } };
   await expect(drain(db)).rejects.toThrow("cancellation check failed");
   expect(sentTo).toEqual([]);
+});
+test("admin rate setting controls wave spacing and is capped at Telegram's 1800/min", async () => {
+  const { alertWaveMs } = await import("../../src/lib/bot/stock-audience.server");
+  expect(alertWaveMs(undefined)).toBe(240);
+  expect(alertWaveMs("1500")).toBe(240);
+  expect(alertWaveMs("900")).toBe(400);
+  expect(alertWaveMs("99999")).toBe(200);
+});
+
+test("paused switch claims nobody", async () => {
+  let claimed = false;
+  const db = {
+    rpc: async () => { claimed = true; return { data: [] }; },
+    from: () => ({ select: () => ({ in: async () => ({ data: [{ key: "alert_sending_paused", value: "true" }] }) }) }),
+  };
+  expect(await drainStockAudience(db)).toEqual({ sent: 0, retry: 0, paused: true });
+  expect(claimed).toBe(false);
+});
+
+test("run stops after three flood waits and releases untouched claims", async () => {
+  sentTo.length = 0;
+  const released: number[] = [];
+  const db = {
+    rpc: async () => ({ data: Array.from({ length: 30 }, () => 5).map((_, i) => ({ event_id: "f" + i, telegram_id: 5, message: { text: "n" } })) }),
+    from: () => ({ update: (v: any) => { const chain: any = { eq: () => chain, then: (r: any) => { if (v.status === "pending") released.push(1); r({ error: null }); } }; return chain; } }),
+  };
+  let clock = 0;
+  const res = await drainStockAudience(db, { now: () => clock, wait: async ms => { clock += ms; } });
+  expect(res.sent).toBe(0);
+  expect(sentTo.length).toBeLessThan(30);
+  expect(released.length).toBe(30 - sentTo.length);
+});
+
+test("delivery results are written in batches, not one database call per customer", async () => {
+  sentTo.length = 0;
+  let checkpoints = 0;
+  const { drainStockAudience: raw } = await import("../../src/lib/bot/stock-audience.server");
+  const db = {
+    rpc: async (name: string, args: any) => {
+      if (name === "active_stock_notification_claims") return { data: args._event_ids.map((event_id: string, i: number) => ({ event_id, telegram_id: args._telegram_ids[i] })) };
+      if (name === "checkpoint_stock_notification_recipients") { checkpoints += 1; return { data: args._rows.length, error: null }; }
+      return { data: Array.from({ length: 60 }, (_, i) => ({ event_id: "batch", telegram_id: 900 + i, message: { text: "n", kind: "new" } })) };
+    },
+    from: () => { throw new Error("per-row write"); },
+  };
+  let clock = 0;
+  expect((await raw(db, { now: () => clock, wait: async (ms) => { clock += ms; } })).sent).toBe(60);
+  expect(checkpoints).toBeLessThanOrEqual(3);
 });

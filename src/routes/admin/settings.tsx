@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { checkBinanceStatus, checkBotToken, getBotSettings, registerWebhook, saveBinanceKeys, saveBotSettings, sendTestEmail, getEmailStatus, testPaykori, testOxapay } from "@/lib/admin.functions";
 import { AdminShell } from "@/components/AdminShell";
+import { ImageUploadField } from "@/components/ImageUploadField";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,15 +19,23 @@ import { HeroItemsCard } from "@/components/HeroItemsCard";
 import { SettingsHub, type HubSection } from "@/components/SettingsHub";
 import { Bot, Wallet, SlidersHorizontal, Smile, Images, Megaphone, Smartphone, Mail, MailOpen, Gift, Coins, Network, ShieldCheck, BellRing } from "lucide-react";
 import { JoinGateCard } from "@/components/JoinGateCard";
+import { ReferralRewardsSettings } from "@/components/ReferralRewardsSettings";
+import { saveReferralSwitch } from "@/lib/referral-rewards.functions";
+import { referralMode } from "@/lib/referral-mode";
 
 import { CurrencyRatesCard } from "@/components/CurrencyRatesCard";
 import { SupplierKeysCard } from "@/components/SupplierKeysCard";
 import { EmailTemplatesCard } from "@/components/EmailTemplatesCard";
 import { StockAlertSettingsCard } from "@/components/StockAlertSettingsCard";
 import { MaintenanceCard } from "@/components/MaintenanceCard";
-import { Wrench, Radio } from "lucide-react";
+import { Wrench, Radio, LayoutTemplate } from "lucide-react";
+import { TemplateManagerCard } from "@/components/admin/TemplateManagerCard";
 import { LiveUpdateCard } from "@/components/LiveUpdateCard";
+import { TelegramNotificationsCard } from "@/components/admin/TelegramNotificationsCard";
 import { PRODUCTION_SITE_URL } from "@/lib/site-url";
+import { WebsitePremiumIconsCard } from "@/components/admin/WebsitePremiumIconsCard";
+import { BOT_FULL_GATEWAYS_KEY, botFullGatewaysEnabled } from "@/lib/bot/full-gateways";
+import { SHOP_DESIGN_KEY, shopDesign } from "@/lib/bot/simple-shop";
 
 
 export const Route = createFileRoute("/admin/settings")({
@@ -45,13 +54,17 @@ export const Route = createFileRoute("/admin/settings")({
 
 const FIELDS: { key: string; label: string; long?: boolean; help?: string }[] = [
   { key: "bot_name", label: "Bot name" },
-  { key: "welcome_text", label: "Welcome text", long: true },
+  { key: "welcome_text", label: "Legacy welcome text (not used on the compact start screen)", long: true },
+  { key: "ui_text_home_description", label: "Start welcome description", long: true, help: "Default: We offer 100% authentic premium digital products. Browse the shop for prices and delivery details." },
   // USDT addresses live in the Binance Setup card above
 
   { key: "bkash_number", label: "bKash number (manual fallback)" },
   { key: "nagad_number", label: "Nagad number (manual fallback)" },
 
   { key: "bot_link", label: "Bot link (https://t.me/...)" },
+  { key: "community_group_link", label: "Start · General Chat join link (https://t.me/...)" },
+  { key: "community_channel_link", label: "Start · Official Channel join link (https://t.me/...)" },
+  { key: "community_updates_link", label: "Start · Store Updates join link (https://t.me/...)" },
 
   // notify_email lives in the Email settings section
 
@@ -69,8 +82,6 @@ const FIELDS: { key: string; label: string; long?: boolean; help?: string }[] = 
   { key: "support_text", label: "Support page text", long: true },
   { key: "referral_credit_per_invite", label: "Referral credits per invite (default 1)" },
   { key: "referral_daily_cap", label: "Counted invites per day (default 10)" },
-  { key: "referral_redeem_rate", label: "Wallet value per credit (0 = disable redeem)" },
-  { key: "referral_rewards", label: "Referral store rewards — one per line: Name|credits", long: true },
   { key: "flash_ends_at", label: "Flash sale ends at (ISO date, e.g. 2026-09-01T18:00:00Z)" },
   { key: "quick_guide_text", label: "Quick Guide text (shown on product pages)", long: true },
   { key: "freebies_text", label: "Freebies page", long: true },
@@ -105,6 +116,8 @@ const MENU_ICON_FIELDS = [
   ["menu_icon_emails", "Emails & Trials"],
   ["menu_icon_api", "Reseller API"],
   ["menu_icon_clear", "Clear Chat"],
+  ["menu_icon_website", "Buy on Website"],
+  ["menu_icon_vendor", "Become Our Vendor"],
   ["menu_icon_refresh", "Refresh"],
   ["menu_icon_back", "Back / Main Menu"],
   ["menu_icon_next", "Shop · Next page"],
@@ -117,6 +130,13 @@ const MENU_ICON_FIELDS = [
 function SettingsPage() {
   const fetchSettings = useServerFn(getBotSettings);
   const save = useServerFn(saveBotSettings);
+  const saveReferral = useServerFn(saveReferralSwitch);
+  async function onSaveReferral() {
+    try {
+      await saveReferral({ data: { mode: referralMode(values['referral_mode']), percent: Number(values['referral_percent'] || 5), min_order: Number(values['referral_min_order'] || 0), max_commission: Number(values['referral_max_commission'] || 0) } });
+      toast.success('Referral switch saved'); await refetchSettings();
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Could not save referral switch'); }
+  }
   const hook = useServerFn(registerWebhook);
   const checkToken = useServerFn(checkBotToken);
   const checkBinance = useServerFn(checkBinanceStatus);
@@ -336,7 +356,7 @@ function SettingsPage() {
             <Input
               value={values["email_from_name"] ?? ""}
               onChange={(e) => setValues({ ...values, email_from_name: e.target.value })}
-              placeholder="RESELLIO"
+              placeholder="Qorix Store"
             />
           </div>
           <div className="space-y-1">
@@ -345,7 +365,7 @@ function SettingsPage() {
               type="email"
               value={values["email_from_address"] ?? ""}
               onChange={(e) => setValues({ ...values, email_from_address: e.target.value.trim() })}
-              placeholder="Your verified sender email"
+              placeholder="noreply@qorixlab.com"
             />
             <p className="text-xs text-muted-foreground">
               Use an address from a domain verified in Resend, otherwise sending will fail.
@@ -357,7 +377,7 @@ function SettingsPage() {
               type="email"
               value={values["email_reply_to"] ?? ""}
               onChange={(e) => setValues({ ...values, email_reply_to: e.target.value.trim() })}
-              placeholder="Your support email"
+              placeholder="support@qorixlab.com"
             />
           </div>
           <div className="space-y-1">
@@ -366,7 +386,7 @@ function SettingsPage() {
               type="email"
               value={values["notify_email"] ?? ""}
               onChange={(e) => setValues({ ...values, notify_email: e.target.value.trim() })}
-              placeholder="Your notification email"
+              placeholder="admin@qorixlab.com"
             />
             <p className="text-xs text-muted-foreground">
               Notifications for new website orders are sent to this email.
@@ -467,6 +487,60 @@ function SettingsPage() {
         <CardTitle>Bot configuration</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2 sm:col-span-2">
+          <Label>Telegram Shop design</Label>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Telegram Shop design">
+            {(["classic", "simple"] as const).map(mode => <Button key={mode} type="button" variant={shopDesign(values[SHOP_DESIGN_KEY]) === mode ? "default" : "outline"} aria-pressed={shopDesign(values[SHOP_DESIGN_KEY]) === mode} onClick={() => setValues({ ...values, [SHOP_DESIGN_KEY]: mode })}>{mode === "classic" ? "Classic (Category)" : "Simple Shop"}</Button>)}
+          </div>
+        </div>
+        <div className="space-y-1 sm:col-span-2">
+          <Label>Start banner (bot /start)</Label>
+          <p className="text-xs text-muted-foreground">Recommended 1920×691 (wide banner). Shown above the welcome card; leave empty to hide.</p>
+          <ImageUploadField value={values["home_banner_url"] ?? ""} onChange={(url) => setValues({ ...values, home_banner_url: url })} placeholder="https://… banner image" />
+          {values["home_banner_url"] && <img src={values["home_banner_url"]} alt="Start banner preview" className="mt-2 aspect-[1920/691] w-full rounded-md border border-border object-cover" />}
+        </div>
+        <div className="space-y-1 sm:col-span-2">
+          <Label>Reseller API banner (bot API section)</Label>
+          <p className="text-xs text-muted-foreground">Recommended 1920×691 (wide banner). Shown above the Reseller API table in the bot; leave empty to hide.</p>
+          <ImageUploadField value={values["api_banner_url"] ?? ""} onChange={(url) => setValues({ ...values, api_banner_url: url })} placeholder="https://… banner image" />
+          {values["api_banner_url"] && <img src={values["api_banner_url"]} alt="Reseller API banner preview" className="mt-2 aspect-[1920/691] w-full rounded-md border border-border object-cover" />}
+        </div>
+        <div className="space-y-1 sm:col-span-2">
+          <Label>Flash Deals banner (bot Flash Deals page)</Label>
+          <p className="text-xs text-muted-foreground">Recommended 1920×691 (wide banner). Shown above the Flash Deals table; leave empty to hide.</p>
+          <ImageUploadField value={values["flash_banner_url"] ?? ""} onChange={(url) => setValues({ ...values, flash_banner_url: url })} placeholder="https://… banner image" />
+          {values["flash_banner_url"] && <img src={values["flash_banner_url"]} alt="Flash Deals banner preview" className="mt-2 aspect-[1920/691] w-full rounded-md border border-border object-cover" />}
+        </div>
+        <div className="space-y-1 sm:col-span-2">
+          <Label>Profile banner (bot Profile page)</Label>
+          <p className="text-xs text-muted-foreground">Recommended 1920×691 (wide banner). Shown above the profile tables; leave empty to hide.</p>
+          <ImageUploadField value={values["profile_banner_url"] ?? ""} onChange={(url) => setValues({ ...values, profile_banner_url: url })} placeholder="https://… banner image" />
+          {values["profile_banner_url"] && <img src={values["profile_banner_url"]} alt="Profile banner preview" className="mt-2 aspect-[1920/691] w-full rounded-md border border-border object-cover" />}
+        </div>
+        <div className="space-y-1 sm:col-span-2">
+          <Label>Wallet banner (bot Wallet page)</Label>
+          <p className="text-xs text-muted-foreground">Recommended 1920×691 (wide banner). Shown above the wallet table and deposit buttons; leave empty to hide.</p>
+          <ImageUploadField value={values["wallet_banner_url"] ?? ""} onChange={(url) => setValues({ ...values, wallet_banner_url: url })} placeholder="https://… banner image" />
+          {values["wallet_banner_url"] && <img src={values["wallet_banner_url"]} alt="Wallet banner preview" className="mt-2 aspect-[1920/691] w-full rounded-md border border-border object-cover" />}
+        </div>
+        <div className="space-y-1 sm:col-span-2">
+          <Label>My Orders banner (bot My Orders page)</Label>
+          <p className="text-xs text-muted-foreground">Recommended 1920×691 (wide banner). Shown above the orders table; leave empty to hide.</p>
+          <ImageUploadField value={values["orders_banner_url"] ?? ""} onChange={(url) => setValues({ ...values, orders_banner_url: url })} placeholder="https://… banner image" />
+          {values["orders_banner_url"] && <img src={values["orders_banner_url"]} alt="My Orders banner preview" className="mt-2 aspect-[1920/691] w-full rounded-md border border-border object-cover" />}
+        </div>
+        <div className="space-y-1 sm:col-span-2">
+          <Label>Categories banner (bot Categories page)</Label>
+          <p className="text-xs text-muted-foreground">Recommended 1920×691 (wide banner). Shown above the Categories table together with the category buttons; leave empty to hide.</p>
+          <ImageUploadField value={values["categories_banner_url"] ?? ""} onChange={(url) => setValues({ ...values, categories_banner_url: url })} placeholder="https://… banner image" />
+          {values["categories_banner_url"] && <img src={values["categories_banner_url"]} alt="Categories banner preview" className="mt-2 aspect-[1920/691] w-full rounded-md border border-border object-cover" />}
+        </div>
+        <div className="space-y-1 sm:col-span-2">
+          <Label>All Products banner (bot All Products page)</Label>
+          <p className="text-xs text-muted-foreground">Recommended 1920×691 (wide banner). Shown above the product list together with the cart buttons; leave empty to hide.</p>
+          <ImageUploadField value={values["products_banner_url"] ?? ""} onChange={(url) => setValues({ ...values, products_banner_url: url })} placeholder="https://… banner image" />
+          {values["products_banner_url"] && <img src={values["products_banner_url"]} alt="All Products banner preview" className="mt-2 aspect-[1920/691] w-full rounded-md border border-border object-cover" />}
+        </div>
         {FIELDS.map((f) => (
           <div key={f.key} className={`space-y-1 ${f.long ? "sm:col-span-2" : ""}`}>
             <Label>{f.label}</Label>
@@ -541,7 +615,7 @@ function SettingsPage() {
         <p className="text-sm text-muted-foreground">
           Enter the channel/group ID, then use the switches below to choose which posts stay on or off.
         </p>
-        {TOGGLE_FIELDS.map((t) => (
+        {TOGGLE_FIELDS.filter((t) => !t.key.startsWith("announce_")).map((t) => (
           <div key={t.key} className="flex items-start justify-between gap-4 rounded-xl border border-border/70 bg-card/50 p-4">
             <div className="space-y-0.5">
               <Label className="text-sm font-semibold">{t.label}</Label>
@@ -789,22 +863,30 @@ function SettingsPage() {
       <CardContent className="space-y-5">
         <p className="text-sm text-muted-foreground">
           One set of rules for both channels. When a referred buyer completes an order, commission is credited
-          automatically to the referrer's wallet. If that order is later cancelled or refunded, the commission is taken
-          back automatically. Banned users never earn commission.
+          automatically to the referrer's wallet. Commission is a share of the shop's <b>actual net profit</b> (selling
+          price minus the cost recorded at purchase time) — never of the selling price itself. Orders that made no
+          profit pay nothing. If an order is later cancelled or refunded, the commission is taken back automatically.
+          Banned users never earn commission. The commission ledger keeps full decimals (for example $0.005); the
+          wallet itself receives whole cents.
         </p>
 
         <div className="flex items-start justify-between gap-4 rounded-xl border border-border/70 bg-card/50 p-4">
           <div className="space-y-0.5">
-            <Label className="text-sm font-semibold">Referral program enabled</Label>
-            <p className="text-xs text-muted-foreground">When turned off, no new commission is credited.</p>
+            <Label className="text-sm font-semibold">Profit Commission</Label>
+            <p className="text-xs text-muted-foreground">Enabling this starts new commission distribution. Points rewards will be disabled.</p>
           </div>
           <Switch
-            checked={isOn(values["referral_enabled"] ?? values["web_referral_enabled"] ?? "on")}
-            onCheckedChange={(c) => setToggle("referral_enabled", c)}
-            aria-label="Referral program enabled"
+            checked={values['referral_mode'] === 'commission'}
+            onCheckedChange={(c) => { if (!c || window.confirm('Start distributing profit commissions on new completed orders?')) setValues(prev => ({ ...prev, referral_mode: c ? 'commission' : 'off' })); }}
+            aria-label="Profit Commission"
           />
         </div>
 
+        <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
+          <Label>Points &amp; Product Rewards</Label>
+          <Switch aria-label="Points & Product Rewards" checked={values['referral_mode'] === 'points'} onCheckedChange={c => setValues(prev => ({ ...prev, referral_mode: c ? 'points' : 'off' }))} />
+        </div>
+        <p className="text-sm text-muted-foreground">Active model: {values['referral_mode'] === 'commission' ? 'Profit Commission' : values['referral_mode'] === 'points' ? 'Points & Product Rewards' : 'Both off'}</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1">
             <Label>Commission percent (%)</Label>
@@ -812,9 +894,11 @@ function SettingsPage() {
               inputMode="decimal"
               value={values["referral_percent"] ?? ""}
               onChange={(e) => setValues({ ...values, referral_percent: e.target.value.trim() })}
-              placeholder="2"
+              placeholder="5"
             />
-            <p className="text-xs text-muted-foreground">The referrer gets this % of every completed order (default 2).</p>
+            <p className="text-xs text-muted-foreground">
+              The referrer gets this % of the shop's net profit on every completed order (default 5).
+            </p>
           </div>
           <div className="space-y-1">
             <Label>Minimum order amount (USD)</Label>
@@ -839,7 +923,8 @@ function SettingsPage() {
         </div>
 
 
-        <Button onClick={onSave}>Save referral settings</Button>
+        <Button onClick={onSaveReferral}>Save referral settings</Button>
+        <ReferralRewardsSettings />
       </CardContent>
     </Card>
   );
@@ -853,6 +938,22 @@ function SettingsPage() {
       description: "Check the Telegram bot token and register the webhook.",
       icon: Bot,
       render: () => tokenCard,
+    },
+    {
+      id: "bot-gateways",
+      title: "Bot full gateways",
+      description: "Checkout and wallet deposit payment menu.",
+      icon: Wallet,
+      render: () => (
+        <section className="space-y-6">
+          <h2 className="text-2xl font-bold">Bot full gateways</h2>
+          <div className="flex items-center justify-between gap-4">
+            <Label htmlFor="bot-full-gateways">Bot full gateways active</Label>
+            <Switch id="bot-full-gateways" checked={botFullGatewaysEnabled(values)} onCheckedChange={(on) => setValues((prev) => ({ ...prev, [BOT_FULL_GATEWAYS_KEY]: on ? "1" : "0" }))} />
+          </div>
+          <Button onClick={onSave}>Save gateway menu</Button>
+        </section>
+      ),
     },
     {
       id: "binance",
@@ -878,8 +979,19 @@ function SettingsPage() {
       render: () => <BybitSetupCard values={values} setValues={setValues} onSave={onSave} />,
     },
     {
+      id: "stars", title: "Telegram Stars", description: "Bot-only Stars payments · default $1 = 77 Stars.", icon: ShieldCheck,
+      render: () => (
+        <section className="space-y-6">
+          <h2 className="text-2xl font-bold">Telegram Stars (bot only)</h2>
+          <div className="flex items-center justify-between gap-4"><Label htmlFor="stars-enabled">Telegram Stars</Label><Switch id="stars-enabled" checked={(values["stars_enabled"] ?? "1") !== "0"} onCheckedChange={(on) => setValues({ ...values, stars_enabled: on ? "1" : "0" })} /></div>
+          <div className="space-y-2"><Label htmlFor="stars-rate">Stars per $1</Label><Input id="stars-rate" inputMode="decimal" placeholder="77" value={values["stars_per_usd"] ?? ""} onChange={(e) => setValues({ ...values, stars_per_usd: e.target.value })} /><p className="text-sm text-muted-foreground">Empty = Telegram default (77). Prices round up; minimum 1 Star.</p></div>
+          <Button onClick={onSave}>Save Stars settings</Button>
+        </section>
+      ),
+    },
+    {
       id: "blockchain", title: "Blockchain USDT", description: "Self-custody TRC20 and BEP20 · free verification.", icon: Network,
-      render: () => <BlockchainSetupCard />,
+      render: () => <BlockchainSetupCard values={values} setValues={setValues} onSave={onSave} />,
     },
     {
       id: "eps",
@@ -917,6 +1029,13 @@ function SettingsPage() {
       render: () => iconsCard,
     },
     {
+      id: "website-premium-icons",
+      title: "Website Premium Icons",
+      description: "Connect Telegram, authorization and Main Menu icons on the website.",
+      icon: Smile,
+      render: () => <WebsitePremiumIconsCard values={values} onSaved={refetchSettings} />,
+    },
+    {
       id: "hero",
       title: "Hero items",
       description: "Products and logos shown in the website hero animation.",
@@ -936,6 +1055,13 @@ function SettingsPage() {
       description: "Separate on/off switches for the website and the Telegram bot.",
       icon: Wrench,
       render: () => <MaintenanceCard values={values} setValues={setValues} onSave={onSave} />,
+    },
+    {
+      id: "telegram-notifications",
+      title: "Telegram Notifications",
+      description: "Choose which notifications go to each group, channel and bot DM.",
+      icon: BellRing,
+      render: () => <TelegramNotificationsCard values={values} setValues={setValues} onSave={onSave} />,
     },
     {
       id: "stock-alerts",
@@ -976,7 +1102,7 @@ function SettingsPage() {
     },
     {
       id: "referral",
-      title: "Referral program",
+      title: "Referral Switch",
       description: "Website referral commission %, minimum order and per-order cap.",
       icon: Gift,
       render: () => referralCard,
@@ -987,6 +1113,13 @@ function SettingsPage() {
       description: "Add each supplier's API key and base URL, test the connection and turn it on or off.",
       icon: Network,
       render: () => <SupplierKeysCard />,
+    },
+    {
+      id: "templates",
+      title: "Template Management",
+      description: "Choose the live website design: Basic or Mobile View (Telegram-bot style).",
+      icon: LayoutTemplate,
+      render: () => <TemplateManagerCard />,
     },
     {
       id: "currency",

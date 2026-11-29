@@ -38,7 +38,7 @@ async function run(request: Request) {
 
   const { getSettings } = await import("@/lib/bot/engine.server");
   const settings = await getSettings().catch(() => ({}) as Record<string, string>);
-  const botLink = (settings["bot_link"] || "https://t.me/Resellio_bot").trim();
+  const botLink = (settings["bot_link"] || "https://t.me/QORIX3_bot").trim();
 
   if (state === "cancel")
     return page("Payment cancelled", "No money was taken. You can start a new payment any time.", botLink);

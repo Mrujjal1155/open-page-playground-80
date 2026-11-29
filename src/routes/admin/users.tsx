@@ -42,9 +42,9 @@ import { UserHistoryDialog } from "@/components/admin/UserHistoryDialog";
 export const Route = createFileRoute("/admin/users")({
   head: () => ({
     meta: [
-      { title: "Users — RESELLIO Admin" },
+      { title: "Users — QORIX Admin" },
       { name: "description", content: "Search Telegram bot users, adjust wallet balance, message them or ban abusers." },
-      { property: "og:title", content: "Users — RESELLIO Admin" },
+      { property: "og:title", content: "Users — QORIX Admin" },
       { property: "og:description", content: "Customer management for your Telegram digital shop." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -112,7 +112,7 @@ function UsersPage() {
   const [bcBusy, setBcBusy] = useState(false);
   const [bcOpen, setBcOpen] = useState(false);
   const [plOpen, setPlOpen] = useState(false);
-  const [plMode, setPlMode] = useState<"all" | "category" | "selected">("all");
+  const [plMode, setPlMode] = useState<"all" | "category" | "selected" | "new">("all");
 
   const [balanceUser, setBalanceUser] = useState<TargetUser | null>(null);
   const [balanceMode, setBalanceMode] = useState<"add" | "deduct">("add");
@@ -271,6 +271,7 @@ function UsersPage() {
         </Button>
         <Button variant={plOpen && plMode === "category" ? "secondary" : "outline"} onClick={() => { setPlMode("category"); setPlOpen(true); }}>Category Products</Button>
         <Button variant={plOpen && plMode === "selected" ? "secondary" : "outline"} onClick={() => { setPlMode("selected"); setPlOpen(true); }}>Top Selling Products</Button>
+        <Button variant={plOpen && plMode === "new" ? "secondary" : "outline"} onClick={() => { setPlMode("new"); setPlOpen(true); }}>New Products</Button>
         </div>
         <div className="flex gap-1 rounded-lg border bg-muted/40 p-1">
           {([["all", "All"], ["with", "With balance"], ["without", "No balance"]] as const).map(([k, l]) => (

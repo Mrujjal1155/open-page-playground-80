@@ -21,7 +21,7 @@ function money(n: number): string {
 
 /** Brand header: logo only (no text), centered, in every email. */
 function header(siteName: string, logoUrl?: string): string {
-  if (!logoUrl) return `<tr><td align="center" style="padding:24px 28px 18px;border-bottom:1px solid ${BORDER};"><strong style="font-size:24px;color:${BRAND};">${esc(siteName)}</strong><p style="margin:8px 0 0;color:${MUTED};font-size:13px;">Your Digital Supply Partner</p></td></tr>`;
+  if (!logoUrl) return "";
   return `<tr><td align="center" style="background:#ffffff;padding:24px 28px 18px 28px;border-bottom:1px solid ${BORDER};">
     <img src="${esc(logoUrl)}" alt="" width="132" style="display:block;border:0;outline:none;width:132px;max-width:60%;height:auto;" />
   </td></tr>`;

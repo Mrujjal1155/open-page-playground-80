@@ -14,13 +14,13 @@ import { Input } from "@/components/ui/input";
 export const Route = createFileRoute("/_authenticated/account/referrals")({
   head: () => ({
     meta: [
-      { title: "Referrals & wallet — RESELLIO" },
+      { title: "Referrals & wallet — QORIX Store" },
       {
         name: "description",
-        content: "Share your RESELLIO referral link and earn commission into your wallet on every purchase.",
+        content: "Share your QORIX Store referral link and earn commission into your wallet on every purchase.",
       },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "Referrals & wallet — RESELLIO" },
+      { property: "og:title", content: "Referrals & wallet — QORIX Store" },
       { property: "og:description", content: "Invite friends and earn wallet commission on their orders." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -77,8 +77,10 @@ function ReferralsPage() {
     { label: "People referred", value: data?.referral_count ?? 0, icon: Users },
   ];
 
+  if (!data || data.mode !== 'commission') return <AccountShell title="Referrals"><p className="py-8 text-muted-foreground">{!data ? 'Loading…' : data.mode === 'points' ? 'Product rewards are available in our Telegram bot.' : 'Referral is temporarily unavailable.'}</p></AccountShell>;
+
   return (
-    <AccountShell title="Referrals & wallet" subtitle={`Earn ${data?.percent ?? 2}% of every order your friends complete`}>
+    <AccountShell title="Referrals & wallet" subtitle={`Earn ${data?.percent ?? 5}% of the profit from your friends’ completed orders`}>
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-3">
         {cards.map((c) => (
           <div key={c.label} className="admin-panel rounded-2xl p-4 lg:p-5">

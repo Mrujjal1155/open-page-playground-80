@@ -10,8 +10,15 @@ export const getRouter = () => {
     context: { queryClient },
     scrollRestoration: true,
     defaultPreloadStaleTime: 0,
-    dehydrate: () => ({ queryState: JSON.stringify(dehydrate(queryClient)) }),
-    hydrate: (data) => { hydrate(queryClient, JSON.parse(data.queryState)); },
+    // Hand server-loaded site settings (incl. the active template) to the browser so the first paint never flips designs.
+    dehydrate: () => ({
+      queryState: JSON.parse(JSON.stringify(dehydrate(queryClient, {
+        shouldDehydrateQuery: (q) => q.queryKey[0] === "site-content" && q.state.status === "success",
+      }))) as Record<string, any>,
+    }),
+    hydrate: (d: any) => {
+      if (d?.queryState) hydrate(queryClient, d.queryState);
+    },
   });
 
   return router;

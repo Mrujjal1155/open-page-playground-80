@@ -1,3 +1,4 @@
+import { usdPrice } from "@/lib/price-format";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -57,6 +58,8 @@ import { siteContacts, type SiteLink } from "@/lib/site-content";
 
 import { Clock } from "lucide-react";
 import { hideOnError } from "@/components/SmartImage";
+import { BotPage, isClassicOnlyPath, useMobileTemplate } from "@/components/mobile/BotFrame";
+import { activeTemplate, TEMPLATE_KEY } from "@/lib/mobile-template";
 
 function useSignedIn() {
   const [signedIn, setSignedIn] = useState(false);
@@ -201,6 +204,19 @@ function FooterColumn({ title, links }: { title: string; links: SiteLink[] }) {
 }
 
 export function StoreShell({ children }: { children: ReactNode }) {
+  // Mobile View template: every customer page opens inside the Telegram-bot window.
+  const mobile = useMobileTemplate();
+  const { v } = useSiteContent();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  if (mobile) return <BotPage>{children}</BotPage>;
+  // Mobile View on: classic reseller login/docs pages open without the old site's header and footer.
+  if (isClassicOnlyPath(pathname) && activeTemplate(v(TEMPLATE_KEY)) === "mobile") {
+    return <div className="flex min-h-screen flex-col bg-background text-foreground"><main className="flex-1">{children}</main></div>;
+  }
+  return <WebsiteShell>{children}</WebsiteShell>;
+}
+
+function WebsiteShell({ children }: { children: ReactNode }) {
   const signedIn = useSignedIn();
   const t = useT();
   const { site, v, links } = useSiteContent();
@@ -226,7 +242,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
   const copyright = `${v("site_copyright")
     .replace("{year}", String(new Date().getFullYear()))
     .replace(/\s*(made|built|crafted)\s+(with|in)\b.*$/i, "")
-    .trim()}`;
+    .trim()} Made with Qorix Lab`;
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -484,8 +500,8 @@ export function StoreShell({ children }: { children: ReactNode }) {
                 <Link to="/reseller/panel" className="block text-muted-foreground hover:text-primary">
                   {t("Reseller Panel Login")}
                 </Link>
-                <a href="https://t.me/Resellio_bot" target="_blank" rel="noopener" className="block font-medium text-primary hover:underline">
-                  Telegram Bot @Resellio_bot
+                <a href="https://t.me/QORIX3_bot" target="_blank" rel="noopener" className="block font-medium text-primary hover:underline">
+                  Telegram Bot @QORIX3_bot
                 </a>
                 <Link to="/telegram-bot" className="block text-muted-foreground hover:text-primary">
                   How the bot works
@@ -652,5 +668,5 @@ export function StoreShell({ children }: { children: ReactNode }) {
 }
 
 export function priceTag(n: unknown) {
-  return `$${Number(n ?? 0).toFixed(2)}`;
+  return usdPrice(n);
 }

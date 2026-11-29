@@ -174,11 +174,11 @@ export function HeroAnimation({
             {t("Instant digital delivery")}
           </div>
           <h1 className="display-xl mt-5 max-w-[14ch] text-balance sm:max-w-[16ch]">
-            RESELLIO
-            <span className="mt-2 block text-2xl font-bold leading-tight text-muted-foreground">Your Digital Supply Partner</span>
+            {t("Premium AI & streaming subscriptions")}
+            <span className="mt-2 block text-[0.6em] font-bold leading-[1.1] text-muted-foreground">{t("— delivered to your inbox in seconds, from $0.03.")}</span>
           </h1>
           <p className="mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Global Digital Wholesale &amp; Reseller Marketplace. Digital products for resellers, wholesale buyers and bulk customers.
+            {t("Order from our website or Telegram bot. Pay with Binance Pay or USDT. Receive your account, key or activation code automatically — no waiting.")}
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
             <span className="inline-flex items-center gap-2">
@@ -200,7 +200,7 @@ export function HeroAnimation({
               </Link>
             </Button>
             <Button asChild size="lg" variant="outline" className="rounded-md px-6">
-              <a href="https://t.me/Resellio_bot" target="_blank" rel="noreferrer">
+              <a href="https://t.me/QORIX3_bot" target="_blank" rel="noreferrer">
                 <Send className="h-4 w-4" strokeWidth={1.75} /> {t("Shop on Telegram")}
               </a>
             </Button>

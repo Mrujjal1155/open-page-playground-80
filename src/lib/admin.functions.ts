@@ -4,6 +4,8 @@ import { MANUAL_NOTE_PREFIX, parseStock, type StockFormat } from "@/lib/stock-fo
 import { botUserRequest } from "@/lib/bot-users";
 import { categorySaveSchema, categoryOrderSchema } from "@/lib/category-edit";
 import { customerAlertSettingSchema } from "@/lib/customer-alerts";
+import { paymentAttemptOpen } from "@/lib/payment-deadline";
+import { supplierSyncHealth } from "@/lib/supplier-sync-health";
 
 async function assertAdmin(context: any) {
   const { data } = await context.supabase.rpc("has_role", {
@@ -21,6 +23,21 @@ export const isAdminUser = createServerFn({ method: "GET" })
       _role: "admin",
     });
     return { isAdmin: Boolean(data) };
+  });
+
+export const getSupplierSyncStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { data, error } = await context.supabase
+      .from("suppliers")
+      .select("last_synced_at")
+      .eq("is_enabled", true)
+      .order("last_synced_at", { ascending: false, nullsFirst: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new Error("Unable to check supplier sync status");
+    return supplierSyncHealth(data?.last_synced_at ?? null, Date.now());
   });
 
 export const getOverview = createServerFn({ method: "GET" })
@@ -430,14 +447,24 @@ export const saveProduct = createServerFn({ method: "POST" })
       /** Telegram-bot pre-order when out of stock, with extra percent. */
       preorder_enabled?: boolean;
       preorder_percent?: number;
+      /** Buyer fields the reseller API asks for (email/username/phone/text). */
+      customer_input_fields?: unknown;
     }) => d,
   )
   .handler(async ({ data, context }) => {
     const sb = (context as any).supabase;
     await assertAdmin(context);
-    const { id, price_override, ...rest } = data;
+    const { id, price_override, customer_input_fields, ...rest } = data;
+    let inputFields: unknown[] | undefined;
+    if (customer_input_fields !== undefined) {
+      const { normalizeInputFields } = await import("@/lib/reseller/customer-inputs");
+      const norm = normalizeInputFields(customer_input_fields);
+      if (!norm.valid) throw new Error("Buyer fields: each needs a unique key (lowercase letters, digits, _), a label and a type.");
+      inputFields = norm.fields;
+    }
     const row = {
       ...rest,
+      ...(inputFields !== undefined ? { customer_input_fields: inputFields } : {}),
       category_id: rest.category_id || null,
       old_price: rest.old_price ?? null,
       image_url: rest.image_url || null,
@@ -544,12 +571,12 @@ export const saveProduct = createServerFn({ method: "POST" })
       }
 
       // Customer price changed by the admin → price up/down card (group and/or bot).
-      if (rest.price !== undefined) {
+      if (rest.price !== undefined || price_override !== undefined) {
         try {
           const { data: cur } = await sb.from("products").select("price,updated_at").eq("id", id).maybeSingle();
           const oldP = Number((before as any)?.price ?? 0);
           const newP = Number((cur as any)?.price ?? 0);
-          if (Math.abs(oldP - newP) >= 0.005) {
+          if (Math.abs(oldP - newP) >= 0.0001) {
             const { enqueuePriceChange } = await import("@/lib/suppliers/sync.server");
             await enqueuePriceChange(sb, id, oldP, newP, `${oldP}->${newP}:${String((cur as any)?.updated_at ?? Date.now())}`);
           }
@@ -584,6 +611,8 @@ export const saveProduct = createServerFn({ method: "POST" })
           await enqueueNewProduct(sb, id, "admin_reenable", `admin:${id}:${String((updated as any).updated_at ?? Date.now())}`);
         }
       }
+      const { syncProductPremiumIcon } = await import("@/lib/product-premium-sync.server");
+      await syncProductPremiumIcon(id).catch(() => { /* Scheduled artwork reconciliation retries without affecting saves. */ });
       return { ok: true };
     }
 
@@ -598,6 +627,8 @@ export const saveProduct = createServerFn({ method: "POST" })
     if (created) {
       const { pushResellerEvent } = await import("@/lib/reseller/webhook.server");
       await pushResellerEvent((created as any).is_active === false ? "removed" : "new", created);
+      const { syncProductPremiumIcon } = await import("@/lib/product-premium-sync.server");
+      await syncProductPremiumIcon(created.id).catch(() => {});
     }
     return { ok: true, id: (created as any)?.id as string | undefined };
   });
@@ -846,7 +877,12 @@ export const completeManualOrder = createServerFn({ method: "POST" })
     } catch (e) {
       console.error("sale announce failed", e);
     }
-    if (order.source === "website" || !order.telegram_id) return { ok: true };
+    if (order.source === "website") {
+      const { sendWebsiteOrderDelivery } = await import("@/lib/website-order-delivery.server");
+      await sendWebsiteOrderDelivery(String(order.id)).catch(() => false);
+      return { ok: true };
+    }
+    if (!order.telegram_id) return { ok: true };
     const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const { sendMessage } = await import("@/lib/telegram.server");
     const res: any = await sendMessage(
@@ -1013,6 +1049,8 @@ export const deliverOrder = createServerFn({ method: "POST" })
     if (order?.source === "website") {
       const { announceOrderSale } = await import("@/lib/bot/engine.server");
       await announceOrderSale(String(order.id));
+      const { sendWebsiteOrderDelivery } = await import("@/lib/website-order-delivery.server");
+      await sendWebsiteOrderDelivery(String(order.id)).catch(() => false);
     }
     if (order?.source === "website" || !order?.telegram_id) return { ok: true };
     const { sendMessage } = await import("@/lib/telegram.server");
@@ -1323,37 +1361,87 @@ export const decidePayment = createServerFn({ method: "POST" })
     await assertAdmin(context);
     const { data: req } = await sb.from("payment_requests").select("*").eq("id", data.id).maybeSingle();
     if (!req) throw new Error("Request not found");
-
-    await sb
-      .from("payment_requests")
-      .update({ status: data.approve ? "approved" : "rejected", admin_note: data.note ?? null })
-      .eq("id", data.id);
-
-    const { sendMessage } = await import("@/lib/telegram.server");
-    if (data.approve) {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { data: credit } = await (supabaseAdmin as any).rpc("bot_user_credit", {
-        _telegram_id: req.telegram_id,
-        _amount: Number(req.amount),
-        _type: "deposit",
-        _method: req.method,
-        _reference: req.txid || `deposit-${req.id}`,
-        _note: null,
-      });
-      const res = (credit ?? {}) as { ok?: boolean; duplicate?: boolean };
-      if (res.ok) {
-        await sendMessage(
-          req.telegram_id,
-          `✅ Your deposit of $${Number(req.amount).toFixed(2)} has been approved and added to your balance.`,
-        );
-      } else if (!res.duplicate) {
-        throw new Error("Could not add the deposit to the user's balance");
+    if (req.status === "manual_reconciled") throw new Error("This payment was already reconciled manually. No additional credit is allowed.");
+    if (data.approve && req.txid) {
+      const { data: reserved, error: receiptError } = await sb.rpc("manual_payment_reserved", { _txid: String(req.txid) });
+      if (receiptError) throw new Error("Could not check manual payment reconciliation.");
+      if (reserved) {
+        throw new Error("This transaction was already reconciled manually. No additional credit is allowed.");
       }
-    } else {
+    }
+
+    const { canAdminDecide, lateApprovalGateway, lateApprovalReference } = await import("@/lib/admin-late-approval");
+    if (!canAdminDecide(req.status)) throw new Error("This request was already decided.");
+    const { sendMessage } = await import("@/lib/telegram.server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin as any;
+
+    if (!data.approve) {
+      const { data: rows } = await sb.from("payment_requests")
+        .update({ status: "rejected", admin_note: data.note ?? null })
+        .eq("id", data.id).in("status", ["pending", "expired"]).select("id");
+      if (!rows?.length) throw new Error("This request was already decided.");
+      await sendMessage(req.telegram_id, `❌ Your deposit request was rejected.${data.note ? `\nReason: ${data.note}` : ""}`);
+      return { ok: true };
+    }
+
+    const gateway = lateApprovalGateway(req.method);
+    const txid = req.txid ? String(req.txid).trim() : "";
+    let closed = req.status === "expired";
+    if (!closed && txid && gateway) {
+      const { data: blk } = await admin.from("historical_payment_txid_blocks")
+        .select("transaction_key").ilike("transaction_key", txid).limit(1);
+      closed = !!blk?.length;
+    }
+    if (closed && !gateway) throw new Error("Late approval is only available for Binance Pay, Bybit, BEP20 and TRC20.");
+
+    const amount = Number(req.amount);
+    let res: { ok?: boolean; duplicate?: boolean; reason?: string };
+    if (closed && gateway) {
+      // Admin-added credit (like a profile balance add); TXID stays permanently booked.
+      const { data: credit } = await admin.rpc("bot_user_credit", {
+        _telegram_id: req.telegram_id,
+        _amount: amount,
+        _type: "admin",
+        _method: "wallet",
+        _reference: lateApprovalReference(gateway, txid, req.id),
+        _note: `Late deposit approved by admin (${req.method}${txid ? `, TXID ${txid}` : ""})`,
+      });
+      res = (credit ?? {}) as typeof res;
+      if (res.duplicate) throw new Error("This transaction was already credited by an admin. No additional credit is allowed.");
+      if (!res.ok) throw new Error("Could not add the balance to the user's wallet.");
+      if (txid) {
+        await admin.from("historical_payment_txid_blocks").upsert({
+          transaction_key: gateway === "payid" ? txid.toLowerCase() : txid,
+          gateway, cutoff_at: new Date().toISOString(),
+          reason: "Late deposit approved by admin; transaction permanently used",
+        }, { onConflict: "transaction_key", ignoreDuplicates: true });
+      }
+      await sb.from("payment_requests")
+        .update({ status: "approved", admin_note: data.note ?? "Expired deposit approved by admin; added as admin credit" })
+        .eq("id", data.id);
       await sendMessage(
         req.telegram_id,
-        `❌ Your deposit request was rejected.${data.note ? `\nReason: ${data.note}` : ""}`,
+        `✅ An admin verified your payment and added $${amount.toFixed(2)} to your balance.`,
       );
+      return { ok: true, late: true };
+    }
+
+    const { data: credit } = await admin.rpc("bot_user_credit", {
+      _telegram_id: req.telegram_id,
+      _amount: amount,
+      _type: "deposit",
+      _method: req.method,
+      _reference: req.txid || `deposit-${req.id}`,
+      _note: null,
+    });
+    res = (credit ?? {}) as typeof res;
+    if (!res.ok && !res.duplicate) throw new Error("Could not add the deposit to the user's balance");
+    await sb.from("payment_requests")
+      .update({ status: "approved", admin_note: data.note ?? null })
+      .eq("id", data.id);
+    if (res.ok) {
+      await sendMessage(req.telegram_id, `✅ Your deposit of $${amount.toFixed(2)} has been approved and added to your balance.`);
     }
     return { ok: true };
   });
@@ -1541,8 +1629,15 @@ export const saveBotSettings = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const sb = (context as any).supabase;
     await assertAdmin(context);
+    if (data.values["bot_full_gateways_enabled"] !== undefined && !["0", "1"].includes(data.values["bot_full_gateways_enabled"])) throw new Error("Invalid bot gateway switch");
+    if (data.values["telegram_shop_design"] !== undefined && !["classic", "simple"].includes(data.values["telegram_shop_design"])) throw new Error("Invalid shop design");
+    for (const [key, value] of Object.entries(data.values)) {
+      if (key.startsWith("category_banner_") && value && !/^https:\/\/\S+$/.test(value)) throw new Error("Category banner must use HTTPS");
+      if (key.startsWith("category_description_") && value.length > 500) throw new Error("Category description must be 500 characters or fewer");
+    }
     // Verification flags are written only after a trusted Bybit account/API check.
-    const rows = Object.entries(data.values).filter(([key]) => !["bybit_api_verified", "bybit_api_key", "bybit_api_secret"].includes(key)).map(([key, value]) => ({ key, value }));
+    if (data.values['referral_mode'] && !['off', 'points', 'commission'].includes(data.values['referral_mode'])) throw new Error('Invalid referral mode');
+    const rows = Object.entries(data.values).filter(([key]) => !["bybit_api_verified", "bybit_api_key", "bybit_api_secret", "referral_mode", "referral_enabled", "web_referral_enabled"].includes(key)).map(([key, value]) => ({ key, value }));
     const { error } = await sb.from("bot_settings").upsert(rows, { onConflict: "key" });
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -1922,6 +2017,16 @@ export const applyProductIcon = createServerFn({ method: "POST" })
       const { data: rows, error } = await q;
       if (error) throw new Error(error.message);
       updated = rows?.length ?? 0;
+      if (rows?.length) {
+        // Clear old captures immediately, even for bulk removal; preparation is retryable.
+        await sb.from("bot_settings").upsert(rows.map((row: { id: string }) => ({
+          key: `site_product_icon_${row.id}`, value: customId ? JSON.stringify({ emojiId: customId }) : "",
+        })), { onConflict: "key" });
+        if (customId) {
+          const { syncProductPremiumIcon } = await import("@/lib/product-premium-sync.server");
+          for (const row of rows.slice(0, 8)) await syncProductPremiumIcon(row.id).catch(() => {});
+        }
+      }
     }
 
     return { ok: true, updated, value: stored };
@@ -2011,7 +2116,7 @@ export const sendTestEmail = createServerFn({ method: "POST" })
     const sb = (context as any).supabase;
     const { data: rows } = await sb.from("bot_settings").select("key,value").in("key", ["bot_name"]);
     const siteName =
-      (rows ?? []).find((r: any) => r.key === "bot_name")?.value?.trim() || "RESELLIO";
+      (rows ?? []).find((r: any) => r.key === "bot_name")?.value?.trim() || "Qorix Store";
 
     const { sendResendEmail, getEmailBrand } = await import("@/lib/email/resend.server");
     const { logoUrl } = await getEmailBrand();
@@ -2125,7 +2230,11 @@ export const previewEmailTemplate = createServerFn({ method: "POST" })
         throw new Error("Unknown email template");
     }
 
-    const html = built.html;
+    // The real emails attach the logo as an inline cid image; browsers cannot
+    // load cid:, so the preview swaps in the same logo as a data URI.
+    const { EMAIL_LOGO_BASE64 } = await import("@/lib/email/logo-data");
+    const { EMAIL_LOGO_SRC } = await import("@/lib/email/resend.server");
+    const html = built.html.split(EMAIL_LOGO_SRC).join(`data:image/png;base64,${EMAIL_LOGO_BASE64}`);
 
     return { id: data.id, subject: built.subject, html, text: built.text };
 
@@ -2448,7 +2557,7 @@ export const listGatewayPayments = createServerFn({ method: "GET" })
     const since = new Date(Date.now() - data.days * 86400_000).toISOString();
     const sb = supabaseAdmin as any;
     const [dep, ord] = await Promise.all([
-      sb.from("binance_deposits").select("id,telegram_id,kind,network,amount_usdt,status,tx_id,created_at,meta")
+      sb.from("binance_deposits").select("id,telegram_id,kind,network,amount_usdt,status,tx_id,created_at,expires_at,meta")
         .eq("kind", data.gateway).gte("created_at", since).order("created_at", { ascending: false }).limit(1000),
       sb.from("orders").select("id,order_no,source,customer_email,customer_name,telegram_id,product_name,quantity,total,status,txid,payment_method,created_at")
         .ilike("payment_method", data.gateway === "eps" ? "eps%" : data.gateway === "oxapay" ? "oxapay%" : "bybit%").neq("source", "telegram")
@@ -2461,7 +2570,7 @@ export const listGatewayPayments = createServerFn({ method: "GET" })
         who: d.telegram_id ? String(d.telegram_id) : "—",
         what: d.meta?.order_id ? "Order checkout" : "Wallet deposit",
         method: d.network ? String(d.network).toUpperCase() : null,
-        amount: Number(d.amount_usdt ?? 0), status: String(d.status), tx: d.tx_id ?? null, time: d.created_at,
+        amount: Number(d.amount_usdt ?? 0), status: d.status === "pending" && !paymentAttemptOpen(d) ? "expired" : String(d.status), tx: d.tx_id ?? null, time: d.created_at,
       })),
       ...(ord.data ?? []).map((o: any) => ({
         key: `o-${o.id}`, source: o.source === "reseller" ? "Reseller" : "Website", ref: `#${o.order_no ?? o.id}`,
@@ -2499,4 +2608,108 @@ export const sendLiveUpdateTest = createServerFn({ method: "POST" })
     await assertAdmin(context);
     const { sendLiveTestPost } = await import("@/lib/live-update.server");
     return sendLiveTestPost(data.kind);
+  });
+
+/** Sidebar badges: reseller applications awaiting approval, pending manual payments, open gateway deposits. */
+export const countPendingApprovals = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const sb = (context as any).supabase;
+    const since = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+    const [apps, pays, deps, refs] = await Promise.all([
+      sb.from("reseller_applications").select("id", { count: "exact", head: true }).eq("status", "pending"),
+      sb.from("payment_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
+      sb.from("binance_deposits").select("id", { count: "exact", head: true }).eq("status", "pending").gte("created_at", since),
+      sb.from("referral_reward_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    ]);
+    return { resellers: apps.count ?? 0, payments: pays.count ?? 0, gateways: deps.count ?? 0, referralRequests: refs.count ?? 0 };
+  });
+
+/* --------------------------------------------------- referral commissions */
+
+const REFCOMM_PAGE = 25;
+
+/** Admin view of every referral commission: who referred whom, the profit it came from and what was paid. */
+export const listReferralCommissions = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { q?: string; status?: string; page?: number }) => ({
+    q: String(d.q ?? "").trim().slice(0, 60),
+    status: ["all", "credited", "reversed", "skipped"].includes(String(d.status ?? "all"))
+      ? String(d.status ?? "all")
+      : "all",
+    page: Math.max(0, Math.min(200, Math.floor(Number(d.page ?? 0)) || 0)),
+  }))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const sb = (context as any).supabase;
+    const from = data.page * REFCOMM_PAGE;
+
+    let query = sb
+      .from("referral_commissions")
+      .select(
+        "id, order_id, order_no, channel, referrer_user_id, referrer_telegram_id, buyer_user_id, buyer_telegram_id, percent, amount, wallet_amount, admin_profit, product_name, status, reason, reversed_amount, created_at, reversed_at, orders(product_name)",
+        { count: "exact" },
+      )
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false });
+
+    if (data.status !== "all") query = query.eq("status", data.status);
+    if (data.q) {
+      const term = data.q.replace(/[,()]/g, "");
+      query = /^\d+$/.test(term)
+        ? query.or(`referrer_telegram_id.eq.${term},buyer_telegram_id.eq.${term},order_no.eq.${term}`)
+        : query.ilike("product_name", `%${term}%`);
+    }
+
+    const [pageRes, credited, reversed, skipped] = await Promise.all([
+      query.range(from, from + REFCOMM_PAGE - 1),
+      sb.from("referral_commissions").select("id", { count: "exact", head: true }).eq("status", "credited"),
+      sb.from("referral_commissions").select("id", { count: "exact", head: true }).eq("status", "reversed"),
+      sb.from("referral_commissions").select("id", { count: "exact", head: true }).eq("status", "skipped"),
+    ]);
+    if (pageRes.error) throw new Error("Could not load referral commissions.");
+
+    const rows = (pageRes.data ?? []) as any[];
+    const telegramIds = Array.from(
+      new Set(rows.flatMap((r) => [r.referrer_telegram_id, r.buyer_telegram_id]).filter((v: any) => v != null && Number(v) > 0)),
+    );
+    const profileIds = Array.from(
+      new Set(rows.flatMap((r) => [r.referrer_user_id, r.buyer_user_id]).filter(Boolean)),
+    );
+
+    const [bots, people] = await Promise.all([
+      telegramIds.length
+        ? sb.from("bot_users").select("telegram_id, username, first_name").in("telegram_id", telegramIds.slice(0, 100))
+        : Promise.resolve({ data: [] as any[] }),
+      profileIds.length
+        ? sb.from("profiles").select("id, full_name, email").in("id", profileIds.slice(0, 100))
+        : Promise.resolve({ data: [] as any[] }),
+    ]);
+
+    const botMap: Record<string, string> = {};
+    for (const b of (bots.data ?? []) as any[]) {
+      botMap[String(b.telegram_id)] = b.username ? `@${b.username}` : String(b.first_name || b.telegram_id);
+    }
+    const personMap: Record<string, string> = {};
+    for (const p of (people.data ?? []) as any[]) {
+      personMap[String(p.id)] = p.full_name || p.email || String(p.id).slice(0, 8);
+    }
+    const label = (userId: any, telegramId: any) =>
+      (userId && personMap[String(userId)]) ||
+      (telegramId != null && botMap[String(telegramId)]) ||
+      "—";
+
+    return {
+      rows: rows.map((r) => ({
+        ...r,
+        product_name: r.product_name ?? r.orders?.product_name ?? null,
+        referrer_label: label(r.referrer_user_id, r.referrer_telegram_id),
+        buyer_label: label(r.buyer_user_id, r.buyer_telegram_id),
+      })),
+      total: pageRes.count ?? rows.length,
+      page: data.page,
+      pageSize: REFCOMM_PAGE,
+      stats: { credited: credited.count ?? 0, reversed: reversed.count ?? 0, skipped: skipped.count ?? 0 },
+    };
   });

@@ -10,14 +10,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { useMobileTemplate } from "@/components/mobile/BotFrame";
+import { BotProfile } from "@/components/mobile/BotAccount";
 
 export const Route = createFileRoute("/_authenticated/account/profile")({
   head: () => ({
     meta: [
-      { title: "Profile settings — RESELLIO" },
-      { name: "description", content: "Update your RESELLIO display name and change your account password." },
+      { title: "Profile settings — QORIX Store" },
+      { name: "description", content: "Update your QORIX Store display name and change your account password." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "Profile settings — RESELLIO" },
+      { property: "og:title", content: "Profile settings — QORIX Store" },
       { property: "og:description", content: "Manage your account details." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -27,6 +29,11 @@ export const Route = createFileRoute("/_authenticated/account/profile")({
 });
 
 function ProfilePage() {
+  if (useMobileTemplate()) return <BotProfile />;
+  return <BasicProfile />;
+}
+
+function BasicProfile() {
   const fetchAccount = useServerFn(getMyAccount);
   const save = useServerFn(updateMyProfile);
   const { data, refetch } = useQuery({ queryKey: ["my-account"], queryFn: () => fetchAccount() });

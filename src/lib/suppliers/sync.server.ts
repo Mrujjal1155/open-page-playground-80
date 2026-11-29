@@ -6,6 +6,7 @@
  * (bot_settings key `supplier_alerts`) so the admin bell can show them, and
  * posts BACK IN STOCK cards to the Telegram channel for listed products.
  */
+import { shouldSyncSupplierItem } from "./sync-scope";
 import {
   supplierProducts,
   sellPrice,
@@ -107,6 +108,7 @@ type NotifyItem =
   | ({ t: "restock"; qty: number } & NotifyBase)
   | ({ t: "low"; stock: number } & NotifyBase)
   | ({ t: "new" } & NotifyBase)
+  | ({ t: "still"; stock: number } & NotifyBase)
   | ({ t: "price"; old_price: number; new_price: number } & NotifyBase)
   | ({ t: "flash" | "flash_end"; old_price: number; new_price: number } & NotifyBase);
 
@@ -155,7 +157,6 @@ const SUPPLIER_TIMEOUT_MS = 12_000;
 /** Push-webhook registration is verified this often, not on every tick. */
 const WEBHOOK_CHECK_MS = 10 * 60_000;
 /** Supplier announcements are polled this often. */
-const ANNOUNCE_CHECK_MS = 5 * 60_000;
 
 
 async function readJsonSetting(sb: any, key: string): Promise<any[]> {
@@ -188,54 +189,6 @@ async function dueEvery(sb: any, key: string, everyMs: number): Promise<boolean>
   if (Number.isFinite(last) && Date.now() - last < everyMs) return false;
   await sb.from("bot_settings").upsert({ key, value: new Date().toISOString() }, { onConflict: "key" });
   return true;
-}
-
-/**
- * Poll suppliers that publish announcements and forward new ones to the bot's
- * announcement channel. A supplier without an announcement endpoint is marked
- * unsupported after the first probe so we never call it again.
- */
-async function syncSupplierAnnouncements(sb: any, suppliers: any[]) {
-  if (!suppliers.length) return;
-  if (!(await dueEvery(sb, "supplier_announce_check_at", ANNOUNCE_CHECK_MS))) return;
-
-  const { supplierAnnouncements } = await import("./api.server");
-  const { announceSupplierNotice } = await import("@/lib/bot/engine.server");
-
-  for (const s of suppliers) {
-    const supportKey = `supplier_announce_supported:${s.id}`;
-    const { data: flag } = await sb.from("bot_settings").select("value").eq("key", supportKey).maybeSingle();
-    if (String((flag as any)?.value ?? "") === "no") continue;
-
-    let list: Awaited<ReturnType<typeof supplierAnnouncements>> = null;
-    try {
-      list = await withTimeout(supplierAnnouncements(s), 8_000, `${s.name} announcements`);
-    } catch (error) {
-      console.error(`Announcement read failed for ${s.name}:`, error);
-      continue;
-    }
-    if (list === null) {
-      await sb.from("bot_settings").upsert({ key: supportKey, value: "no" }, { onConflict: "key" });
-      continue;
-    }
-    await sb.from("bot_settings").upsert({ key: supportKey, value: "yes" }, { onConflict: "key" });
-
-    const seenKey = `supplier_announce_seen:${s.id}`;
-    const seen = new Set<string>((await readJsonSetting(sb, seenKey)).map((v: any) => String(v)));
-    const fresh = list.filter((a) => !seen.has(a.id)).slice(0, 5);
-    if (!seen.size) {
-      // First look: remember what exists instead of replaying old notices.
-      await writeJsonSetting(sb, seenKey, list.map((a) => a.id).slice(0, 200));
-      continue;
-    }
-    for (const a of fresh) {
-      await announceSupplierNotice(s.name, a.title, a.body).catch((error) =>
-        console.error("Supplier announcement post failed:", error),
-      );
-      seen.add(a.id);
-    }
-    if (fresh.length) await writeJsonSetting(sb, seenKey, Array.from(seen).slice(-200));
-  }
 }
 
 async function appendLog(sb: any, entries: any[]) {
@@ -271,7 +224,7 @@ async function enqueueNotifications(sb: any, supplierId: string, items: NotifyIt
       _kind: item.t === "low" && Number((item as any).stock ?? 0) <= 0 ? "out" : item.t,
       _source: supplierId === MANUAL_QUEUE_ID ? "manual" : `supplier:${supplierId}`,
       _added_qty: item.t === "restock" ? item.qty : 0,
-      _stock: item.t === "low" ? item.stock : 0,
+      _stock: item.t === "low" || item.t === "still" ? item.stock : 0,
       _old_price: hasPrice ? (item as any).old_price : null,
       _new_price: hasPrice ? (item as any).new_price : null,
     });
@@ -315,10 +268,18 @@ export async function enqueueNewProduct(sb: any, productId: string, source: stri
   ]);
 }
 
+/** Admin pressed Alert → one "STILL AVAILABLE" card through the same durable queue. */
+export async function enqueueStillAvailable(sb: any, productId: string, stock: number, actionId: string = crypto.randomUUID()) {
+  if (!productId || !(stock > 0)) return;
+  await enqueueNotifications(sb, MANUAL_QUEUE_ID, [
+    { t: "still", stock, product_id: productId, event_id: `still:admin:${productId}:${actionId}`, at: Date.now() } as NotifyItem,
+  ]);
+}
+
 /** Admin changed a product's customer price → one durable price card (up or down). */
 export async function enqueuePriceChange(sb: any, productId: string, oldPrice: number, newPrice: number, actionId: string = crypto.randomUUID()) {
   if (!productId || !Number.isFinite(oldPrice) || !Number.isFinite(newPrice)) return;
-  if (Math.abs(oldPrice - newPrice) < 0.005 || oldPrice <= 0) return;
+  if (Math.abs(oldPrice - newPrice) < 0.0001 || oldPrice <= 0) return;
   await enqueueNotifications(sb, MANUAL_QUEUE_ID, [
     {
       t: "price",
@@ -334,7 +295,7 @@ export async function enqueuePriceChange(sb: any, productId: string, oldPrice: n
 
 
 async function drainNotificationEvents(sb: any, budget: { cards: number; until?: number }) {
-  const { notifyRestock, announceLowStock, announceNewProduct, announcePriceChange, announceProductRemoved } = await import(
+  const { notifyRestock, announceLowStock, announceNewProduct, announcePriceChange, announceProductRemoved, announceStillAvailable } = await import(
     "@/lib/bot/engine.server"
   );
   const log: any[] = [];
@@ -409,10 +370,18 @@ async function drainNotificationEvents(sb: any, budget: { cards: number; until?:
         await sb.rpc("finish_stock_notification", { _id: item.id, _delivered: true, _error: null });
         continue;
       }
+      // A supplier can be switched off after an alert was queued. Do not send
+      // that product card or reseller event while its supplier remains disabled.
+      const { supplierProductEnabled } = await import("@/lib/suppliers/visibility-guard.server");
+      if (!(await supplierProductEnabled(sb, prod))) {
+        await sb.rpc("finish_stock_notification", { _id: item.id, _delivered: true, _error: null });
+        continue;
+      }
       const isFlashKind = item.kind === "flash" || item.kind === "flash_end";
       const send = async () => {
         if (item.kind === "removed") return await announceProductRemoved(prod, progress);
         if (item.kind === "restock") return await notifyRestock(item.product_id, item.added_qty, progress);
+        if (item.kind === "still") return await announceStillAvailable(prod, Number(item.stock ?? 0), progress);
         if (item.kind === "low" || item.kind === "out") return await announceLowStock(prod, item.stock, progress);
         if (item.kind === "price") return await announcePriceChange(prod, item.old_price, item.new_price, progress);
         if (isFlashKind) {
@@ -436,7 +405,7 @@ async function drainNotificationEvents(sb: any, budget: { cards: number; until?:
         } catch (e) {
           console.error("API user flash notice failed:", e);
         }
-      } else if (item.kind !== "removed" && prod && (prod as any).is_active !== false) {
+      } else if (item.kind !== "removed" && item.kind !== "still" && prod && (prod as any).is_active !== false) {
         const { pushResellerEvent } = await import("@/lib/reseller/webhook.server");
         await pushResellerEvent(
           item.kind === "out" ? "out" : (item.kind as any),
@@ -609,7 +578,7 @@ export async function syncSupplierCore(
   if (!claimed) return { ok: true, message: "Sync already running", added: 0, restocked: 0, checked: 0, priceChanges: 0, lowOrOut: 0 };
   try {
     // Manual admin runs and webhook-triggered runs always do the full pipeline.
-    return await syncSupplierCoreUnlocked(sb, s, Boolean(opts.force || opts.wait));
+    return await syncSupplierCoreUnlocked(sb, s, Boolean(opts.force || opts.wait), Boolean(opts.wait));
   } finally {
     await releaseSupplierSync(sb, String(s.id));
   }
@@ -877,8 +846,17 @@ async function retireMissingSupplierItems(
 }
 
 
-async function syncSupplierCoreUnlocked(sb: any, s: SupplierRow & Record<string, any>, force = false) {
+async function syncSupplierCoreUnlocked(sb: any, s: SupplierRow & Record<string, any>, force = false, fullCatalogue = false) {
   const startedAtMs = Date.now();
+  // Automatic runs skip suppliers with nothing on sale:
+  // no catalogue download, no database work. Admin manual sync always runs.
+  if (!fullCatalogue) {
+    const { count: liveCount } = await sb
+      .from("products").select("id", { count: "exact", head: true }).eq("supplier_id", s.id).eq("is_active", true);
+    if ((liveCount ?? 1) === 0) {
+      return { ok: true, message: "No active products", added: 0, restocked: 0, checked: 0, priceChanges: 0, lowOrOut: 0 };
+    }
+  }
   // Stamped BEFORE the API call: the database refuses to apply a response that
   // was read earlier than the snapshot it already holds, so a slow/late reply
   // can never overwrite fresher data.
@@ -967,8 +945,14 @@ async function syncSupplierCoreUnlocked(sb: any, s: SupplierRow & Record<string,
 
 
 
+  // Only sold (active, listed) items are synced.
+  const activeProductIds = new Set<string>(
+    (linkedProducts ?? []).filter((r: any) => r.is_active === true).map((r: any) => String(r.id)),
+  );
+
   for (const p of uniqueRemote) {
     const prev = byExt.get(String(p.external_id));
+    if (!fullCatalogue && !shouldSyncSupplierItem(prev, activeProductIds)) continue;
     const row = {
       supplier_id: s.id,
       external_id: p.external_id,
@@ -1159,7 +1143,7 @@ async function syncSupplierCoreUnlocked(sb: any, s: SupplierRow & Record<string,
           new_price: price,
           event_id: `flash_end:${pid}:${liveRow?.flash_ends_at}`,
         });
-      } else if (Number.isFinite(livePrice) && Math.abs(livePrice - Number(price)) >= 0.01) {
+      } else if (Number.isFinite(livePrice) && Math.abs(livePrice - Number(price)) >= 0.0001) {
         // Real selling-price change on a live product → its own card. Compared
         // against the stored product price, so repeating the same catalogue
         // response never re-announces the same price.
@@ -1172,9 +1156,9 @@ async function syncSupplierCoreUnlocked(sb: any, s: SupplierRow & Record<string,
       }
 
 
-      // Announce when the product comes back from zero AND when the supplier
-      // tops up an already-listed product, so the channel gets live updates.
-      if ((wasOut && nowIn) || grew) {
+      // Announce only when the product comes back from zero; small supplier
+      // top-ups on an in-stock product would flood groups with repeat cards.
+      if (wasOut && nowIn) {
         restockPosts.push({
           product_id: prev.product_id,
           qty: Math.max(1, Number(p.stock) - Number(prev.stock ?? 0)),
@@ -1184,14 +1168,13 @@ async function syncSupplierCoreUnlocked(sb: any, s: SupplierRow & Record<string,
       }
 
       // Stock dropping inside the alert zone (or hitting zero) gets its own card.
-      // Any real drop that leaves the product at/below the threshold counts —
-      // not only the first crossing — so "almost gone" style updates (3 → 2)
-      // still reach the channel. The per-product cooldown stops repeats.
+      // "Almost gone" fires once, only when stock crosses from above the
+      // threshold to at/below it; it re-arms after stock rises above again.
       const prevStock = Number(prev.stock ?? 0);
       const nowStock = Number(p.stock ?? 0);
       if (nowStock <= 0 && prevStock > 0) {
         lowPosts.push({ product_id: prev.product_id, stock: 0, event_id: `low:${transitionId}` });
-      } else if (nowStock > 0 && nowStock < prevStock && nowStock <= lowThreshold) {
+      } else if (nowStock > 0 && prevStock > lowThreshold && nowStock <= lowThreshold) {
         lowPosts.push({ product_id: prev.product_id, stock: nowStock, event_id: `low:${transitionId}` });
       }
 
@@ -1393,11 +1376,6 @@ export async function syncAllSuppliers() {
     );
   }
 
-  // Supplier announcements (only for APIs that expose them) go out as bot
-  // messages; probing is cheap and self-disables for suppliers without one.
-  await syncSupplierAnnouncements(db, sups ?? []).catch((error) =>
-    console.error("Supplier announcement sync failed:", error),
-  );
 
   let added = 0;
   let restocked = 0;
@@ -1410,7 +1388,12 @@ export async function syncAllSuppliers() {
   // reading four full catalogues (hundreds of products) in one worker run is
   // what used to blow the platform's CPU/subrequest budget, killing the run
   // before anything was written. One supplier going down never stops the rest.
-  const batch = (sups ?? []).slice(0, SUPPLIERS_PER_RUN);
+  // Only suppliers with at least one active store product take a slot. A
+  // skipped supplier keeps its old last_synced_at, so leaving it in the
+  // oldest-first queue would starve every supplier that actually sells.
+  const { data: liveRows } = await db.from("products").select("supplier_id").eq("is_active", true).not("supplier_id", "is", null);
+  const liveSupplierIds = new Set((liveRows ?? []).map((r: any) => String(r.supplier_id)));
+  const batch = (sups ?? []).filter((s: any) => liveSupplierIds.has(String(s.id))).slice(0, SUPPLIERS_PER_RUN);
   const results = await Promise.allSettled(
     batch.map((s: any) => withTimeout(syncSupplierCore(db, s), SUPPLIER_TIMEOUT_MS, `${s.name} sync`)),
   );

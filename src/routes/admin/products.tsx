@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { EMPTY_MANUAL_INPUT, type ManualInputConfig } from "@/lib/manual-input";
+import { normalizeInputFields, type CustomerInputField, type CustomerInputType } from "@/lib/reseller/customer-inputs";
 import { ArrowDown, ArrowLeft, ArrowUp, Boxes, Check, EyeOff, Filter, FolderTree, Pencil, PlusCircle, Search, Sparkles, X } from "lucide-react";
 import { categoryNameSchema, moveCategoryToPosition } from "@/lib/category-edit";
 import {
@@ -17,6 +18,7 @@ import {
   saveManualInput,
   reorderCategories,
   saveCategory,
+  saveBotSettings,
   saveCategoryProducts,
   saveProduct,
   setProductActive,
@@ -25,6 +27,7 @@ import {
 } from "@/lib/admin.functions";
 
 import { AdminShell, money } from "@/components/AdminShell";
+import { sendStillAvailableAlert } from "@/lib/alerts.functions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,6 +43,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { brandFallbackOnError } from "@/components/SmartImage";
 import { Switch } from "@/components/ui/switch";
+import { categoryBannerKey, categoryDescriptionKey } from "@/lib/bot/simple-shop";
 
 export const Route = createFileRoute("/admin/products")({
   head: () => ({
@@ -70,6 +74,7 @@ const EMPTY = {
   api_price: "" as string | number,
   cost_price: "" as string | number,
   manual_stock: "" as string | number,
+  customer_input_fields: [] as CustomerInputField[],
   preorder_enabled: false,
   preorder_percent: 5 as string | number,
   supplier_id: "" as string,
@@ -224,6 +229,16 @@ function ProductsPage() {
 
   const fetchSettings = useServerFn(getBotSettings);
   const settingsQ = useQuery({ queryKey: ["bot-settings-icons"], queryFn: () => fetchSettings() });
+  const saveSettings = useServerFn(saveBotSettings);
+  const [bannerEdit, setBannerEdit] = useState<{ id: string; url: string; description: string } | null>(null);
+  const bannerMut = useMutation({
+    mutationFn: async () => {
+      if (!bannerEdit) return;
+      await saveSettings({ data: { values: { [categoryBannerKey(bannerEdit.id)]: bannerEdit.url.trim(), [categoryDescriptionKey(bannerEdit.id)]: bannerEdit.description.trim() } } });
+    },
+    onSuccess: () => { setBannerEdit(null); qc.invalidateQueries({ queryKey: ["bot-settings-icons"] }); toast.success("Category bot banner saved"); },
+    onError: (e: Error) => toast.error(e.message),
+  });
   const storedIcon = String((settingsQ.data as any)?.ui_icon_prod_icon_default ?? "");
   const [icon, setIcon] = useState<{ emoji: string; id: string; scope: string } | null>(null);
   const iconState = icon ?? {
@@ -253,6 +268,12 @@ function ProductsPage() {
 
   const setActive = useServerFn(setProductActive);
   const setCustomerAlerts = useServerFn(setProductCustomerAlerts);
+  const sendStillAlert = useServerFn(sendStillAvailableAlert);
+  const stillMut = useMutation({
+    mutationFn: (productId: string) => sendStillAlert({ data: { productId } }),
+    onSuccess: (r) => toast.success(`Alert queued · ${r.stock} in stock`),
+    onError: (e: Error) => toast.error(e.message),
+  });
   const alertsMut = useMutation({
     mutationFn: (v: { id: string; enabled: boolean }) => setCustomerAlerts({ data: v }),
     onSuccess: () => { refresh(); toast.success("Customer alerts saved"); },
@@ -332,6 +353,7 @@ function ProductsPage() {
           is_active: form.is_active,
           customer_alerts_enabled: form.customer_alerts_enabled,
           sort_order: Number(form.sort_order),
+          customer_input_fields: form.customer_input_fields,
           ...(form.id && form.supplier_id
             ? { price_override: form.price_override === "" ? null : Number(form.price_override) }
             : {}),
@@ -382,6 +404,7 @@ function ProductsPage() {
       api_price: (p as any).api_price ?? "",
       cost_price: (p as any).cost_price ?? "",
       manual_stock: p.delivery_type === "manual" && (p as any).manual_stock_limited ? Number((p as any).stock ?? 0) : "",
+      customer_input_fields: normalizeInputFields((p as any).customer_input_fields).fields,
       preorder_enabled: Boolean((p as any).preorder_enabled),
       preorder_percent: (p as any).preorder_percent ?? 5,
       supplier_id: p.supplier_id ?? "",
@@ -575,6 +598,7 @@ function ProductsPage() {
                 </span>
                 <div className="flex flex-wrap gap-1">
                   <Button size="sm" variant="outline" title="Edit category name" onClick={() => setCategoryEdit({ id: c.id, name: c.name })}><Pencil className="mr-1 h-3.5 w-3.5" />Edit</Button>
+                  <Button size="sm" variant="outline" disabled={settingsQ.isPending || settingsQ.isError} onClick={() => setBannerEdit(bannerEdit?.id === c.id ? null : { id: c.id, url: settingsQ.data?.[categoryBannerKey(c.id)] ?? "", description: settingsQ.data?.[categoryDescriptionKey(c.id)] ?? "" })}>Bot banner</Button>
                   <Button
                     size="sm"
                     variant="outline"
@@ -618,6 +642,18 @@ function ProductsPage() {
                     <Button size="sm" variant="ghost" onClick={() => setLogoUrl("")}>
                       Remove logo
                     </Button>
+                  </div>
+                </div>
+              )}
+              {bannerEdit && bannerEdit.id === c.id && (
+                <div className="mt-3 space-y-2">
+                  <Label>Simple Shop category banner · 1920×691</Label>
+                  <ImageUploadField value={bannerEdit.url} onChange={url => setBannerEdit({ ...bannerEdit, url })} placeholder="https://… banner image" />
+                  <Label>Category description</Label>
+                  <Textarea maxLength={500} value={bannerEdit.description} onChange={e => setBannerEdit({ ...bannerEdit, description: e.target.value })} />
+                  <div className="flex gap-2">
+                    <Button size="sm" disabled={bannerMut.isPending} onClick={() => bannerMut.mutate()}>Save bot banner</Button>
+                    <Button size="sm" variant="outline" disabled={bannerMut.isPending} onClick={() => setBannerEdit({ ...bannerEdit, url: "" })}>Remove banner</Button>
                   </div>
                 </div>
               )}
@@ -700,7 +736,7 @@ function ProductsPage() {
           <Label>Price</Label>
           <Input
             type="number"
-            step="0.01"
+            step="any"
             value={form.price}
             onChange={(e) => setForm({ ...form, price: Number(e.target.value) })}
           />
@@ -709,7 +745,7 @@ function ProductsPage() {
           <Label>Old price (optional)</Label>
           <Input
             type="number"
-            step="0.01"
+            step="any"
             value={form.old_price}
             onChange={(e) => setForm({ ...form, old_price: e.target.value })}
           />
@@ -718,7 +754,7 @@ function ProductsPage() {
           <Label>API user price (optional)</Label>
           <Input
             type="number"
-            step="0.01"
+            step="any"
             placeholder="default (reseller discount)"
             value={form.api_price}
             onChange={(e) => setForm({ ...form, api_price: e.target.value })}
@@ -732,7 +768,7 @@ function ProductsPage() {
             <Label>Our cost per unit (USD)</Label>
             <Input
               type="number"
-              step="0.01"
+              step="any"
               min="0"
               placeholder="e.g. 1.20"
               value={form.cost_price}
@@ -748,7 +784,7 @@ function ProductsPage() {
             <Label>Custom price (supplier override)</Label>
             <Input
               type="number"
-              step="0.01"
+              step="any"
               placeholder="auto (percentage)"
               value={form.price_override}
               onChange={(e) => setForm({ ...form, price_override: e.target.value })}
@@ -869,6 +905,10 @@ function ProductsPage() {
             )}
           </div>
         )}
+        <BuyerFieldsEditor
+          fields={form.customer_input_fields}
+          onChange={(customer_input_fields) => setForm({ ...form, customer_input_fields })}
+        />
         <div className="space-y-1 sm:col-span-2">
           <Label>Website image — upload or URL (website only, never sent to the bot)</Label>
           <ImageUploadField
@@ -1165,6 +1205,25 @@ function ProductsPage() {
                         Take accounts
                       </Button>
                     )}
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button size="sm" variant="outline" disabled={p.is_active === false || Number(p.stock) <= 0 || stillMut.isPending}>
+                          Alert
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Send “STILL AVAILABLE” alert?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            {p.name} · {money(p.price)} · {p.stock} in stock. This goes to every bot customer and every group/channel. It cannot be undone once sent.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => stillMut.mutate(p.id)}>Send alert</AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                     <Button size="sm" variant="outline" onClick={() => setSalesFor({ id: p.id, name: p.name })}>
                       Sales
                     </Button>
@@ -1314,6 +1373,40 @@ function TopProductLists({ products }: { products: any[] }) {
       </div>
       {kind === "vault" && <p className="text-sm text-muted-foreground">Products picked here appear in the bot's secret "Reseller Vault" button, in this serial order. Sold-out picks stay listed and are marked.</p>}
       <TelegramTopProducts key={kind} kind={kind} products={products} />
+    </div>
+  );
+}
+
+function BuyerFieldsEditor({ fields, onChange }: { fields: CustomerInputField[]; onChange: (f: CustomerInputField[]) => void }) {
+  const set = (i: number, patch: Partial<CustomerInputField>) => onChange(fields.map((f, j) => (j === i ? { ...f, ...patch } : f)));
+  return (
+    <div className="space-y-3 rounded-md border border-border bg-muted/40 p-3 sm:col-span-2">
+      <div>
+        <div className="text-sm font-semibold">Reseller API — buyer info to collect</div>
+        <p className="text-xs text-muted-foreground">Resellers see these fields in the API and must send them with the order. Empty = nothing asked.</p>
+      </div>
+      {fields.map((f, i) => (
+        <div key={i} className="grid gap-2 rounded-md border border-border bg-background p-2 sm:grid-cols-[1fr_1fr_140px_auto_auto] sm:items-center">
+          <Input placeholder="Label (e.g. Canva account email)" value={f.label} maxLength={80} onChange={(e) => set(i, { label: e.target.value })} />
+          <Input placeholder="key (e.g. canva_email)" value={f.key} maxLength={40} onChange={(e) => set(i, { key: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "") })} />
+          <select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={f.type} onChange={(e) => set(i, { type: e.target.value as CustomerInputType })}>
+            <option value="email">Email</option>
+            <option value="username">Username</option>
+            <option value="phone">Phone</option>
+            <option value="text">Text</option>
+          </select>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={f.required} onChange={(e) => set(i, { required: e.target.checked })} />
+            Required
+          </label>
+          <Button type="button" variant="ghost" size="sm" onClick={() => onChange(fields.filter((_, j) => j !== i))}>Remove</Button>
+        </div>
+      ))}
+      {fields.length < 10 && (
+        <Button type="button" variant="outline" size="sm" onClick={() => onChange([...fields, { key: fields.length ? `field_${fields.length + 1}` : "email", label: "", type: "email", required: true }])}>
+          + Add buyer field
+        </Button>
+      )}
     </div>
   );
 }

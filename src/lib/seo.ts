@@ -1,3 +1,4 @@
+import { priceFixed, usdPrice } from "@/lib/price-format";
 import { PRODUCTION_SITE_URL, productionUrlFor } from "@/lib/site-url";
 
 /** Strip markdown/HTML-ish noise and clamp to a meta-description length. */
@@ -23,20 +24,21 @@ export const ORGANIZATION_ID = `${PRODUCTION_SITE_URL}/#organization`;
 export const WEBSITE_ID = `${PRODUCTION_SITE_URL}/#website`;
 
 /** Sitewide Organization + WebSite graph, used by Google and AI answer engines. */
-export function siteJsonLd(logo?: string) {
+export function siteJsonLd() {
   return {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "Organization",
         "@id": ORGANIZATION_ID,
-        name: "RESELLIO",
-        alternateName: "RESELLIO Digital Marketplace",
+        name: "QORIX STORE",
+        alternateName: "qorixlab.com",
         url: `${PRODUCTION_SITE_URL}/`,
-        sameAs: [`${PRODUCTION_SITE_URL}/`, "https://t.me/Resellio_bot"],
-        ...(logo && /^https:\/\//.test(logo) ? { logo } : {}),
+        sameAs: [`${PRODUCTION_SITE_URL}/`, "https://t.me/QORIX3_bot"],
+        logo: productionUrlFor("/favicon.png"),
+        image: productionUrlFor("/og-image.png"),
         description:
-          "RESELLIO sells digital subscriptions — AI, developer, SEO, streaming, VPN and creative apps — with automatic delivery after payment on the website and in the Telegram bot @Resellio_bot.",
+          "QORIX STORE sells digital subscriptions — AI, developer, SEO, streaming, VPN and creative apps — with automatic delivery after payment on the website and in the Telegram bot @QORIX3_bot.",
         contactPoint: [
           {
             "@type": "ContactPoint",
@@ -50,7 +52,7 @@ export function siteJsonLd(logo?: string) {
         "@type": "WebSite",
         "@id": WEBSITE_ID,
         url: `${PRODUCTION_SITE_URL}/`,
-        name: "RESELLIO",
+        name: "QORIX STORE",
         publisher: { "@id": ORGANIZATION_ID },
         inLanguage: "en",
         potentialAction: {
@@ -84,7 +86,7 @@ export function breadcrumbJsonLd(trail: Array<[string, string]>) {
 export function catalogPriceRange(products: Array<{ price?: number | string | null }>): string | null {
   const prices = products.map((p) => Number(p.price)).filter((n) => Number.isFinite(n) && n > 0);
   if (!prices.length) return null;
-  const fmt = (n: number) => `$${n.toFixed(2)}`;
+  const fmt = (n: number) => usdPrice(n);
   const min = Math.min(...prices);
   const max = Math.max(...prices);
   return min === max ? fmt(min) : `${fmt(min)} – ${fmt(max)}`;
@@ -96,7 +98,7 @@ export function storeJsonLd(priceRange: string | null) {
     "@context": "https://schema.org",
     "@type": "OnlineStore",
     "@id": `${PRODUCTION_SITE_URL}/#store`,
-    name: "RESELLIO",
+    name: "QORIX STORE",
     url: `${PRODUCTION_SITE_URL}/`,
     parentOrganization: { "@id": ORGANIZATION_ID },
     currenciesAccepted: "USD",

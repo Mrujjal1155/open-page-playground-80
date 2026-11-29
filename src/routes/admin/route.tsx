@@ -7,17 +7,15 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import { AdminThemeSelector } from "@/components/admin/AdminThemeSelector";
-import { BrandLogo } from "@/components/BrandLogo";
-import { useSiteContent } from "@/lib/use-site-content";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Admin Console — RESELLIO" },
-      { name: "description", content: "Private administration console for RESELLIO operators." },
+      { title: "Admin Console — QORIX Store" },
+      { name: "description", content: "Private administration console for QORIX Store operators." },
       { name: "robots", content: "noindex, nofollow" },
-      { property: "og:title", content: "Admin Console — RESELLIO" },
+      { property: "og:title", content: "Admin Console — QORIX Store" },
       { property: "og:description", content: "Private administration console." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -62,7 +60,6 @@ function AdminGate() {
 }
 
 function AdminLogin({ denied }: { denied: boolean }) {
-  const { v } = useSiteContent();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -85,8 +82,7 @@ function AdminLogin({ denied }: { denied: boolean }) {
       <Card className="admin-panel w-full max-w-sm border-0">
         <CardHeader>
           <div className="mb-2 flex justify-end"><AdminThemeSelector /></div>
-          <BrandLogo src={v("site_brand_logo")} name={v("site_brand_name")} className="mb-3 h-12 w-auto max-w-full object-contain self-start" />
-          <CardTitle>RESELLIO Admin</CardTitle>
+          <CardTitle>Admin console</CardTitle>
           <CardDescription>
             {denied
               ? "This account has no admin access. Sign in with an operator account."

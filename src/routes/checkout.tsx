@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import {
@@ -15,11 +15,18 @@ import {
   Wallet,
 } from "lucide-react";
 
-import { getStoreProduct, getStorePayInfo, placeWebsiteOrder } from "@/lib/shop.functions";
-import { getEpsStatus, startEpsCheckout } from "@/lib/eps.functions";
-import { getOxapayStatus, startOxapayCheckout } from "@/lib/oxapay.functions";
+import { getStoreProduct, getStorePayInfo, getProductBulkTiers, placeWebsiteOrder, placeConnectedWebsiteOrder } from "@/lib/shop.functions";
+import { bulkUnitFromRows } from "@/lib/bulk-discount";
+import { getWebWallet, purchaseWithWebWallet } from "@/lib/web-wallet.functions";
+import { canPayCheckoutWallet } from "@/lib/wallet-checkout";
+import { supabase } from "@/integrations/supabase/client";
+import { getEpsStatus, startEpsCheckout, startConnectedEpsCheckout } from "@/lib/eps.functions";
+import { getOxapayStatus, startOxapayCheckout, startConnectedOxapayCheckout } from "@/lib/oxapay.functions";
 import { StoreShell, priceTag } from "@/components/StoreShell";
 import { CategoryIcon } from "@/components/CategoryIcon";
+import { useMobileTemplate } from "@/components/mobile/BotFrame";
+import { BotCheckout } from "@/components/mobile/BotCheckout";
+import { Landmark } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -38,12 +45,12 @@ type Step = (typeof STEPS)[number];
 export const Route = createFileRoute("/checkout")({
   head: () => ({
     meta: [
-      { title: "Checkout — RESELLIO" },
+      { title: "Checkout — QORIX Store" },
       {
         name: "description",
         content: "Step-by-step secure checkout: enter your details, pay with Binance Pay or USDT, then confirm your order.",
       },
-      { property: "og:title", content: "Checkout — RESELLIO" },
+      { property: "og:title", content: "Checkout — QORIX Store" },
       { property: "og:description", content: "Step-by-step secure crypto checkout for premium digital products." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -54,7 +61,7 @@ export const Route = createFileRoute("/checkout")({
   }),
   validateSearch: (search: Record<string, unknown>) => ({
     id: String(search["id"] ?? ""),
-    qty: Math.max(1, Math.min(20, Math.floor(Number(search["qty"] ?? 1) || 1))),
+    qty: Math.max(1, Math.min(100000, Math.floor(Number(search["qty"] ?? 1) || 1))),
     step: (STEPS.includes(search["step"] as Step) ? (search["step"] as Step) : "details") as Step,
   }),
   component: CheckoutPage,
@@ -81,11 +88,24 @@ function CheckoutPage() {
   const fetchProduct = useServerFn(getStoreProduct);
   const fetchPay = useServerFn(getStorePayInfo);
   const submit = useServerFn(placeWebsiteOrder);
+  const submitConnected = useServerFn(placeConnectedWebsiteOrder);
+  const fetchWallet = useServerFn(getWebWallet);
+  const purchaseWallet = useServerFn(purchaseWithWebWallet);
+  const qc = useQueryClient();
+  const [walletRequest, setWalletRequest] = useState("");
+  useEffect(() => {
+    const key = `wallet-checkout:${id}:${qty}`;
+    const request = sessionStorage.getItem(key) || crypto.randomUUID();
+    sessionStorage.setItem(key, request); setWalletRequest(request);
+  }, [id, qty]);
   const fetchEps = useServerFn(getEpsStatus);
   const startEps = useServerFn(startEpsCheckout);
   const fetchOxa = useServerFn(getOxapayStatus);
   const startOxa = useServerFn(startOxapayCheckout);
+  const startConnectedEps = useServerFn(startConnectedEpsCheckout);
+  const startConnectedOxa = useServerFn(startConnectedOxapayCheckout);
   const { money, usd, currency } = usePrefs();
+  const mobile = useMobileTemplate();
 
   const { data: product } = useQuery({
     queryKey: ["store-product", id],
@@ -109,7 +129,16 @@ function CheckoutPage() {
     picked === "eps" || (picked === "oxapay" && oxa?.enabled) || visibleMethods.some((m) => m.id === picked)
       ? picked
       : (visibleMethods[0]?.id ?? (eps?.enabled ? "eps" : picked));
-  const total = Number(product?.price ?? 0) * qty;
+  const fetchBulk = useServerFn(getProductBulkTiers);
+  const { data: bulk } = useQuery({
+    queryKey: ["product-bulk-tiers", id],
+    queryFn: () => fetchBulk({ data: { id } }),
+    enabled: !!id,
+    staleTime: 60_000,
+  });
+  // Same bulk discount as the bot; the server re-checks it before saving the order.
+  const unitPrice = bulkUnitFromRows((bulk?.rows ?? []) as any[], qty, Number(product?.price ?? 0));
+  const total = Math.round(unitPrice * qty * 100) / 100;
   const isEps = method === "eps";
   const isOxa = method === "oxapay";
   const cryptoMethod = METHODS.find((m) => m.id === method);
@@ -123,14 +152,50 @@ function CheckoutPage() {
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   }, [step]);
 
+  // Telegram-connected buyers (signed in + linked bot account) skip the name/email form, like the bot.
+  const { data: tgLink, isPending: checkingConnection, isError: connectionError } = useQuery({
+    queryKey: ["checkout-tg-link"],
+    queryFn: async () => {
+      const { data: s } = await supabase.auth.getSession();
+      if (!s.session) return { linked: false as const };
+      return await fetchWallet();
+    },
+    staleTime: 60_000,
+  });
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange(() => { void qc.invalidateQueries({ queryKey: ["checkout-tg-link"] }); });
+    return () => data.subscription.unsubscribe();
+  }, [qc]);
+  const connected = Boolean(tgLink?.linked);
+  const webWallet = tgLink && !tgLink.linked && "web" in tgLink ? tgLink.web : null;
+  const hasWallet = connected || Boolean(webWallet);
+  const walletBalance = tgLink?.linked ? tgLink.balance : (webWallet?.balance ?? 0);
+  const walletAllowed = canPayCheckoutWallet(hasWallet, tgLink?.linked ? tgLink.banned : Boolean(webWallet?.banned), walletBalance, total);
+  const walletMut = useMutation({
+    mutationFn: () => purchaseWallet({ data: { product_id: id, quantity: qty, request_id: walletRequest, expected_total: Math.round(total * 100) / 100 } }),
+    onSuccess: (r) => {
+      sessionStorage.removeItem(`wallet-checkout:${id}:${qty}`);
+      void qc.invalidateQueries({ queryKey: ["checkout-tg-link"] });
+      void qc.invalidateQueries({ queryKey: ["web-wallet"] });
+      toast.success(`Order #${r.order_no} placed`);
+      void navigate({ to: "/order/confirmation", search: { order: String(r.order_no), email: r.email, t: r.token } });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const mut = useMutation({
-    mutationFn: () =>
-      submit({
+    mutationFn: async () => {
+      if (connected) {
+        return submitConnected({ data: { product_id: id, quantity: qty, payment_method: method, txid } });
+      }
+      const r = await submit({
         data: { product_id: id, quantity: qty, customer_name: name, customer_email: email, payment_method: method, txid },
-      }),
+      });
+      return { ...r, email };
+    },
     onSuccess: (r) => {
       toast.success(`Order #${r.order_no} placed`);
-      void navigate({ to: "/order/confirmation", search: { order: String(r.order_no), email, t: r.token } });
+      void navigate({ to: "/order/confirmation", search: { order: String(r.order_no), email: r.email, t: r.token } });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -139,7 +204,7 @@ function CheckoutPage() {
   // gateway where they choose bKash / Nagad / Rocket / card.
   const epsMut = useMutation({
     mutationFn: () =>
-      startEps({ data: { product_id: id, quantity: qty, customer_name: name, customer_email: email, customer_phone: phone } }),
+      (connected ? startConnectedEps : startEps)({ data: { product_id: id, quantity: qty, customer_name: name, customer_email: email, customer_phone: phone } }),
     onSuccess: (r) => {
       if (typeof window !== "undefined") window.location.href = r.url;
     },
@@ -148,7 +213,7 @@ function CheckoutPage() {
 
   const oxaMut = useMutation({
     mutationFn: () =>
-      startOxa({ data: { product_id: id, quantity: qty, customer_name: name, customer_email: email } }),
+      (connected ? startConnectedOxa : startOxa)({ data: { product_id: id, quantity: qty, customer_name: name, customer_email: email } }),
     onSuccess: (r) => {
       if (typeof window !== "undefined") window.location.href = r.url;
     },
@@ -175,6 +240,27 @@ function CheckoutPage() {
   }
 
   const stepIndex = STEPS.indexOf(step);
+
+  if (mobile) {
+    const botMethods = [
+      ...visibleMethods.map((m) => ({ id: m.id, label: m.label, icon: m.icon, img: m.id === "binance" ? binancePaymentIcon : undefined, address: pay?.[m.key] ?? "" })),
+      ...(oxa?.enabled ? [{ id: "oxapay", label: "Any Crypto · BTC, LTC, USDT", img: oxapayPaymentIcon }] : []),
+      ...(eps?.enabled ? [{ id: "eps", label: "bKash · Nagad · Rocket & more", icon: Landmark }] : []),
+    ];
+    return (
+      <BotCheckout
+        key={`${id}:${step}`} initialStage={step === "pay" ? "methods" : "summary"}
+        productId={id} productName={product?.name ?? "Loading…"} productImg={product?.image_url ?? undefined}
+        unit={unitPrice} qty={qty} total={total} money={money}
+        methods={botMethods} method={method} setMethod={setMethod}
+        name={name} setName={setName} email={email} setEmail={setEmail} phone={phone} setPhone={setPhone}
+        txid={txid} setTxid={setTxid} botUser={botUser} epsBdt={epsTotalBdt} connected={connected}
+        placing={mut.isPending} redirecting={epsMut.isPending || oxaMut.isPending} checkingConnection={checkingConnection} connectionError={connectionError}
+        walletVisible={hasWallet} walletBalance={walletBalance} walletAllowed={walletAllowed && Boolean(walletRequest)} walletBusy={walletMut.isPending} onWallet={() => walletMut.mutate()}
+        onPlace={() => product && mut.mutate()} onEps={() => epsMut.mutate()} onOxa={() => oxaMut.mutate()}
+      />
+    );
+  }
 
   return (
     <StoreShell>
@@ -245,14 +331,16 @@ function CheckoutPage() {
 
             {step === "details" && (
               <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-1">
+                {hasWallet && <Button className="md:col-span-2" disabled={!walletAllowed || !walletRequest || walletMut.isPending} onClick={() => walletMut.mutate()}><Wallet className="h-4 w-4" /> {walletMut.isPending ? "Purchasing…" : `Pay with Wallet · ${money(walletBalance)}`}</Button>}
+                {!connected && !checkingConnection && !connectionError && <><div className="space-y-1">
                   <Label>Your name</Label>
                   <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="John Doe" />
                 </div>
                 <div className="space-y-1">
                   <Label>Email (delivery + tracking)</Label>
                   <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@mail.com" />
-                </div>
+                </div></>}
+                {(checkingConnection || connectionError) && <p className="md:col-span-2 text-sm text-muted-foreground">{checkingConnection ? "Checking account…" : "Account check failed. Please refresh."}</p>}
                 <div className="space-y-2 md:col-span-2">
                   <Label>Payment method</Label>
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -345,7 +433,7 @@ function CheckoutPage() {
                 {isOxa ? (
                   <Button
                     className="md:col-span-2"
-                    disabled={!name.trim() || !email.trim() || oxaMut.isPending}
+                    disabled={checkingConnection || connectionError || (!connected && (!name.trim() || !email.trim())) || oxaMut.isPending}
                     onClick={() => oxaMut.mutate()}
                   >
                     {oxaMut.isPending ? "Opening secure payment…" : `Pay ${priceTag(total)} with crypto`}{" "}
@@ -354,7 +442,7 @@ function CheckoutPage() {
                 ) : isEps ? (
                   <Button
                     className="md:col-span-2"
-                    disabled={!name.trim() || !email.trim() || phone.replace(/\D/g, "").length < 11 || epsMut.isPending}
+                    disabled={checkingConnection || connectionError || (!connected && (!name.trim() || !email.trim())) || phone.replace(/\D/g, "").length < 11 || epsMut.isPending}
                     onClick={() => epsMut.mutate()}
                   >
                     {epsMut.isPending
@@ -363,7 +451,7 @@ function CheckoutPage() {
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 ) : (
-                  <Button className="md:col-span-2" disabled={!name.trim() || !email.trim()} onClick={() => go("pay")}>
+                  <Button className="md:col-span-2" disabled={checkingConnection || connectionError || (!connected && (!name.trim() || !email.trim()))} onClick={() => go("pay")}>
                     Continue to payment <ArrowRight className="h-4 w-4" />
                   </Button>
                 )}

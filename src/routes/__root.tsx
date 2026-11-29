@@ -20,11 +20,10 @@ import { PrefsProvider } from "@/lib/prefs";
 import { I18nProvider, useT } from "@/lib/i18n";
 import { ReferralCapture } from "@/components/ReferralCapture";
 import { BrandHead } from "@/components/BrandHead";
-import { getSiteContent } from "@/lib/shop.functions";
-import { brandAssets } from "@/lib/brand-assets";
 import { siteJsonLd } from "@/lib/seo";
 import { MaintenanceGate } from "@/components/MaintenanceGate";
 import { AdminThemeProvider, useAdminTheme } from "@/components/admin/AdminThemeProvider";
+import { getSiteContent } from "@/lib/shop.functions";
 
 /** Storage origin that serves product images — warm the connection early. */
 const IMG_ORIGIN: string =
@@ -98,47 +97,47 @@ function ErrorComponentFallback({ error, reset }: ErrorComponentProps) {
 const ErrorLazyComponent = lazy(async () => ({ default: ErrorComponentFallback }));
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  loader: ({ context }) => context.queryClient
-    .fetchQuery({
-      queryKey: ["site-content"], queryFn: () => getSiteContent(), staleTime: 0,
-    })
-    // Branding/site text is cosmetic: never let a failed fetch blank the page.
-    .catch(() => ({})),
-  head: ({ loaderData }) => ({
+  // Site settings (incl. the active template) ship in the first HTML so no page flips designs.
+  loader: async ({ context }) => {
+    await context.queryClient
+      .ensureQueryData({ queryKey: ["site-content"], queryFn: () => getSiteContent() })
+      .catch(() => null);
+  },
+  head: () => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "RESELLIO — Premium Digital Products" },
+      { title: "QORIX STORE — Premium Digital Products" },
       {
         name: "description",
         content:
-          "RESELLIO — premium AI tools, streaming and productivity subscriptions with instant delivery. Order on the website or directly from our Telegram bot.",
+          "QORIX STORE — premium AI tools, streaming and productivity subscriptions with instant delivery. Order on the website or directly from our Telegram bot.",
       },
-      { name: "author", content: "RESELLIO" },
+      { name: "author", content: "QORIX STORE" },
       {
         name: "google-site-verification",
         content: "td9rwzvZamxD80v2cpF6xP2J2mIYhe8FNryiNbHQgmI",
       },
       { name: "robots", content: "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" },
-      { property: "og:title", content: "RESELLIO — Premium Digital Products" },
+      { property: "og:title", content: "QORIX STORE — Premium Digital Products" },
       {
         property: "og:description",
         content:
           "Premium AI tools, streaming and productivity subscriptions with instant delivery — on the website and our Telegram bot.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "RESELLIO" },
+      { property: "og:site_name", content: "QORIX STORE" },
       { property: "og:locale", content: "en_US" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "theme-color", content: "#050a19" },
-      { name: "application-name", content: "RESELLIO" },
+      { name: "application-name", content: "QORIX STORE" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "RESELLIO" },
+      { name: "apple-mobile-web-app-title", content: "QORIX" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "mobile-web-app-capable", content: "yes" },
     ],
     scripts: [
-      { type: "application/ld+json", children: JSON.stringify(siteJsonLd(brandAssets(loaderData).logo)) },
+      { type: "application/ld+json", children: JSON.stringify(siteJsonLd()) },
     ],
     links: [
       {
@@ -159,9 +158,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             { rel: "dns-prefetch", href: IMG_ORIGIN },
           ]
         : []),
-      { rel: "manifest", href: "/api/public/brand-manifest" },
-      ...(brandAssets(loaderData).favicon ? [{ rel: "icon", href: brandAssets(loaderData).favicon }] : []),
-      ...(brandAssets(loaderData).appleIcon ? [{ rel: "apple-touch-icon", href: brandAssets(loaderData).appleIcon }] : []),
+      { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "apple-touch-icon", href: "/app-icon-192.png" },
+      { rel: "shortcut icon", href: "/favicon.ico" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),
   shellComponent: RootShell,
@@ -176,10 +176,11 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootDocument({ children }: { children: ReactNode }) {
   const { theme } = useAdminTheme();
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isAdmin = useRouterState({
+    select: (state) => state.location.pathname === "/admin" || state.location.pathname.startsWith("/admin/"),
+  });
   return (
-    <html lang="en" className={isAdmin ? adminThemeClass(theme) : pathname === "/" ? "landing-light" : "dark"}>
+    <html lang="en" className={isAdmin ? adminThemeClass(theme) : "dark"}>
       <head>
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

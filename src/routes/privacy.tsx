@@ -5,9 +5,9 @@ import { productionUrlFor } from "@/lib/site-url";
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
-      { title: "Privacy Policy — RESELLIO Digital Marketplace" },
-      { name: "description", content: "How RESELLIO Digital Marketplace collects, uses and protects your personal data." },
-      { property: "og:title", content: "Privacy Policy — RESELLIO Digital Marketplace" },
+      { title: "Privacy Policy — qorixlab.com" },
+      { name: "description", content: "How qorixlab.com collects, uses and protects your personal data." },
+      { property: "og:title", content: "Privacy Policy — qorixlab.com" },
       { property: "og:description", content: "How we collect, use and protect your personal data." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

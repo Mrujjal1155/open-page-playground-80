@@ -1,7 +1,7 @@
 {
-  "name": "RESELLIO Digital Marketplace",
-  "short_name": "RESELLIO",
-  "description": "Your Digital Supply Partner — Global Digital Wholesale & Reseller Marketplace.",
+  "name": "QORIX STORE",
+  "short_name": "QORIX",
+  "description": "Premium AI tools, streaming and productivity subscriptions with instant delivery.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
@@ -10,5 +10,9 @@
   "background_color": "#050a19",
   "theme_color": "#050a19",
   "categories": ["shopping", "business", "productivity"],
-  "icons": []
+  "icons": [
+    { "src": "/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }

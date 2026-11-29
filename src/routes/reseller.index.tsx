@@ -11,17 +11,19 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { submitResellerApplication } from "@/lib/reseller-apply.functions";
 import { productionUrlFor } from "@/lib/site-url";
+import { useMobileTemplate } from "@/components/mobile/BotFrame";
+import { BotResellerPortal } from "@/components/mobile/BotResellerPortal";
 
 export const Route = createFileRoute("/reseller/")({
   head: () => ({
     meta: [
-      { title: "Become a Reseller — RESELLIO API Portal" },
+      { title: "Become a Reseller — QORIX API Portal" },
       {
         name: "description",
         content:
-          "Apply for a RESELLIO reseller account: wholesale pricing, wallet balance, instant delivery and a simple REST API for your own website or Telegram bot.",
+          "Apply for a QORIX reseller account: wholesale pricing, wallet balance, instant delivery and a simple REST API for your own website or Telegram bot.",
       },
-      { property: "og:title", content: "Become a RESELLIO Reseller" },
+      { property: "og:title", content: "Become a QORIX Reseller" },
       {
         property: "og:description",
         content: "Wholesale prices, instant auto-delivery and a plug-and-play API for your store or bot.",
@@ -43,6 +45,11 @@ const PERKS = [
 ];
 
 function ResellerApplyPage() {
+  if (useMobileTemplate()) return <BotResellerPortal />;
+  return <ClassicResellerApplyPage />;
+}
+
+function ClassicResellerApplyPage() {
   const submit = useServerFn(submitResellerApplication);
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);

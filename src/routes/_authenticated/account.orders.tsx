@@ -6,6 +6,8 @@ import { CalendarDays, ChevronDown, CircleCheck, Clock3, Copy, CreditCard, Packa
 import { getMyAccount } from "@/lib/account.functions";
 import { AccountShell, statusTone } from "@/components/AccountShell";
 import { priceTag } from "@/components/StoreShell";
+import { useMobileTemplate } from "@/components/mobile/BotFrame";
+import { BotOrders } from "@/components/mobile/BotAccount";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,10 +16,10 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/account/orders")({
   head: () => ({
     meta: [
-      { title: "My orders — RESELLIO" },
-      { name: "description", content: "Every order you placed on RESELLIO with live status and delivered product details." },
+      { title: "My orders — QORIX Store" },
+      { name: "description", content: "Every order you placed on QORIX Store with live status and delivered product details." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "My orders — RESELLIO" },
+      { property: "og:title", content: "My orders — QORIX Store" },
       { property: "og:description", content: "Order history and deliveries." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -118,6 +120,8 @@ function MyOrders() {
   const fetchAccount = useServerFn(getMyAccount);
   const { data, isLoading } = useQuery({ queryKey: ["my-account"], queryFn: () => fetchAccount() });
   const orders = data?.orders ?? [];
+  const mobile = useMobileTemplate();
+  if (mobile) return <BotOrders orders={orders as any[]} loading={isLoading} />;
 
   return (
     <AccountShell title="My orders" subtitle="Delivered products appear here as soon as an order is completed.">

@@ -10,6 +10,17 @@ function esc(s: string) {
 export type UiEntry = { icon: string; label: string; group: string };
 
 export const UI_ELEMENTS = {
+  special_title: { icon: "🔥", label: "A GIFT JUST FOR YOU", group: "specialprice" },
+  special_removed_title: { icon: "🔔", label: "SPECIAL PRICE REMOVED", group: "specialprice" },
+  special_removed: { icon: "❌", label: "Special price removed", group: "specialprice" },
+  special_gift: { icon: "🎁", label: "Your own price", group: "specialprice" },
+  special_price: { icon: "💰", label: "Price", group: "specialprice" },
+  special_applied: { icon: "⚡", label: "Applied", group: "specialprice" },
+  special_product: { icon: "📦", label: "Product", group: "specialprice" },
+  special_buy: { icon: "🛒", label: "Buy now", group: "specialprice" },
+  special_api: { icon: "🔌", label: "My API Prices", group: "specialprice" },
+  special_profile: { icon: "👤", label: "My Profile", group: "specialprice" },
+  special_home: { icon: "🏠", label: "Home", group: "specialprice" },
   /* ---- shop page ---- */
   shop_flash: { icon: "🎁", label: "Flash Deals", group: "shop" },
   shop_vault: { icon: "🔐", label: "Reseller Vault", group: "shop" },
@@ -21,11 +32,16 @@ export const UI_ELEMENTS = {
   flash_tag: { icon: "🏷", label: "SALE", group: "shop" },
   flash_timer: { icon: "⏳", label: "limited offer", group: "shop" },
   plist_title: { icon: "🛍", label: "Title", group: "plist" },
+  plist_title_all: { icon: "🛍", label: "Title · Product list", group: "plist" },
+  plist_title_category: { icon: "🗂", label: "Title · Category Products", group: "plist" },
+  plist_title_selected: { icon: "🔥", label: "Title · Top Selling", group: "plist" },
+  plist_title_new: { icon: "🆕", label: "Title · New Products", group: "plist" },
   plist_price: { icon: "💲", label: "Price ($)", group: "plist" },
   plist_instant: { icon: "✅", label: "Instant delivery", group: "plist" },
   plist_warranty: { icon: "🛡", label: "Warranty", group: "plist" },
   plist_bulk: { icon: "🔥", label: "Cheaper in bulk", group: "plist" },
   plist_order: { icon: "🛒", label: "Order here", group: "plist" },
+  plist_shop: { icon: "🛒", label: "Open the shop", group: "plist" },
 
   /* ---- product page ---- */
   prod_icon_default: { icon: "📦", label: "Default product icon", group: "product" },
@@ -101,6 +117,7 @@ export const UI_ELEMENTS = {
   wal_usdt: { icon: "💵", label: "USDT crypto (auto)", group: "wallet" },
   wal_oxapay: { icon: "🪙", label: "Any Crypto · BTC, LTC, USDT", group: "wallet" },
   wal_bybit: { icon: "🪙", label: "Bybit Pay", group: "wallet" },
+  wal_stars: { icon: "⭐", label: "Telegram Stars", group: "wallet" },
   wal_chain_bep20: { icon: "💵", label: "USDT · BEP20", group: "wallet" },
   wal_chain_trc20: { icon: "💵", label: "USDT · TRC20", group: "wallet" },
   wal_bkash: { icon: "📱", label: "bKash", group: "wallet" },
@@ -162,7 +179,24 @@ export const UI_ELEMENTS = {
   dep_verify: { icon: "✅", label: "I have paid — auto verify", group: "deposit" },
   dep_reverify: { icon: "🔄", label: "Verify again", group: "deposit" },
   dep_cancel: { icon: "❌", label: "Cancel", group: "deposit" },
+  dep_copy_address: { icon: "📋", label: "Copy Address", group: "deposit" },
+  dep_copy_id: { icon: "📋", label: "Copy ID", group: "deposit" },
+  dep_show_qr: { icon: "▦", label: "Show QR", group: "deposit" },
+  dep_change_gateway: { icon: "🔄", label: "Change Gateway", group: "deposit" },
+  dep_qr_back: { icon: "⬅️", label: "Back", group: "deposit" },
+  dep_paid_payid: { icon: "✅", label: "I paid via Pay ID → submit Order ID", group: "deposit" },
+  dep_paid_bybit: { icon: "✅", label: "I paid via Bybit UID → submit Transfer ID", group: "deposit" },
+  dep_paid_txid: { icon: "✅", label: "I paid via USDT → submit TXID", group: "deposit" },
   dep_wallet: { icon: "⬅️", label: "Wallet", group: "deposit" },
+  dep_note_amount: { icon: "💰", label: "Notice: amount prompt", group: "deposit" },
+  dep_note_example: { icon: "✍️", label: "Notice: amount example", group: "deposit" },
+  dep_note_important: { icon: "⚠️", label: "Notice: important heading", group: "deposit" },
+  dep_note_network: { icon: "🌐", label: "Notice: correct network", group: "deposit" },
+  dep_note_exact: { icon: "🎯", label: "Notice: exact amount", group: "deposit" },
+  dep_note_fee: { icon: "⛽", label: "Notice: network fees", group: "deposit" },
+  dep_note_txid: { icon: "🧾", label: "Notice: submit TXID", group: "deposit" },
+  dep_note_time: { icon: "⏳", label: "Notice: 30-minute window", group: "deposit" },
+  dep_note_final: { icon: "🔒", label: "Notice: finalized only", group: "deposit" },
   dep_txid_title: { icon: "🧾", label: "Send the Transaction ID", group: "deposit" },
   dep_bep20: { icon: "💵", label: "BEP-20 (BSC)", group: "deposit" },
   dep_trc20: { icon: "💵", label: "TRC-20 (Tron)", group: "deposit" },
@@ -179,7 +213,14 @@ export const UI_ELEMENTS = {
 
   /* ---- profile / referral ---- */
   home_greet: { icon: "👋", label: "Welcome back", group: "profile" },
+  home_description: { icon: "", label: "We offer 100% authentic premium digital products. Browse the shop for prices and delivery details.", group: "profile" },
   home_choose: { icon: "", label: "Choose an option below to get started.", group: "profile" },
+  home_menu_title: { icon: "🛍", label: "QORIX STORE MENU", group: "profile" },
+  home_menu_subtitle: { icon: "", label: "Shop • Wallet • Orders • Support", group: "profile" },
+  home_community: { icon: "🌐", label: "Join Community", group: "profile" },
+  home_group: { icon: "👥", label: "Community Group", group: "profile" },
+  home_channel: { icon: "📢", label: "Official Channel", group: "profile" },
+  home_updates: { icon: "📣", label: "Store Updates Channel", group: "profile" },
   prof_title: { icon: "👤", label: "PROFILE", group: "profile" },
   prof_username: { icon: "💳", label: "Username", group: "profile" },
   prof_userid: { icon: "🆔", label: "UserID", group: "profile" },
@@ -270,6 +311,22 @@ export const UI_ELEMENTS = {
   hist_st_expired: { icon: "⌛", label: "Status · Expired", group: "history" },
   hist_st_cancelled: { icon: "🚫", label: "Status · Cancelled", group: "history" },
   hist_st_refunded: { icon: "↩️", label: "Status · Refunded", group: "history" },
+
+  /* ---- referral commission history ---- */
+  refcomm_title: { icon: "💸", label: "R E F E R R A L   C O M M I S S I O N S", group: "refcomm" },
+  refcomm_btn: { icon: "💸", label: "Referral Commission History", group: "refcomm" },
+  refcomm_product: { icon: "📦", label: "Row · product", group: "refcomm" },
+  refcomm_earned: { icon: "💸", label: "Row · commission earned", group: "refcomm" },
+  refcomm_profit: { icon: "💹", label: "Row · admin profit & rate", group: "refcomm" },
+  refcomm_customer: { icon: "🆔", label: "Row · order, customer, transaction id", group: "refcomm" },
+  refcomm_date: { icon: "📅", label: "Row · date & time", group: "refcomm" },
+  refcomm_credited: { icon: "✅", label: "Status · Credited", group: "refcomm" },
+  refcomm_reversed: { icon: "↩️", label: "Status · Reversed", group: "refcomm" },
+  refcomm_prev: { icon: "⬅️", label: "Prev", group: "refcomm" },
+  refcomm_next: { icon: "➡️", label: "Next", group: "refcomm" },
+  refcomm_page: { icon: "📄", label: "Page line", group: "refcomm" },
+  refcomm_refresh: { icon: "🔄", label: "Refresh", group: "refcomm" },
+  refcomm_back: { icon: "◀️", label: "Back to Referral", group: "refcomm" },
 } as const satisfies Record<string, UiEntry>;
 
 
@@ -284,34 +341,23 @@ const BACK_UI_KEYS = new Set<UiKey>([
   "qty_back",
   "prof_back_btn",
   "ref_profile_btn",
+  "refcomm_back",
   "tier_back",
   "sup_back",
   "free_back",
   "com_back",
 ]);
 
-export const UI_GROUPS = ["shop", "plist", "product", "cart", "checkout", "payment", "wallet", "orders", "deposit", "quantity", "profile", "refstore", "freebies", "support", "history", "common"] as const;
+export const UI_GROUPS = ["shop", "plist", "specialprice", "product", "cart", "checkout", "payment", "wallet", "orders", "deposit", "quantity", "profile", "refstore", "refcomm", "freebies", "support", "history", "common"] as const;
 export type UiGroup = (typeof UI_GROUPS)[number];
 
 export function uiKeysOf(group: string): UiKey[] {
   return (Object.keys(UI_ELEMENTS) as UiKey[]).filter((k) => UI_ELEMENTS[k].group === group);
 }
 
-/**
- * Stored icon values support three shapes:
- *   "🔥"                 → plain emoji
- *   "5400280896311944960" → Premium custom emoji (button falls back to default glyph)
- *   "5400280896311944960|🔥" → Premium custom emoji + the glyph to show on buttons
- */
-export function parseIconValue(configured: string, fallback: string) {
-  const value = (configured ?? "").trim();
-  if (!value) return { customId: "", glyph: fallback };
-  const [first, ...rest] = value.split("|");
-  const id = (first ?? "").trim();
-  const alt = rest.join("|").trim();
-  if (/^\d{8,}$/.test(id)) return { customId: id, glyph: alt || fallback };
-  return { customId: "", glyph: value };
-}
+import { parseIconValue } from "./icon-value";
+
+export { parseIconValue };
 
 function raw(settings: Record<string, string>, key: UiKey) {
   // Existing dashboard Bybit icons remain effective until the bot editor

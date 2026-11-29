@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
 import { Download, Share, X } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { useSiteContent } from "@/lib/use-site-content";
-import { BrandLogo } from "@/components/BrandLogo";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -40,7 +38,6 @@ function dismissedRecently(): boolean {
  */
 export function InstallPromptPopup() {
   const t = useT();
-  const { v } = useSiteContent();
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [open, setOpen] = useState(false);
   const [hint, setHint] = useState(false);
@@ -131,15 +128,15 @@ export function InstallPromptPopup() {
       </button>
 
       <div className="flex items-start gap-3">
-        <BrandLogo
-          src={v("site_apple_icon") || v("site_favicon") || v("site_brand_logo")}
-          name={v("site_brand_name")}
+        <img
+          src="/app-icon-192.png"
+          alt=""
           className="h-12 w-12 shrink-0 rounded-xl border border-border/60"
         />
         <div className="min-w-0 pr-4">
           <p className="text-sm font-semibold text-foreground">{t("Install our app")}</p>
           <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-            {t("Add RESELLIO to your home screen for faster access and one-tap ordering.")}
+            {t("Add QORIX to your home screen for faster access and one-tap ordering.")}
           </p>
         </div>
       </div>

@@ -1,3 +1,5 @@
+const KEY = "qorix_brand_logo_url";
+
 let current = "";
 
 /**
@@ -7,14 +9,25 @@ let current = "";
  */
 export function setBrandMark(url?: string | null) {
   const next = (url || "").trim();
+  if (!next || next === current) return;
   current = next;
   try {
-    localStorage.removeItem("qorix_brand_logo_url");
+    localStorage.setItem(KEY, next);
   } catch {
     /* ignore */
   }
 }
 
 export function getBrandMark(): string {
-  return current;
+  if (current) return current;
+  try {
+    const stored = localStorage.getItem(KEY);
+    if (stored) {
+      current = stored;
+      return stored;
+    }
+  } catch {
+    /* ignore */
+  }
+  return "";
 }

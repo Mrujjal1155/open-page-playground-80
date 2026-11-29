@@ -5,10 +5,13 @@ import { Button } from "@/components/ui/button";
 import { productionUrlFor } from "@/lib/site-url";
 import { ORGANIZATION_ID, breadcrumbJsonLd } from "@/lib/seo";
 import { BOT_COMMANDS, BOT_HANDLE, BOT_PAGE_PATH, BOT_URL } from "@/lib/telegram-bot";
+import { BotFrame, useMobileTemplate } from "@/components/mobile/BotFrame";
+import { TelegramConnect } from "@/components/mobile/BotStorefront";
+import { useRouter } from "@tanstack/react-router";
 
-const TITLE = "RESELLIO Telegram Bot — @Resellio_bot | Shop AI Tools on Telegram";
+const TITLE = "QORIX Telegram Bot — @QORIX3_bot | Shop AI Tools on Telegram";
 const DESC =
-  "@Resellio_bot is the RESELLIO shop on Telegram: browse AI, developer, SEO, streaming and VPN subscriptions, pay from your bot wallet, and get automatic delivery in the chat.";
+  "@QORIX3_bot is the QORIX Store shop on Telegram: browse AI, developer, SEO, streaming and VPN subscriptions, pay from your bot wallet, and get automatic delivery in the chat.";
 
 export const Route = createFileRoute("/telegram-bot")({
   head: () => ({
@@ -28,8 +31,8 @@ export const Route = createFileRoute("/telegram-bot")({
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "SoftwareApplication",
-          name: `RESELLIO Telegram Bot (${BOT_HANDLE})`,
-          alternateName: ["Resellio_bot", "RESELLIO bot"],
+          name: `QORIX Telegram Bot (${BOT_HANDLE})`,
+          alternateName: ["QORIX3_bot", "QORIX Store bot"],
           applicationCategory: "ShoppingApplication",
           operatingSystem: "Telegram",
           url: BOT_URL,
@@ -56,13 +59,17 @@ const FEATURES = [
 ];
 
 function BotPage() {
+  const mobile = useMobileTemplate();
+  const router = useRouter();
+  const home = () => { void router.navigate({ to: "/" }); };
+  if (mobile) return <BotFrame onBack={home} onMenu={home}><TelegramConnect onBack={home} onDone={() => { void router.invalidate().then(home); }} /></BotFrame>;
   return (
     <StoreShell>
       <section className="mx-auto max-w-5xl px-4 py-14">
         <p className="text-sm font-semibold uppercase tracking-wide text-primary">Telegram shop</p>
-        <h1 className="mt-2 text-4xl font-extrabold tracking-tight">RESELLIO Telegram Bot — {BOT_HANDLE}</h1>
+        <h1 className="mt-2 text-4xl font-extrabold tracking-tight">QORIX Telegram Bot — {BOT_HANDLE}</h1>
         <p className="mt-4 max-w-2xl text-muted-foreground">
-          {BOT_HANDLE} is the RESELLIO shop inside Telegram. You can find a product, pay and receive it
+          {BOT_HANDLE} is the QORIX Store shop inside Telegram. You can find a product, pay and receive it
           without leaving the chat.
         </p>
         <Button asChild size="lg" className="mt-6 rounded-full px-8">

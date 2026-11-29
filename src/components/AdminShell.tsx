@@ -1,7 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { countPendingOrders, countUnreadTickets } from "@/lib/admin.functions";
+import { countPendingApprovals, countPendingOrders, countUnreadTickets, getSupplierSyncStatus } from "@/lib/admin.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -30,7 +30,7 @@ import {
   BellRing,
   LifeBuoy,
   Percent,
-  Wallet,
+  HandCoins,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -46,13 +46,13 @@ const NAV_GROUPS = [
       { to: "/admin", label: "Dashboard", icon: LayoutDashboard },
       { to: "/admin/orders", label: "Orders", icon: ReceiptText },
       { to: "/admin/suppliers", label: "Supplier APIs", icon: Network },
+      { to: "/admin/supplier-buy-orders", label: "Supplier Buy Orders", icon: Boxes },
       { to: "/admin/analytics", label: "Analytics", icon: BarChart3 },
       { to: "/admin/products", label: "Products", icon: Boxes },
       { to: "/admin/user-prices", label: "User Prices", icon: Tag },
       { to: "/admin/reseller-prices", label: "Reseller Prices", icon: Tag },
       { to: "/admin/payments", label: "Payments", icon: CreditCard },
-      { to: "/admin/binance", label: "Binance Transactions", icon: Wallet },
-      { to: "/admin/gateway-payments", label: "Bybit, EPS & OxaPay", icon: CreditCard },
+      { to: "/admin/gateway-payments", label: "USDT & Gateways", icon: CreditCard },
       { to: "/admin/alerts", label: "Alert health", icon: BellRing },
     ],
   },
@@ -60,7 +60,10 @@ const NAV_GROUPS = [
     label: "Pages",
     items: [
       { to: "/admin/users", label: "Users", icon: Users },
+      { to: "/admin/referrals", label: "Referral Commissions", icon: HandCoins },
+      { to: "/admin/referral-requests", label: "Referral Requests", icon: HandCoins },
       { to: "/admin/resellers", label: "Resellers", icon: KeyRound },
+      { to: "/admin/vendors", label: "Vendor Applications", icon: Boxes },
       { to: "/admin/codes", label: "Codes", icon: Ticket },
       { to: "/admin/bulk", label: "Bulk Discount", icon: Percent },
       { to: "/admin/site", label: "Website", icon: Globe },
@@ -88,7 +91,7 @@ export function AdminShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const { v } = useSiteContent();
   const brandLogo = v("site_brand_logo");
-  const brandName = v("site_brand_name") || "RESELLIO";
+  const brandName = v("site_brand_name") || "QORIX";
   const fetchPending = useServerFn(countPendingOrders);
   const { data: pending } = useQuery({
     queryKey: ["pending-orders-count"],
@@ -114,8 +117,20 @@ export function AdminShell({
     }
     prevTickets.current = tickets.count;
   }, [tickets]);
+  const fetchApprovals = useServerFn(countPendingApprovals);
+  const { data: approvals } = useQuery({
+    queryKey: ["pending-approvals-count"],
+    queryFn: () => fetchApprovals(),
+    refetchInterval: 30000,
+  });
   const badgeFor = (to: string) =>
-    to === "/admin/orders" ? pendingCount : to === "/admin/support" ? ticketCount : 0;
+    to === "/admin/orders" ? pendingCount
+    : to === "/admin/support" ? ticketCount
+    : to === "/admin/resellers" ? approvals?.resellers ?? 0
+    : to === "/admin/payments" ? approvals?.payments ?? 0
+    : to === "/admin/gateway-payments" ? approvals?.gateways ?? 0
+    : to === "/admin/referral-requests" ? approvals?.referralRequests ?? 0
+    : 0;
 
   // Any page other than the dashboard hides the menu entirely; a back arrow returns to it.
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -334,27 +349,24 @@ export function AdminPanel({
 
 /** Real health: green only when the supplier sync ran in the last 2 minutes. */
 function SystemStatus() {
-  const { data } = useQuery({
-    queryKey: ["system-status"],
+  const fetchStatus = useServerFn(getSupplierSyncStatus);
+  const { data, isError } = useQuery({
+    queryKey: ["system-status", "server-clock"],
+    queryFn: () => fetchStatus(),
+    staleTime: 0,
     refetchInterval: 30_000,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("suppliers")
-        .select("last_synced_at")
-        .eq("is_enabled", true)
-        .order("last_synced_at", { ascending: false, nullsFirst: false })
-        .limit(1)
-        .maybeSingle();
-      return data?.last_synced_at ? Date.parse(String(data.last_synced_at)) : null;
-    },
+    refetchOnWindowFocus: "always",
   });
-  if (data === undefined) return null;
-  const ok = data !== null && Date.now() - data < 120_000;
-  const mins = data ? Math.round((Date.now() - data) / 60_000) : null;
+  if (data === undefined && !isError) return null;
+  const ok = !isError && data?.state === "online";
+  const label = isError ? "Supplier sync status unavailable"
+    : ok ? "Systems online"
+    : data?.state === "not-running" ? "Supplier sync not running"
+    : `Supplier sync delayed (${data?.minutes} min)`;
   return (
     <span className="hidden shrink-0 items-center gap-2 rounded-full border border-border/70 bg-card/70 px-3 py-1.5 text-xs text-muted-foreground sm:flex">
       <span className={cn("size-1.5 rounded-full", ok ? "bg-success" : "bg-destructive")} />
-      {ok ? "Systems online" : mins === null ? "Supplier sync not running" : `Supplier sync delayed (${mins} min)`}
+      {label}
     </span>
   );
 }

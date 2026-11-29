@@ -1,4 +1,12 @@
+import { priceFixed, usdPrice } from "@/lib/price-format";
+import { notifyChatId, notifyRoute, type NotifyKind, legacySwitchOn, notifyMatrixActive } from "@/lib/telegram-notify-routes";
+import { referralMode, referralCallbackAllowed } from "@/lib/referral-mode";
+import { parseJoinChannels, requiredJoinChannels, type JoinChannel } from "@/lib/bot/join-gate";
 import { cardToTable, saleTable } from "@/lib/bot/alert-table";
+import { bulkDiscountCard } from "@/lib/bot/bulk-discount-card";
+import { productBulkTable } from "@/lib/bot/product-bulk-table";
+import { productDetailsMessage } from "@/lib/bot/product-details-message";
+import { productsBannerUrl, buildProductsBannerCard, flashBannerUrl, buildFlashDealsCard, categoriesBannerUrl, sectionBannerUrl, bannerImg } from "@/lib/bot/products-banner";
 // Server-only Telegram shop bot engine.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { membershipContact } from "@/lib/bot/contact";
@@ -39,12 +47,13 @@ import {
   cardIconsHtml,
   type UiKey,
 } from "@/lib/bot/ui.server";
+import { API_ICONS, type ApiIconKey } from "@/lib/bot/api-icons";
 
 import { renderRich, plainRich, messageToRich } from "@/lib/bot/richtext";
 import { telegramFavoritesPage, TELEGRAM_TOP_PRODUCTS_KEY, TELEGRAM_VAULT_PRODUCTS_KEY, parseTopProductIds, selectTopProducts } from "@/lib/telegram-top-products";
-import { PRODUCT_LIST_COLORS, TELEGRAM_TOP_CATEGORIES_KEY, chunk, paginateRows, pickTopCategories } from "@/lib/bot/shop-layout";
-import { styleProfileRows } from "@/lib/bot/profile-layout";
-import { availableCatalogue, categoryCatalogue, shopCatalogue, isOutOfStock, stockRowStyle, telegramCategories } from "@/lib/bot/catalogue";
+import { TELEGRAM_TOP_CATEGORIES_KEY, chunk, paginateRows, pickTopCategories } from "@/lib/bot/shop-layout";
+import { availableCatalogue, availableFirst, categoryCatalogue, categoryHasStock, isOutOfStock, stockRowStyle, stockedCategoriesFirst, telegramCategories } from "@/lib/bot/catalogue";
+import { SHOP_DESIGN_KEY, shopDesign, simpleShopEntries, simplePlanStock, categoryBannerKey, categoryDescriptionKey } from "@/lib/bot/simple-shop";
 import {
   credentialItems,
   orderCode,
@@ -57,21 +66,34 @@ import { LIVE_EMOJI_SLOTS } from "@/lib/live-update";
 import { parseStock } from "@/lib/stock-format";
 import { MANUAL_INPUT_PREFIX, parseManualInput, validateManualReply, type ManualInputConfig } from "@/lib/manual-input";
 import { SITE_ORIGIN } from "@/lib/site-url";
+import { websiteOrderRow } from "@/lib/bot/website-order-button";
+import { BOT_FULL_GATEWAYS_KEY, botFullGatewaysEnabled } from "@/lib/bot/full-gateways";
+import { issueTelegramWebsiteLogin } from "@/lib/telegram-website-login.server";
+import { telegramWebsiteDestination, telegramCheckoutDestination, websiteQuantity, type TelegramWebsiteDestination } from "@/lib/telegram-website-login";
+import { currentSlugs } from "@/lib/product-slugs.server";
+import { vendorInteraction } from "@/lib/bot/vendor.server";
 import { backgroundWaitUntil } from "@/lib/bg.server";
 import { enqueueAdminBroadcast } from "@/lib/bot/admin-broadcast.server";
 import { binancePaymentAmount, exactBinanceAmount } from "@/lib/binance-payment";
 import { epsWalletCredit } from "@/lib/eps-payment";
+import { PAYMENT_WINDOW_MS, paymentAttemptOpen } from "@/lib/payment-deadline";
 import { orderTimezone } from "@/lib/order-time";
 import { reservedCheckout } from "@/lib/bot/paid-checkout";
-import { buildHomeMessage, homeKeyboardStyle, referralCopyButton, referralShareAnchor } from "@/lib/bot/home-message";
+import { buildStartMessage, buildProfileDetails, referralCopyButton, referralShareAnchor, communityJoinRow, startBannerUrl } from "@/lib/bot/home-message";
+import { homeMenuColor, type HomeMenuKey } from "@/lib/bot/home-menu-colors";
 import { buildWalletHistory, historyOwner, historyPage } from "@/lib/bot/wallet-history";
 import { readWalletHistory } from "@/lib/bot/wallet-history.server";
+import { buildReferralCommissionHistory } from "@/lib/referral-commission";
+import { readReferralCommissions } from "@/lib/bot/referral-commission.server";
 import { bybitEnabled, bybitTransactionKey } from "@/lib/bybit-payment";
+import { starsEnabled, starsPerUsd, usdToStars, starsPayload, parseStarsPayload } from "@/lib/stars-payment";
 import { bybitSettings } from "@/lib/bybit.server";
 import { confirmBybitBotDeposit, sweepBybitWebsiteOrders } from "@/lib/bybit-settle.server";
 import { blockchainGateways } from "@/lib/blockchain.server";
 import { chainSchema, chainTxid, chainTransactionKey } from "@/lib/blockchain-payment";
 import { confirmBlockchainBotDeposit, sweepBlockchainWebsiteOrders } from "@/lib/blockchain-settle.server";
+import { DEPOSIT_CONTROL_ICON_KEYS, changeGatewayButton, depositControls, depositNavigationButton, depositPaidButton, depositQrControls, depositQrUrl } from "@/lib/bot/deposit-controls";
+import { WEBSITE_PREMIUM_ICONS, websiteIconMedia, websiteEmojiId } from "@/lib/website-premium-icons";
 
 
 const db = supabaseAdmin as any;
@@ -79,7 +101,7 @@ const db = supabaseAdmin as any;
 /* ------------------------------------------------------------------ utils */
 
 export function money(n: number | string | null | undefined) {
-  return `$${Number(n ?? 0).toFixed(2)}`;
+  return usdPrice(n);
 }
 
 export function maskUsername(u?: string | null, first?: string | null) {
@@ -104,6 +126,7 @@ const MENU_ICONS = {
   wallet: ["💰", "Wallet"], freebies: ["🎁", "Freebies"], profile: ["👤", "Profile"],
   referral: ["🏪", "Referral Store"], support: ["🆘", "Support"], emails: ["📧", "Emails & Trials"],
   api: ["🔌", "Reseller API"], clear: ["🧹", "Clear Chat"], refresh: ["🔄", "Refresh Stock"],
+  website: ["🌐", "Buy on Website"], vendor: ["🏪", "Become Our Vendor"],
   back: ["◀️", "Main Menu"],
   next: ["➡️", "Next"], prev: ["⬅️", "Previous"],
   bottom_products: ["🛍", "Products"], bottom_deposit: ["💳", "Deposit"], bottom_orders: ["📦", "My Orders"],
@@ -169,9 +192,14 @@ function bottomMenuMarkup(settings: Record<string, string>) {
 }
 
 async function sayWithBottomMenu(chatId: number, text: string, settings: Record<string, string>, kb?: Button[][]) {
-  const res = await sendMessage(chatId, text, undefined, { reply_markup: bottomMenuMarkup(settings) });
+  // Like the reference bot: the menu buttons sit directly under the welcome
+  // card as its own inline keyboard, so no extra filler message is needed
+  // (Telegram rejects blank/invisible-only text). Without a menu the card
+  // keeps the persistent bottom keyboard.
+  const res = kb && kb.length
+    ? await sendMessage(chatId, text, kb)
+    : await sendMessage(chatId, text, undefined, { reply_markup: bottomMenuMarkup(settings) });
   defer(() => trackMessage(chatId, res?.result?.message_id));
-  if (kb) await say(chatId, "<b>Quick actions</b>", kb);
   return res;
 }
 
@@ -312,23 +340,7 @@ function alertIcon(settings: Record<string, string>, key: AlertIconKey) {
  * Icons used on the in-bot Reseller API panel. Every one of them can be
  * replaced with a Telegram Premium custom emoji from /admin → API icons.
  */
-const API_ICONS = {
-  panel: ["🔌", "API panel header"],
-  account: ["🪪", "Account line"],
-  status: ["🟢", "Status line"],
-  balance: ["💵", "API balance line"],
-  discount: ["🏷", "Discount line"],
-  orders: ["📦", "API orders line"],
-  key: ["🔑", "API key line"],
-  alert: ["🔔", "Low-balance alert line"],
-  topup: ["💳", "Top Up API Balance button"],
-  prices: ["💲", "My Prices button"],
-  docs: ["📖", "API Docs button"],
-  regen: ["🔄", "Regenerate Key button"],
-  revoke: ["🚫", "Revoke Key button"],
-} as const;
-
-type ApiIconKey = keyof typeof API_ICONS;
+/** API panel icon registry lives in ./api-icons so the website renders the same artwork. */
 
 /** HTML for an API panel icon (Premium custom emoji when configured). */
 function apiIcon(settings: Record<string, string>, key: ApiIconKey) {
@@ -735,7 +747,8 @@ async function showView(
     return;
   }
 
-  const short = view.text.length <= CAPTION_LIMIT;
+  // Native tables must go through the rich text sender, never a media caption.
+  const short = view.text.length <= CAPTION_LIMIT && !/<table\b/i.test(view.text);
   const res = await sendAnimation(
     chatId,
     view.photo,
@@ -789,7 +802,7 @@ export async function upsertUser(from: any, startPayload?: string) {
   }
 
   let referred_by: number | null = null;
-  if (startPayload && startPayload.startsWith("ref_")) {
+  if (startPayload && startPayload.startsWith("ref_") && await currentReferralMode() !== 'off') {
     const code = startPayload.slice(4);
     const { data: ref } = await db
       .from("bot_users")
@@ -837,72 +850,87 @@ async function getUser(telegramId: number) {
 
 /* ------------------------------------------------------------------ views */
 
-function homeKeyboard(settings: Record<string, string>, copyLink?: string): Button[][] {
-  return homeKeyboardStyle([
-    [iconButton(settings, "shop", "shop:0")],
-    [iconButton(settings, "freebies", "freebies")],
-    [iconButton(settings, "wallet", "wallet"), iconButton(settings, "profile", "profile")],
-    [iconButton(settings, "support", "support")],
-    [iconButton(settings, "referral", "refstore")],
-    [iconButton(settings, "cart", "cart"), iconButton(settings, "orders", "orders")],
-    [
-      iconUrlButton(
-        settings,
-        "emails",
-        (settings["emails_trials_link"] || "").trim() || DEFAULT_EMAILS_LINK,
-      ),
-      iconButton(settings, "api", "api"),
-    ],
-    ...(copyLink ? [[referralCopyButton(copyLink)]] : []),
-    [iconButton(settings, "clear", "clear")],
-  ]);
+async function productWebsiteDestination(productId: string | undefined): Promise<TelegramWebsiteDestination> {
+  if (!productId) return "/store";
+  try {
+    const slugs = await currentSlugs([productId]);
+    return telegramWebsiteDestination(`/store/${slugs[productId] ?? productId}`);
+  } catch {
+    // Existing UUID product routes resolve to their canonical slug; never break bot checkout on a slug read failure.
+    return telegramWebsiteDestination(`/store/${productId}`);
+  }
 }
 
-/** Referral copy link for the home screen; absent when the user has no ref code. */
-function homeCopyLink(settings: Record<string, string>, user: any): string | undefined {
-  return user?.ref_code ? refLink(settings, user) : undefined;
+async function websiteButtonRow(settings: Record<string, string>, websiteOwner: number | null, destination: TelegramWebsiteDestination = "/"): Promise<Button[]> {
+  if (!websiteOwner) return [];
+  try {
+    const url = await issueTelegramWebsiteLogin(db, websiteOwner, siteUrl(settings), destination);
+    return websiteOrderRow(iconUrlButton(settings, "website", url));
+  } catch {
+    // Never replace a failed private login link with an unauthenticated shop URL.
+    return [];
+  }
+}
+
+async function homeKeyboard(settings: Record<string, string>, websiteOwner: number | null, _user?: any): Promise<Button[][]> {
+  const topColor = btnColor(settings, "menu");
+  const btn = (key: HomeMenuKey, b: Button) => styled(b, homeMenuColor(key, topColor));
+  return [
+    await websiteButtonRow(settings, websiteOwner),
+    [
+      btn("shop", iconButton(settings, "shop", "shop:0")),
+      btn("cart", iconButton(settings, "cart", "cart")),
+      btn("orders", iconButton(settings, "orders", "orders")),
+    ],
+
+
+    [
+      btn("wallet", iconButton(settings, "wallet", "wallet")),
+      btn("freebies", iconButton(settings, "freebies", "freebies")),
+      btn("profile", iconButton(settings, "profile", "profile")),
+    ],
+    [btn("referral", iconButton(settings, "referral", "refstore"))],
+    [
+      btn("support", iconButton(settings, "support", "support")),
+      btn(
+        "emails",
+        iconUrlButton(
+          settings,
+          "emails",
+          (settings["emails_trials_link"] || "").trim() || DEFAULT_EMAILS_LINK,
+        ),
+      ),
+    ],
+    [
+      btn("api", iconButton(settings, "api", "api")),
+      btn("clear", iconButton(settings, "clear", "clear")),
+    ],
+    [btn("vendor", iconButton(settings, "vendor", "ven:open"))],
+  ].filter((row) => row.length > 0);
 }
 
 async function homeText(user: any) {
   const s = await getSettings();
-  const botName = s["bot_name"] || "RESELLIO";
-  const link = `https://t.me/${s["bot_username"] || "your_bot"}?start=ref_${user.ref_code}`;
-  return buildHomeMessage({
-    header: `${uiIconHtml(s, "home_greet")} <b>Welcome to ${escapeHtml(botName)}!</b>`,
-    greeting: `${uiIconHtml(s, "home_greet")} ${escapeHtml(uiText(s, "home_greet"))}, <b>${escapeHtml(user.first_name ?? "friend")}</b>!`,
-    welcome: renderRich(s["welcome_text"] ?? ""),
-    choose: escapeHtml(uiText(s, "home_choose")),
-    menu: ([
-      ["shop", "Browse & buy products"],
-      ["freebies", "Free resources & content"],
-      ["wallet", "Add funds to your wallet"],
-      ["profile", "Balance, orders & settings"],
-      ["support", "Get help"],
-      ["referral", "Invite friends & earn rewards"],
-    ] as const).map(([key, description]) => {
-      const { customId, glyph } = menuButtonText(s, key);
-      const icon = customId ? `<tg-emoji emoji-id="${customId}">${escapeHtml(glyph)}</tg-emoji>` : escapeHtml(glyph);
-      return [`${icon} <b>${escapeHtml(MENU_ICONS[key][1])}</b>`, description];
-    }),
-    account: [
-      [uiTag(s, "prof_member"), `<b>${escapeHtml(String(user.membership ?? ""))}</b>`],
-      [uiTag(s, "prof_userid"), `<code>${user.telegram_id}</code>`],
-      [uiTag(s, "prof_username"), user.username ? "@" + escapeHtml(user.username) : "—"],
+  const { current } = tierInfo(user?.total_spent);
+  return buildStartMessage({
+    greeting: `${uiIconHtml(s, "home_greet")} ${escapeHtml(uiText(s, "home_greet"))}, <b>${escapeHtml(user?.first_name ?? "friend")}</b>`,
+    rows: [
+      [uiTag(s, "prof_username"), user?.username ? `<code>@${escapeHtml(user.username)}</code>` : "—"],
+      [uiTag(s, "prof_userid"), `<code>${escapeHtml(String(user?.telegram_id ?? "—"))}</code>`],
+      [uiTag(s, "prof_member"), `<b>${escapeHtml(current.name)}</b>${current.discount ? ` · ${current.discount}% off` : ""}`],
+      [uiTag(s, "prof_balance"), `<code>${money(user?.balance)}</code>`],
+      [uiTag(s, "prof_spent"), `<code>${money(user?.total_spent)}</code>`],
     ],
-    wallet: [
-      [uiTag(s, "prof_balance"), `<b>${money(user.balance)}</b>`],
-      [uiTag(s, "prof_spent"), money(user.total_spent)],
-    ],
-    referrals: [
-      [uiTag(s, "prof_refs"), String(user.referral_count ?? 0)],
-      [uiTag(s, "prof_earning"), money(user.referral_earnings)],
-      [uiTag(s, "prof_link"), referralShareAnchor(
-        link,
-        s["referral_share_text"] || `Join ${s["bot_name"] || "our shop"} — AI & SaaS products with wallet checkout.`,
-        "Invite & earn",
-      )],
-    ],
+    choose: uiTag(s, "home_choose"),
+    banner: startBannerUrl(s),
+    inviteLink: user?.ref_code ? refLink(s, user) : null,
+    community: communityJoinRow(s),
   });
+}
+
+/** Start screen: one card (banner, table, copy/join buttons) carrying the bottom menu, then the menu buttons. */
+async function sendHome(chatId: number, user: any, settings: Record<string, string>, websiteOwner: number | null) {
+  return sayWithBottomMenu(chatId, await homeText(user), settings, await homeKeyboard(settings, websiteOwner, user));
 }
 
 /* --------------------------------------------------- profile & referrals */
@@ -943,30 +971,41 @@ async function profileView(chatId: number, user: any) {
   const link = refLink(s, user);
 
   const text =
+    bannerImg(sectionBannerUrl(s, "profile_banner_url")) +
     `${sectionHead(s, "profile", `<b>${escapeHtml(uiText(s, "prof_title").toUpperCase().split("").join(" "))}</b>`)}\n` +
-    `──────────────\n` +
-    `${uiTag(s, "prof_username")}: ${user.username ? "@" + escapeHtml(user.username) : "—"}\n` +
-    `${uiTag(s, "prof_userid")}: <code>${user.telegram_id}</code>\n` +
-    `${uiTag(s, "prof_member")}: <b>${escapeHtml(current.name)}</b> <i>(${escapeHtml(current.perk)})</i>\n` +
-    `${uiTag(s, "prof_balance")}: <b>${money(user.balance)}</b>\n` +
-    `${uiTag(s, "prof_spent")}: ${money(user.total_spent)}\n` +
-    `📦 Orders: <b>${count ?? 0}</b>\n` +
-    `${uiTag(s, "prof_refs")}: ${user.referral_count ?? 0}\n` +
-    `${uiTag(s, "prof_earning")}: ${money(user.referral_earnings)}\n` +
-    `${uiTag(s, "prof_link")}: <code>${escapeHtml(link)}</code>\n` +
+    buildProfileDetails({
+      account: [
+        [uiTag(s, "prof_username"), user.username ? "@" + escapeHtml(user.username) : "—"],
+        [uiTag(s, "prof_userid"), `<code>${user.telegram_id}</code>`],
+        [uiTag(s, "prof_member"), `<b>${escapeHtml(current.name)}</b> <i>(${escapeHtml(current.perk)})</i>`],
+        [uiTag(s, "prof_orders_btn"), `<b>${count ?? 0}</b>`],
+        [uiTag(s, "prof_since"), fmtDate(user.created_at)],
+      ],
+      wallet: [[uiTag(s, "prof_balance"), `<b>${money(user.balance)}</b>`], [uiTag(s, "prof_spent"), money(user.total_spent)]],
+      referrals: [
+        [uiTag(s, "prof_refs"), String(user.referral_count ?? 0)],
+        [uiTag(s, "prof_earning"), money(user.referral_earnings)],
+        [uiTag(s, "prof_link"), `<code>${escapeHtml(link)}</code>`],
+      ],
+    }) +
     `──────────────\n` +
     (next
       ? `${uiTag(s, "tier_next")}: <b>${escapeHtml(next.name)}</b> — spend ${money(remaining)} more\n`
-      : `${uiTag(s, "tier_current")}: highest tier reached 🎉\n`) +
-    `${uiTag(s, "prof_since")} ${fmtDate(user.created_at)}`;
+      : `${uiTag(s, "tier_current")}: highest tier reached\n`);
 
-  const kb: Button[][] = styleProfileRows([
+  const kb: Button[][] = [
     [uiBtn(s, "prof_orders_btn", "orders"), uiBtn(s, "prof_refer_btn", "refstore")],
+    ...(user.ref_code ? [[profileCopyButton(s, link)]] : []),
     [uiUrlBtn(s, "prof_share_btn", shareUrl(s, user))],
     [uiBtn(s, "prof_tiers_btn", "tiers")],
     [uiBtn(s, "prof_back_btn", "home")],
-  ]);
+  ];
   return { text, kb };
+}
+
+function profileCopyButton(settings: Record<string, string>, link: string): Button {
+  const { callback_data: _callback, ...icon } = uiBtn(settings, "ref_copy_btn", "refcopy");
+  return { ...referralCopyButton(link), ...icon };
 }
 
 function shareUrl(settings: Record<string, string>, user: any) {
@@ -982,7 +1021,7 @@ async function referralView(user: any) {
   const text =
     `${sectionHead(s, "referral", `<b>${escapeHtml(uiText(s, "ref_title").toUpperCase().split("").join(" "))}</b>`)}\n` +
     `──────────────\n` +
-    `${uiTag(s, "ref_rate")}: you earn <b>${pct}%</b> of every purchase your friends make, added to your balance once the order is completed.\n\n` +
+    `${uiTag(s, "ref_rate")}: you earn <b>${pct}%</b> of the profit each purchase your friends make brings the shop, added to your balance once the order is completed.\n\n` +
     `${uiTag(s, "prof_refs")}: <b>${user.referral_count ?? 0}</b>\n` +
     `${uiTag(s, "prof_earning")}: <b>${money(user.referral_earnings)}</b>\n\n` +
     `${uiTag(s, "prof_link")}\n<code>${escapeHtml(link)}</code>\n` +
@@ -990,6 +1029,7 @@ async function referralView(user: any) {
   const kb: Button[][] = [
     [uiUrlBtn(s, "ref_share_btn", shareUrl(s, user))],
     [uiBtn(s, "ref_list_btn", "ref:list"), uiBtn(s, "prof_tiers_btn", "tiers")],
+    [uiBtn(s, "refcomm_btn", "refcomm:0")],
     [styled(uiBtn(s, "ref_profile_btn", "profile"), "danger")],
   ];
   return { text, kb };
@@ -1003,22 +1043,23 @@ async function referralListView(user: any) {
     .eq("referred_by", user.telegram_id)
     .order("created_at", { ascending: false })
     .limit(20);
-  const pct = Number(s["referral_percent"] || 0);
   const list = (rows ?? []).length
     ? (rows ?? [])
         .map(
           (r: any, i: number) =>
             `${i + 1}. <b>${escapeHtml(maskUsername(r.username, r.first_name))}</b> — spent ${money(
               r.total_spent,
-            )} → earned you ${money((Number(r.total_spent || 0) * pct) / 100)} <i>(${fmtDate(r.created_at)})</i>`,
+            )} <i>(${fmtDate(r.created_at)})</i>`,
         )
         .join("\n")
     : "No referrals yet — share your link to start earning.";
   const text =
     `<b>M Y   R E F E R R A L S</b>\n──────────────\n${list}\n──────────────\n` +
-    `${uiTag(s, "prof_earning")}: <b>${money(user.referral_earnings)}</b>`;
+    `${uiTag(s, "prof_earning")}: <b>${money(user.referral_earnings)}</b>\n` +
+    `<i>Open Referral Commission History to see what each purchase paid you.</i>`;
   const kb: Button[][] = [
     [uiUrlBtn(s, "ref_share_btn", shareUrl(s, user))],
+    [uiBtn(s, "refcomm_btn", "refcomm:0")],
     [styled(uiBtn(s, "ref_profile_btn", "profile"), "danger")],
   ];
   return { text, kb };
@@ -1062,7 +1103,7 @@ async function tiersView(user: any) {
 
 /* -------------------------------------------------------------- support */
 
-const DEFAULT_SUPPORT_LINK = "https://t.me/Resellio_bot";
+const DEFAULT_SUPPORT_LINK = "https://t.me/QORIXadmin";
 
 function supportHandle(link: string) {
   const m = link.match(/t\.me\/([A-Za-z0-9_]+)/);
@@ -1358,17 +1399,17 @@ async function refPurchases(telegramId: number) {
   return (data ?? []) as { name: string; credits: number; created_at: string }[];
 }
 
-/** Rewards catalog: one per line — `Name|credits` */
-function refRewards(settings: Record<string, string>) {
-  return (settings["referral_rewards"] || "Gemini AI Pro 18 Month|10")
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .map((l, i) => {
-      const [name, credits] = l.split("|");
-      return { id: String(i), name: (name ?? "").trim(), credits: Math.max(1, Number(credits ?? 10)) };
-    })
-    .filter((r) => r.name);
+async function currentReferralMode() {
+  const { data, error } = await db.from("bot_settings").select("value").eq("key", "referral_mode").maybeSingle();
+  return referralMode(error ? "off" : data?.value);
+}
+async function refRewards(): Promise<{ id: string; name: string; credits: number }[]> {
+  const { data, error } = await db.from("referral_product_rewards")
+    .select("id,credits,products(name,is_active,supplier_id,owner_reseller_id,delivery_type)")
+    .eq("is_active", true).order("created_at").limit(30);
+  if (error) return [];
+  return (data ?? []).filter((r: any) => r.products?.is_active && !r.products.supplier_id && !r.products.owner_reseller_id && r.products.delivery_type === "auto")
+    .map((r: any) => ({ id: r.id, name: r.products.name, credits: Number(r.credits) }));
 }
 
 /**
@@ -1376,7 +1417,7 @@ function refRewards(settings: Record<string, string>) {
  * Over the daily cap the credit is queued (never lost) and lands the next day.
  */
 async function awardReferralCredit(user: any) {
-  if (!user?.referred_by) return;
+  if (!user?.referred_by || await currentReferralMode() !== "points") return;
 
   const s = await getSettings();
   const per = Math.max(1, Number(s["referral_credit_per_invite"] || 1));
@@ -1420,8 +1461,8 @@ async function refStoreView(user: any) {
     .eq("status", "pending");
   const per = Math.max(1, Number(s["referral_credit_per_invite"] || 1));
   const cap = Math.max(1, Number(s["referral_daily_cap"] || 10));
-  const rate = Number(s["referral_redeem_rate"] || 0);
-  const rewards = refRewards(s);
+  const rate = 0;
+  const rewards = await refRewards();
   const link = refLink(s, user);
 
   const text =
@@ -1440,7 +1481,7 @@ async function refStoreView(user: any) {
     (Number(queued ?? 0) > 0 ? `  <i>(+${queued} waiting for tomorrow)</i>` : "") +
     `\n\n` +
     (rewards.some((r) => credits >= r.credits)
-      ? `<i>Tap a reward below to claim it instantly.</i>`
+      ? `<i>Tap a reward below to request admin approval.</i>`
       : `<i>Not enough credits for any reward yet — invite more friends${rate > 0 ? " or redeem your credits to your wallet" : ""}.</i>`);
 
   const kb: Button[][] = rewards.map((r) => {
@@ -1460,7 +1501,6 @@ async function refStoreView(user: any) {
   ]);
   kb.push([
     uiBtn(s, "ref_purch_btn", "refbought", `(${purchases.length})`),
-    uiBtn(s, "ref_earn_btn", "refearn"),
   ]);
   kb.push([styled(uiBtn(s, "ref_profile_btn", "profile"), "danger")]);
   return { text, kb };
@@ -1469,15 +1509,19 @@ async function refStoreView(user: any) {
 async function refPurchasesView(user: any) {
   const s = await getSettings();
   const purchases = await refPurchases(Number(user.telegram_id));
+  const { data: requests } = await db.from("referral_reward_requests")
+    .select("product_name,credits,status").eq("telegram_id", Number(user.telegram_id))
+    .order("created_at", { ascending: false }).limit(10);
+  const requestText = (requests ?? []).map((r: any) => `• <b>${escapeHtml(String(r.product_name).slice(0, 80))}</b> — ${r.credits} points · <b>${escapeHtml(r.status)}</b>`).join("\n");
   const list = purchases.length
-    ? purchases
+    ? purchases.slice(0, 10)
         .map(
           (p, i) =>
-            `${i + 1}. <b>${escapeHtml(p.name)}</b> — ${p.credits} ${uiIconHtml(s, "ref_credits")} <i>(${fmtDate(p.created_at)})</i>`,
+            `${i + 1}. <b>${escapeHtml(p.name.slice(0, 80))}</b> — ${p.credits} ${uiIconHtml(s, "ref_credits")} <i>(${fmtDate(p.created_at)})</i>`,
         )
         .join("\n")
     : "No reward claimed yet.";
-  const text = `<b>${escapeHtml(uiText(s, "ref_purch_title"))}</b>\n──────────────\n${list}\n──────────────\n${uiIconHtml(
+  const text = `<b>${escapeHtml(uiText(s, "ref_purch_title"))}</b>\n──────────────\n${requestText ? requestText + "\n──────────────\n" : ""}${list}\n──────────────\n${uiIconHtml(
     s,
     "ref_credits",
   )} Credits left: <b>${await refCredits(Number(user.telegram_id))}</b>`;
@@ -1485,44 +1529,14 @@ async function refPurchasesView(user: any) {
 }
 
 
-/** Claim a reward with credits — admins get a manual delivery ping. */
+/** Reserve points and create a persistent admin request, never deliver at claim time. */
 async function claimRefReward(user: any, rewardId: string) {
   const s = await getSettings();
-  const reward = refRewards(s).find((r) => r.id === rewardId);
-  if (!reward) return { text: "That reward is no longer available.", kb: [[uiBtn(s, "prof_refer_btn", "refstore")]] };
-  const credits = await refCredits(Number(user.telegram_id));
-  if (credits < reward.credits) {
-    return {
-      text: `🔒 You need <b>${reward.credits - credits}</b> more credit(s) for <b>${escapeHtml(reward.name)}</b>.`,
-      kb: [[uiBtn(s, "prof_refer_btn", "refstore")]],
-    };
-  }
-  // Atomic spend: the DB refuses to go below zero, so double taps cannot overspend.
-  const { data: ok } = await db.rpc("referral_credit_spend", {
-    _tid: Number(user.telegram_id),
-    _credits: reward.credits,
-    _name: reward.name,
-  });
-  if (!ok) {
-    return {
-      text: "That claim could not be completed — your credit balance changed. Please try again.",
-      kb: [[uiBtn(s, "prof_refer_btn", "refstore")]],
-    };
-  }
-  for (const adminId of adminIds(s)) {
-    await sendMessage(
-      Number(adminId),
-      `🎯 <b>Referral reward claimed</b>\nUser: ${user.username ? "@" + user.username : user.telegram_id} (<code>${
-        user.telegram_id
-      }</code>)\nReward: <b>${escapeHtml(reward.name)}</b> (${reward.credits} credits)\nPlease deliver it manually.`,
-    ).catch(() => undefined);
-  }
-  return {
-    text:
-      `✅ <b>${escapeHtml(reward.name)}</b> claimed for <b>${reward.credits}</b> credits!\n\n` +
-      `Our team will deliver it to you shortly right here in this chat.`,
-    kb: [[uiBtn(s, "prof_refer_btn", "refstore")], [styled(uiBtn(s, "ref_profile_btn", "profile"), "danger")]],
-  };
+  const kb = [[uiBtn(s, "prof_refer_btn", "refstore")]];
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rewardId)) return { text: "Please reopen Referral to select a current reward.", kb };
+  const { data: result, error } = await db.rpc("request_referral_reward", { _tid: Number(user.telegram_id), _reward: rewardId });
+  if (error || !result?.ok) return { text: result?.reason === "points" ? "Not enough points for this reward." : "This reward is currently unavailable. Please reopen Referral.", kb };
+  return { text: "✅ <b>Reward request submitted</b>\nYour points are reserved. The admin will review your request before delivery. If rejected, your points are returned.", kb };
 }
 
 /** Convert credits into wallet balance at the configured rate. */
@@ -1604,10 +1618,10 @@ async function menuProducts(): Promise<any[]> {
 }
 
 async function productsWithStock(includeOutOfStock = false) {
-  const [products, counts] = await Promise.all([menuProducts(), menuStockCounts()]);
-  // Safety net: a switched-off product must never reach the bot menu.
-  const { guardVisibleProducts } = await import("@/lib/suppliers/visibility-guard.server");
-  const rows = guardVisibleProducts(products ?? [], "bot")
+  const { enabledSupplierIds, filterEnabledSupplierProducts, guardVisibleProducts } = await import("@/lib/suppliers/visibility-guard.server");
+  const [products, counts, supplierIds] = await Promise.all([menuProducts(), menuStockCounts(), enabledSupplierIds(db)]);
+  // Safety net: switched-off products and disabled suppliers never reach the bot menu.
+  const rows = filterEnabledSupplierProducts(guardVisibleProducts(products ?? [], "bot"), supplierIds)
     .map((p: any) => ({
       ...p,
       stock: p.supplier_id ? Number(p.supplier_stock ?? 0) : (counts[p.id] ?? 0),
@@ -1617,12 +1631,14 @@ async function productsWithStock(includeOutOfStock = false) {
     .filter((p: any) => includeOutOfStock || !isOutOfStock(p) || p.preorder_enabled === true);
   // Admin-pinned products (featured_rank 1,2,3…) always come first, in that
   // exact serial; everything else keeps the normal sort_order.
-  return rows.sort((a: any, b: any) => {
+  const ordered = rows.sort((a: any, b: any) => {
     const ra = Number(a.featured_rank ?? 0) || Number.MAX_SAFE_INTEGER;
     const rb = Number(b.featured_rank ?? 0) || Number.MAX_SAFE_INTEGER;
     if (ra !== rb) return ra - rb;
     return Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0);
   });
+  // Stock is the outer priority in every bot list; admin serial stays intact inside each group.
+  return availableFirst(ordered);
 }
 
 const PAGE = 30;
@@ -1684,7 +1700,7 @@ type ColorSlot =
 
 const COLOR_SLOTS: { key: ColorSlot; label: string; def: ButtonStyle }[] = [
   { key: "category", label: "Category cards", def: "primary" },
-  { key: "product", label: "Product cards", def: PRODUCT_LIST_COLORS.product },
+  { key: "product", label: "Product cards", def: "primary" },
   { key: "quantity", label: "Quantity buttons", def: "primary" },
   { key: "orders", label: "Order list cards", def: "primary" },
   { key: "pagination", label: "Pagination (Prev/Next)", def: "primary" },
@@ -1692,7 +1708,7 @@ const COLOR_SLOTS: { key: ColorSlot; label: string; def: ButtonStyle }[] = [
   { key: "api", label: "Reseller API buttons", def: "primary" },
   { key: "flash", label: "Flash Deals button", def: "success" },
   { key: "top_category", label: "Top category cards", def: "success" },
-  { key: "nav", label: "Navigation & actions", def: PRODUCT_LIST_COLORS.nav },
+  { key: "nav", label: "Navigation & actions", def: "default" },
   { key: "menu", label: "Main menu", def: "primary" },
 ];
 
@@ -1723,9 +1739,183 @@ function categoryButton(settings: Record<string, string>, cat: any, text: string
 }
 
 
-/** Shop opens the flat active-product catalogue, one product per row. */
+/** Category picker — blue category buttons, green navigation buttons. */
 async function shopView(page: number, chatId?: number) {
-  return allProductsView(page, "all", chatId, true);
+  if (await simpleShopEnabled()) return simpleShopView(page, chatId);
+  const settings = await getSettings();
+  const catalogue = await productsWithStock(true);
+  const products = availableCatalogue(catalogue);
+  const inStock = products.length;
+  const flash = products.filter(isFlash);
+  const { categories, byCat } = await categoryLinks();
+
+  if (categories.length || products.length) {
+    const kb: Button[][] = [];
+    const catStyle = btnColor(settings, "category");
+    const navStyle = btnColor(settings, "nav");
+    if (flash.length)
+      kb.push([styled(uiBtn(settings, "shop_flash", "flash", `(${flash.length})`), btnColor(settings, "flash"))]);
+    // Admin-picked Reseller Vault (sold-out picks still count; hidden/off products never do).
+    const vaultCount = selectTopProducts(await productsWithStock(true), parseTopProductIds(settings[TELEGRAM_VAULT_PRODUCTS_KEY])).length;
+    if (vaultCount)
+      kb.push([styled(uiBtn(settings, "shop_vault", "vault", `(${vaultCount})`), btnColor(settings, "flash"))]);
+    // Admin-chosen top categories: two big buttons per row. Unset → legacy Gemini/Lovable/Muse.
+    const savedTop = settings[TELEGRAM_TOP_CATEGORIES_KEY];
+    const featured: any[] = savedTop != null
+      ? pickTopCategories(categories as any[], parseTopProductIds(savedTop))
+      : [/gemini/i, /lovable/i, /muse/i]
+          .map((re) => categories.find((c: any) => re.test(String(c.name ?? ""))))
+          .filter((c: any, i: number, a: any[]) => c && a.indexOf(c) === i);
+    const gridCats = categories.filter((c: any) => !featured.includes(c));
+    // One global stock partition: a sold-out featured category cannot sit above an in-stock grid category.
+    const orderedCategories = stockedCategoriesFirst([...featured, ...gridCats], catalogue, byCat);
+    const featuredIds = new Set(featured.map((c: any) => String(c.id)));
+    const rows: Button[][] = [];
+    for (let index = 0; index < orderedCategories.length;) {
+      const first = orderedCategories[index]!;
+      const isFeatured = featuredIds.has(String(first.id));
+      const size = isFeatured ? 2 : 3;
+      const group = [first];
+      index += 1;
+      while (index < orderedCategories.length && group.length < size && featuredIds.has(String(orderedCategories[index]!.id)) === isFeatured) {
+        group.push(orderedCategories[index]!);
+        index += 1;
+      }
+      rows.push(group.map((c: any) => {
+        const ic = catIcon(settings, c);
+        const base = featuredIds.has(String(c.id)) ? btnColor(settings, "top_category") : catStyle;
+        return styled(categoryButton(settings, c, ic.customId ? c.name : `${ic.glyph} ${c.name}`, `cat:${c.id}:0`), categoryHasStock(catalogue, c.id, byCat) ? base : "danger");
+      }));
+    }
+    // Admin-chosen top products below the categories, also partitioned by stock.
+    const prodStyle = btnColor(settings, "product");
+    const topProducts = availableFirst(selectTopProducts(
+      (await applyUserPrices(chatId, catalogue)) as any[],
+      parseTopProductIds(settings[TELEGRAM_TOP_PRODUCTS_KEY]),
+    ));
+    for (const p of topProducts) {
+      rows.push([styled(productIconButton(p,
+        `${p.name} | ${money(p.price)} | ${(p.delivery_type === "manual" && !p.manual_stock_limited) ? "manual" : `📦 ${p.stock}`}`,
+        `p:${p.id}`), prodRowStyle(p, prodStyle))]);
+    }
+    // Reserved: flash 1 + next 1 + prev 1 + all 1 + refresh 1 + cart/back 2.
+    const paged = paginateRows(rows, 7 + kb.length - (flash.length ? 1 : 0) - (vaultCount ? 1 : 0), page);
+    kb.push(...paged.rows);
+    const catPage = paged.page;
+    const catPages = paged.pages;
+
+    const curPage = catPage;
+    const pagStyle = btnColor(settings, "pagination");
+    if (catPage + 1 < catPages)
+      kb.push([styled(pageNavButton(settings, "next", `Next (${catPage + 2}/${catPages})`, `shop:${catPage + 1}`), pagStyle)]);
+    if (catPage > 0)
+      kb.push([styled(pageNavButton(settings, "prev", `Previous (${catPage}/${catPages})`, `shop:${catPage - 1}`), pagStyle)]);
+
+    const allIc = allProductsIcon(settings);
+    kb.push([
+      styled(
+        {
+          text: allIc.customId ? "All products" : `${allIc.glyph} All products`,
+          callback_data: "cat:all:0",
+          ...(allIc.customId ? { icon_custom_emoji_id: allIc.customId } : {}),
+        },
+        navStyle,
+      ),
+    ]);
+    kb.push([styled(iconButton(settings, "refresh", `shop:${curPage}`), navStyle)]);
+    kb.push([
+      styled(iconButton(settings, "cart", "cart"), navStyle),
+      styled(iconButton(settings, "back", "home"), "danger"),
+    ]);
+    const text =
+      `${sectionHead(settings, "shop", `${pageIconHtml(settings, "shop")} <b>C A T E G O R I E S</b>`)}\n\n` +
+      `${uiIconHtml(settings, "shop_instock")} <b>${inStock}</b> ${uiText(settings, "shop_instock")}\n` +
+      `<i>Every product is neatly organised by category — just tap a category below to browse and buy instantly.</i>\n\n🛍 <b>Happy shopping with QORIX!</b>`;
+    // Admin banner rides in the same rich message as the category buttons, with a bordered table.
+    const catBanner = categoriesBannerUrl(settings);
+    if (catBanner) {
+      const rich = buildProductsBannerCard({
+        banner: catBanner,
+        title: `${pageIconHtml(settings, "shop")} <b>C A T E G O R I E S</b>`,
+        rows: [[`${uiIconHtml(settings, "shop_instock")} ${uiText(settings, "shop_instock")}`, `<b>${inStock}</b>`]],
+        note: "Every product is neatly organised by category — just tap a category below to browse and buy instantly. 🛍 Happy shopping with QORIX!",
+      });
+      return { text: rich, kb };
+    }
+    return { text, kb };
+  }
+
+  return allProductsView(page, "all", chatId);
+}
+
+/** Read this switch fresh on each navigation so Classic rollback is immediate. */
+async function simpleShopEnabled() {
+  const { data, error } = await db.from("bot_settings").select("value").eq("key", SHOP_DESIGN_KEY).maybeSingle();
+  return !error && shopDesign(data?.value) === "simple";
+}
+
+async function simpleShopView(page: number, chatId?: number) {
+  const settings = await getSettings();
+  const { categories, byCat } = await categoryLinks();
+  const products = await applyUserPrices(chatId, await productsWithStock(true));
+  const entries = simpleShopEntries(categories, products, byCat);
+  const rowEntries: { inStock: boolean; row: Button[] }[] = entries.map(entry => {
+    const single = entry.plans.length === 1 ? entry.plans[0] : undefined;
+    if (single) return { inStock: entry.inStock, row: [styled(productIconButton(single, `${String(single.name).slice(0, 72)} · ${money(single.price)} · ${simplePlanStock(single)}`, `p:${single.id}`), entry.style)] };
+    const ic = catIcon(settings, entry.category);
+    const price = entry.minPrice === entry.maxPrice ? money(entry.minPrice) : `${money(entry.minPrice)}–${money(entry.maxPrice)}`;
+    const stock = entry.unlimited ? "Unlimited" : `${entry.stock} left`;
+    const label = `${ic.customId ? "" : `${ic.glyph} `}${String(entry.category.name).slice(0, 64)} ▸ ${entry.plans.length} Plans · ${price} · ${stock}`;
+    return { inStock: entry.inStock, row: [styled(categoryButton(settings, entry.category, label, `cat:${entry.category.id}:0`), entry.style)] };
+  });
+  // Uncategorized products follow the same stock rule, without exposing hidden categories.
+  const linked = new Set(Object.values(byCat).flatMap(ids => [...ids]));
+  for (const p of products.filter((p: any) => !p.category_id && !linked.has(p.id))) {
+    rowEntries.push({ inStock: !isOutOfStock(p), row: [styled(productIconButton(p, `${String(p.name).slice(0, 72)} · ${money(p.price)} · ${simplePlanStock(p)}`, `p:${p.id}`), prodRowStyle(p, "success"))] });
+  }
+  const rows = [...rowEntries.filter(entry => entry.inStock), ...rowEntries.filter(entry => !entry.inStock)].map(entry => entry.row);
+  const paged = paginateRows(rows, 8, page);
+  const kb: Button[][] = [...paged.rows];
+  if (products.some(isFlash)) kb.push([styled(uiBtn(settings, "shop_flash", "flash"), btnColor(settings, "flash"))]);
+  if (selectTopProducts(products, parseTopProductIds(settings[TELEGRAM_VAULT_PRODUCTS_KEY])).length) kb.push([styled(uiBtn(settings, "shop_vault", "vault"), btnColor(settings, "flash"))]);
+  if (paged.page > 0) kb.push([pageNavButton(settings, "prev", "Previous", `shop:${paged.page - 1}`)]);
+  if (paged.page + 1 < paged.pages) kb.push([pageNavButton(settings, "next", "Next", `shop:${paged.page + 1}`)]);
+  const allIc = allProductsIcon(settings);
+  kb.push([{ text: allIc.customId ? "All products" : `${allIc.glyph} All products`, callback_data: "cat:all:0", ...(allIc.customId ? { icon_custom_emoji_id: allIc.customId } : {}) }]);
+  kb.push([iconButton(settings, "refresh", `shop:${paged.page}`)]);
+  kb.push([iconButton(settings, "cart", "cart"), iconButton(settings, "back", "home")]);
+  const text = bannerImg(categoriesBannerUrl(settings)) +
+    `<table bordered compact><tr><th colspan="2">${pageIconHtml(settings, "shop")} S H O P</th></tr>` +
+    `<tr><td>In stock</td><td>${availableCatalogue(products).length}</td></tr></table>`;
+  return { text, kb };
+}
+
+async function simpleCategoryView(page: number, catId: string, chatId?: number) {
+  const settings = await getSettings();
+  const { categories, byCat } = await categoryLinks();
+  const cat = categories.find((c: any) => c.id === catId);
+  const catalogue = await applyUserPrices(chatId, await productsWithStock(true));
+  const plans = cat ? productsOfCategory(catalogue, catId, byCat) : [];
+  const pages = Math.max(1, Math.ceil(plans.length / 8));
+  const current = Math.max(0, Math.min(Number.isFinite(page) ? Math.floor(page) : 0, pages - 1));
+  const slice = plans.slice(current * 8, current * 8 + 8);
+  const kb: Button[][] = slice.map((p: any) => [styled(productIconButton(p, `${String(p.name).slice(0, 72)} · ${money(p.price)} · ${simplePlanStock(p)}`, `p:${p.id}`), prodRowStyle(p, "success"))]);
+  const nav: Button[] = [];
+  if (current > 0) nav.push(pageNavButton(settings, "prev", "Previous", `cat:${catId}:${current - 1}`));
+  if (current + 1 < pages) nav.push(pageNavButton(settings, "next", "Next", `cat:${catId}:${current + 1}`));
+  if (nav.length) kb.push(nav);
+  kb.push([iconButton(settings, "refresh", `cat:${catId}:${current}`)]);
+  kb.push([{ text: "« Back to Shop", callback_data: "shop:0" }, iconButton(settings, "cart", "cart")]);
+  const ic = cat ? catIcon(settings, cat) : null;
+  const heading = ic ? (ic.customId ? `<tg-emoji emoji-id="${ic.customId}">${escapeHtml(ic.glyph)}</tg-emoji>` : escapeHtml(ic.glyph)) : "";
+  const banner = cat ? sectionBannerUrl(settings, categoryBannerKey(catId)) : null;
+  const description = cat ? String(settings[categoryDescriptionKey(catId)] ?? "").slice(0, 500) : "";
+  const text = bannerImg(banner) + `<b>${heading} ${escapeHtml(String(cat?.name ?? "Category unavailable").slice(0, 150))}</b>` +
+    (description ? `<p>${escapeHtml(description)}</p>` : "") +
+    `<table bordered compact><tr><th>Plan</th><th>Price</th><th>Stock</th></tr>` +
+    slice.map((p: any) => `<tr><td>${productIconHtml(p)} ${escapeHtml(String(p.name).slice(0, 72))}</td><td>${money(p.price)}</td><td>${simplePlanStock(p)}</td></tr>`).join("") +
+    (slice.length ? "" : `<tr><td colspan="3">No plans available</td></tr>`) + `</table>`;
+  return { text, kb };
 }
 
 /** Flat product list — original shop page, optionally scoped to one category. */
@@ -1741,10 +1931,11 @@ async function applyUserPrices<T extends any>(chatId: number | undefined, produc
   });
 }
 
-async function allProductsView(page: number, catId: "all" | string = "all", chatId?: number, shop = false) {
+async function allProductsView(page: number, catId: "all" | string = "all", chatId?: number) {
+  if (catId !== "all" && await simpleShopEnabled()) return simpleCategoryView(page, catId, chatId);
   const settings = await getSettings();
-  const catalogue = await productsWithStock(shop || catId !== "all");
-  const all = await applyUserPrices(chatId, shop ? shopCatalogue(catalogue) : catId === "all" ? availableCatalogue(catalogue) : catalogue);
+  const catalogue = await productsWithStock(catId !== "all");
+  const all = await applyUserPrices(chatId, catId === "all" ? availableCatalogue(catalogue) : catalogue);
   let title = "P R O D U C T S";
   // All Products: in-house first, then supplier products (stable, keeps existing order inside each group).
   let products = catId === "all"
@@ -1766,11 +1957,11 @@ async function allProductsView(page: number, catId: "all" | string = "all", chat
     }
 
     hasCategories = true;
-  } else if (!shop) {
+  } else {
     const { categories } = await categoryLinks();
     hasCategories = categories.length > 0;
   }
-  const back = shop ? "shop" : catId === "all" ? "cat:all" : `cat:${catId}`;
+  const back = catId === "all" ? "cat:all" : `cat:${catId}`;
   const inStock = availableCatalogue(products).length;
   const flash = products.filter(isFlash);
   const slice = products.slice(page * PAGE, page * PAGE + PAGE);
@@ -1798,7 +1989,7 @@ async function allProductsView(page: number, catId: "all" | string = "all", chat
     nav.push(styled(uiBtn(settings, "shop_next", `${back}:${page + 1}`), pageStyle));
   if (nav.length) kb.push(nav);
   kb.push([styled(iconButton(settings, "refresh", `${back}:${page}`), navStyle)]);
-  if (hasCategories && !shop)
+  if (hasCategories)
     kb.push([
       catId === "all"
         ? styled(uiBtn(settings, "shop_categories", "shop:0"), navStyle)
@@ -1806,7 +1997,7 @@ async function allProductsView(page: number, catId: "all" | string = "all", chat
     ]);
   kb.push([
     styled(iconButton(settings, "cart", "cart"), navStyle),
-    styled(iconButton(settings, "back", "home"), navStyle),
+    styled(iconButton(settings, "back", "home"), "danger"),
   ]);
 
 
@@ -1818,6 +2009,20 @@ async function allProductsView(page: number, catId: "all" | string = "all", chat
       ? `${uiTag(settings, "shop_flash")} — <b>${flash.length}</b> discounted item(s) live now\n`
       : "") +
     `<i>Tap a product below to view details.</i>`;
+  // Admin banner (All Products only) rides in the same rich message as the cart/buttons.
+  const banner = catId === "all" ? productsBannerUrl(settings) : null;
+  if (banner) {
+    const rich = buildProductsBannerCard({
+      banner,
+      title: `${pageIconHtml(settings, "shop")} <b>${title}</b>`,
+      rows: [
+        [`${uiIconHtml(settings, "shop_instock")} ${uiText(settings, "shop_instock")}`, `<b>${inStock}</b>`],
+        ...(flash.length ? [[uiTag(settings, "shop_flash"), `<b>${flash.length}</b> discounted item(s) live now`] as [string, string]] : []),
+      ],
+      note: "Tap a product below to view details.",
+    });
+    return { text: rich, kb };
+  }
   return { text, kb };
 }
 
@@ -1861,7 +2066,7 @@ async function freebiesView() {
 /** Reseller Vault — admin-picked products in serial order; sold-out picks stay, marked. */
 async function vaultView(chatId?: number) {
   const settings = await getSettings();
-  const picked = selectTopProducts(await productsWithStock(true), parseTopProductIds(settings[TELEGRAM_VAULT_PRODUCTS_KEY]));
+  const picked = availableFirst(selectTopProducts(await productsWithStock(true), parseTopProductIds(settings[TELEGRAM_VAULT_PRODUCTS_KEY])));
   const products = (await applyUserPrices(chatId, picked)) as any[];
   const head = `${uiTag(settings, "shop_vault")}\n──────────────\n`;
   const prodStyle = btnColor(settings, "product");
@@ -1893,28 +2098,26 @@ async function flashView(chatId?: number) {
       ] as Button[][],
     };
   }
-  const list = products
-    .slice(0, 20)
-    .map((p: any) => {
-      const off = Math.round((1 - Number(p.price) / Number(p.old_price)) * 100);
-      return (
-        `${uiIconHtml(settings, "flash_tag")} <b>${escapeHtml(p.name)}</b> — <s>${money(p.old_price)}</s> → ` +
-        `<b>${money(p.price)}</b> (-${off}%)`
-      );
-    })
-    .join("\n");
+  const rowsData = products.slice(0, 20).map((p: any) => {
+    const off = Math.round((1 - Number(p.price) / Number(p.old_price)) * 100);
+    return [`${productIconHtml(p)} <b>${escapeHtml(p.name)}</b>`, `<s>${money(p.old_price)}</s>`, `<b>${money(p.price)}</b>`, `-${off}%`] as [string, string, string, string];
+  });
   const kb: Button[][] = products
     .slice(0, 20)
     .map((p: any) => [styled(productIconButton(p, `${p.name} · ${money(p.price)}`, `p:${p.id}`), prodRowStyle(p, "primary"))]);
   kb.push([iconButton(settings, "refresh", "flash")]);
   kb.push([iconButton(settings, "shop", "shop:0"), iconButton(settings, "back", "home")]);
   return {
-    text:
-      `${head}${list}\n──────────────\n` +
-      `${uiTag(settings, "flash_timer")}\n<i>Tap a product to grab it before the deal ends:</i>`,
+    text: buildFlashDealsCard({
+      banner: flashBannerUrl(settings),
+      title: uiTag(settings, "shop_flash"),
+      rows: rowsData,
+      footer: `${uiTag(settings, "flash_timer")}<br/><i>Tap a product to grab it before the deal ends:</i>`,
+    }),
     kb,
   };
 }
+
 
 /** "2d 3h 18m" style countdown, or null when the deadline passed / is unset. */
 function countdown(iso?: string | null) {
@@ -1928,11 +2131,13 @@ function countdown(iso?: string | null) {
   return parts.join(" ");
 }
 
-async function productView(productId: string, chatId?: number) {
+async function productView(productId: string, chatId?: number, websiteOwner: number | null = null) {
   const { data: raw } = await db.from("products").select("*").eq("id", productId).maybeSingle();
   const p: any = raw ? (await applyUserPrices(chatId, [raw]))[0] : raw;
-  // Products switched off in admin are hidden from the bot, exactly like the website.
+  // Products switched off directly or through their supplier are hidden everywhere.
   if (!p || p.is_active === false || p.owner_reseller_id) return null;
+  const { supplierProductEnabled } = await import("@/lib/suppliers/visibility-guard.server");
+  if (!(await supplierProductEnabled(db, p))) return null;
   const [{ count }, { count: soldCount }] = await Promise.all([
     db
       .from("stock_items")
@@ -1967,68 +2172,45 @@ async function productView(productId: string, chatId?: number) {
   const ends =
     countdown(settings[`flash_ends_${p.id}`] ?? null) ?? countdown(settings["flash_ends_at"] ?? null);
 
-  let text = `${productIconHtml(p)} <b>${escapeHtml(p.name)}</b>\n\n`;
-
+  let price = `<b>${money(p.price)}</b>`;
   if (hasDrop) {
-    text += `${uiIconHtml(settings, "prod_flash")} <b>${escapeHtml(uiText(settings, "prod_flash"))} -${off}%</b>\n`;
-    text += `${escapeHtml(uiText(settings, "prod_price"))}: <s>${money(p.old_price)}</s> → <b>${money(p.price)}</b>\n`;
-    if (ends)
-      text += `${uiIconHtml(settings, "prod_ends")} <b>${escapeHtml(uiText(settings, "prod_ends"))}:</b> ${ends}\n`;
-    text += `\n`;
+    price = `<s>${money(p.old_price)}</s> → <b>${money(p.price)}</b> (-${off}%)`;
   } else if (p._custom) {
-    text += `${uiTag(settings, "prod_price")}: <s>${money(p._public_price)}</s> → <b>${money(p.price)}</b> <i>(your special price)</i>\n\n`;
-  } else {
-    text += `${uiTag(settings, "prod_price")}: <b>${money(p.price)}</b>\n\n`;
+    price = `<s>${money(p._public_price)}</s> → <b>${money(p.price)}</b> <i>(your special price)</i>`;
   }
-
-  if (sold > 0)
-    text += `${uiIconHtml(settings, "prod_sold")} <b>${sold}</b> ${escapeHtml(uiText(settings, "prod_sold"))}\n\n`;
-
-  const descHtml = renderRich(p.description);
-  if (descHtml)
-    text +=
-      `<b>${escapeHtml(uiText(settings, "prod_desc"))}</b>\n` +
-      `<blockquote expandable>${descHtml}</blockquote>\n\n`;
-
-  const important = renderRich(p.important_note ?? p.manual_note ?? "");
-  if (important)
-    text +=
-      `<b>${escapeHtml(uiText(settings, "prod_important"))}</b>\n` +
-      `<blockquote expandable>${uiIconHtml(settings, "prod_important_line")} ${important}</blockquote>\n\n`;
-
-  const guide = renderRich(
-    p.quick_guide ?? settings[`guide_${p.id}`] ?? settings["quick_guide_text"] ?? "",
-  );
-  if (guide)
-    text +=
-      `<blockquote expandable>${uiIconHtml(settings, "prod_guide")} <b>${escapeHtml(uiText(settings, "prod_guide"))}</b>\n` +
-      `${guide}</blockquote>\n\n`;
-
-  // Same supplier detail rows the website product page shows, so both surfaces
-  // present identical product information.
+  const { bulkTiersFor } = await import("@/lib/bulk-discount.server");
+  const bulk = await bulkTiersFor([p.id], "bot");
+  const rows: Array<[string, string]> = [[uiTag(settings, "prod_price"), price]];
+  if (hasDrop && ends) rows.push([uiTag(settings, "prod_ends"), escapeHtml(ends)]);
+  if (p.delivery_type !== "manual" || p.manual_stock_limited)
+    rows.push([uiTag(settings, "prod_stock"), `<b>${stock} available</b>`]);
+  // Use the existing saved facts, without inventing warranty or account type.
   const detailRows = Array.isArray((p as any).details)
     ? ((p as any).details as any[])
         .map((d) => ({ label: String(d?.label ?? "").trim(), value: String(d?.value ?? "").trim() }))
         .filter((d) => d.label && d.value)
         .slice(0, 12)
     : [];
-  if (detailRows.length)
-    text +=
-      `<blockquote expandable>` +
-      detailRows.map((d) => `• <b>${escapeHtml(d.label)}:</b> ${escapeHtml(d.value)}`).join("\n") +
-      `</blockquote>\n\n`;
-
+  rows.push(...detailRows.map((d): [string, string] => [escapeHtml(d.label), escapeHtml(d.value)]));
   if (String(p.delivery_time ?? "").trim())
-    text += `${uiTag(settings, "prod_delivery")}: <b>${escapeHtml(String(p.delivery_time).trim())}</b>\n\n`;
-
-
-  text +=
-    p.delivery_type === "manual"
-      ? (p.manual_stock_limited ? `${uiTag(settings, "prod_stock")}: <b>${stock} available</b>\n` : "") + `<i>${uiTag(settings, "prod_manual_note")}</i>`
-      : `${uiTag(settings, "prod_stock")}: <b>${stock} available</b>\n<i>${uiTag(settings, "prod_auto_note")}</i>`;
-
+    rows.push([uiTag(settings, "prod_delivery"), escapeHtml(String(p.delivery_time).trim())]);
+  rows.push([uiIconHtml(settings, p.delivery_type === "manual" ? "prod_manual_note" : "prod_auto_note") + " Delivery",
+    p.delivery_type === "manual" ? "Manual" : "Automatic"]);
+  if (sold > 0) rows.push([uiTag(settings, "prod_sold"), `<b>${sold}</b>`]);
+  const important = renderRich(p.important_note ?? p.manual_note ?? "");
+  let text = productDetailsMessage({
+    heading: `${productIconHtml(p)} <b>${escapeHtml(p.name)}</b>`,
+    rows,
+    bulk: productBulkTable(p, bulk[p.id] ?? [], alertIcon(settings, "bulk")),
+    sections: [
+      { heading: uiTag(settings, "prod_desc"), body: renderRich(p.description) },
+      { heading: uiTag(settings, "prod_guide"), body: renderRich(p.quick_guide ?? settings[`guide_${p.id}`] ?? settings["quick_guide_text"] ?? "") },
+      { heading: uiTag(settings, "prod_important"), body: important ? `${uiIconHtml(settings, "prod_important_line")} ${important}` : "" },
+    ],
+    deliveryNote: uiTag(settings, p.delivery_type === "manual" ? "prod_manual_note" : "prod_auto_note"),
+  });
   const available = (p.delivery_type === "manual" && !p.manual_stock_limited) || stock > 0;
-  const kb: Button[][] = [];
+  const kb: Button[][] = [await websiteButtonRow(settings, websiteOwner, await productWebsiteDestination(p.id))];
   if (available)
     kb.push([
       uiBtn(settings, "prod_buy", `qty:${p.id}`),
@@ -2039,8 +2221,8 @@ async function productView(productId: string, chatId?: number) {
     if (p.preorder_enabled) {
       const pct = Number(p.preorder_percent ?? 5);
       text +=
-        `\n\n🕒 <b>Pre-order available</b> (+${pct}%)\n` +
-        `<i>Pay now and get it automatically when stock arrives. Earlier pre-orders are delivered first. You can cancel any time for a full wallet refund.</i>`;
+        `<p>🕒 <b>Pre-order available</b> (+${pct}%)<br/>` +
+        `<i>Pay now and get it automatically when stock arrives. Earlier pre-orders are delivered first. You can cancel any time for a full wallet refund.</i></p>`;
       kb.push([{ text: `🕒 Pre-order (+${pct}%)`, callback_data: `po:${p.id}`, style: "success" }]);
     }
     kb.push([uiBtn(settings, "prod_notify", `notify:${p.id}`)]);
@@ -2079,7 +2261,7 @@ async function writeCart(telegramId: number, cart: CartLine[]) {
 async function cartDetails(user: any) {
   const cart = readCart(user);
   if (!cart.length) return { lines: [] as any[], total: 0 };
-  const { data: products } = await db
+  const { data: rawProducts } = await db
     .from("products")
     .select("*")
     .eq("is_active", true)
@@ -2087,6 +2269,8 @@ async function cartDetails(user: any) {
       "id",
       cart.map((l) => l.product_id),
     );
+  const { onlyEnabledSupplierProducts } = await import("@/lib/suppliers/visibility-guard.server");
+  const products = await onlyEnabledSupplierProducts(db, rawProducts ?? []);
   const { data: stock } = await db.rpc("stock_counts", {
     _product_ids: cart.map((l) => l.product_id),
   });
@@ -2181,44 +2365,58 @@ export async function binanceConfig() {
   };
 }
 
-async function walletView(user: any) {
-  const cfg = await binanceConfig();
+/** Read only the menu switch live so admin saves work across bot isolates. */
+async function fullBotGateways() {
+  const { data, error } = await db.from("bot_settings").select("value").eq("key", BOT_FULL_GATEWAYS_KEY).maybeSingle();
+  if (error) throw new Error("Could not load bot gateway visibility");
+  return botFullGatewaysEnabled(data ? { [BOT_FULL_GATEWAYS_KEY]: data.value ?? "0" } : {});
+}
+
+async function walletView(user: any, websiteOwner: number | null = null) {
   const s = await getSettings();
   const text =
+    bannerImg(sectionBannerUrl(s, "wallet_banner_url")) +
     `${sectionHead(s, "wallet", `${pageIconHtml(s, "wallet")} <b>W A L L E T</b>`)}\n\n` +
-    `Your Balance and Spending Stats are:\n──────────────\n` +
-    `💰 Balance: <b>${money(user.balance)}</b>\n` +
-    `💎 Total Spent: ${money(user.total_spent)}\n` +
-    `🏅 Membership: ${user.membership}\n` +
-    `──────────────\n\n` +
+    `Your Balance and Spending Stats are:` +
+    `<table bordered striped compact>` +
+    `<tr><td>💰 Balance</td><td align="right"><b>${money(user.balance)}</b></td></tr>` +
+    `<tr><td>💎 Total Spent</td><td align="right">${money(user.total_spent)}</td></tr>` +
+    `<tr><td>🏅 Membership</td><td align="right">${escapeHtml(String(user.membership ?? ""))}</td></tr>` +
+    `</table>` +
     `<i>Choose a payment method below to add funds to your wallet.</i>`;
   const walStyle: ButtonStyle = "primary";
   const wBtn = (b: Button) => styled(b, walStyle);
-  const kb: Button[][] = [];
-  if (cfg.active && cfg.payid)
-    kb.push([wBtn(uiBtn(s, "wal_binance", "dep:binance", cfg.live ? "(auto)" : "(manual)"))]);
-  if (cfg.active && cfg.crypto && cfg.live) kb.push([wBtn(uiBtn(s, "wal_usdt", "dep:usdt"))]);
-  const bybit = await bybitSettings();
-  if (bybitEnabled(bybit)) kb.push([wBtn(uiBtn({ ...s, bybit_icon: bybit["bybit_icon"] ?? s["bybit_icon"] ?? "" }, "wal_bybit", "dep:bybit"))]);
-  for (const gateway of await blockchainGateways().catch(() => [])) if (gateway.enabled && gateway.verified) kb.push([wBtn(uiBtn(s, gateway.network === "trc20" ? "wal_chain_trc20" : "wal_chain_bep20", `dep:chain_${gateway.network}`))]);
-  {
-    // Merged EPS rows: one for bKash/Nagad/Rocket, one for cards.
-    const { epsConfig } = await import("@/lib/eps.server");
-    const eps = epsConfig(s);
-    if (eps.enabled) {
-      kb.push([wBtn(mfsBtn(s, "wal_mfs", "dep:eps:mfs", "(auto)"))]);
-      kb.push([wBtn(cardBtn(s, "wal_card", "dep:eps:card", "(auto)"))]);
-    } else {
-      kb.push([wBtn(uiBtn(s, "wal_bkash", "dep:bkash")), wBtn(uiBtn(s, "wal_nagad", "dep:nagad"))]);
+  const depositWebsiteRow = (await websiteButtonRow(s, websiteOwner, "/account?deposit=1")).map((button) => ({
+    ...button,
+    text: button.icon_custom_emoji_id ? "Deposit on Website" : "🌐 Deposit on Website",
+  }));
+  const kb: Button[][] = [depositWebsiteRow];
+  if (starsEnabled(s)) kb.push([wBtn(uiBtn(s, "wal_stars", "dep:stars"))]);
+  if (await fullBotGateways()) {
+    const cfg = await binanceConfig();
+    if (cfg.active && cfg.payid)
+      kb.push([wBtn(uiBtn(s, "wal_binance", "dep:binance", cfg.live ? "(auto)" : "(manual)"))]);
+    if (cfg.active && cfg.crypto && cfg.live) kb.push([wBtn(uiBtn(s, "wal_usdt", "dep:usdt"))]);
+    const bybit = await bybitSettings();
+    if (bybitEnabled(bybit)) kb.push([wBtn(uiBtn({ ...s, bybit_icon: bybit["bybit_icon"] ?? s["bybit_icon"] ?? "" }, "wal_bybit", "dep:bybit"))]);
+    for (const gateway of await blockchainGateways().catch(() => [])) if (gateway.enabled && gateway.verified) kb.push([wBtn(uiBtn(s, gateway.network === "trc20" ? "wal_chain_trc20" : "wal_chain_bep20", `dep:chain_${gateway.network}`))]);
+    {
+      // Merged EPS rows: one for bKash/Nagad/Rocket, one for cards.
+      const { epsConfig } = await import("@/lib/eps.server");
+      const eps = epsConfig(s);
+      if (eps.enabled) {
+        kb.push([wBtn(mfsBtn(s, "wal_mfs", "dep:eps:mfs", "(auto)"))]);
+        kb.push([wBtn(cardBtn(s, "wal_card", "dep:eps:card", "(auto)"))]);
+      } else {
+        kb.push([wBtn(uiBtn(s, "wal_bkash", "dep:bkash")), wBtn(uiBtn(s, "wal_nagad", "dep:nagad"))]);
+      }
     }
-  }
-
-
-  {
-    const { oxapayEnabled } = await import("@/lib/oxapay.server");
-    const { oxapaySettings } = await import("@/lib/oxapay-settle.server");
-    // Gateway visibility must reflect admin saves even on another worker isolate.
-    if (oxapayEnabled(await oxapaySettings())) kb.push([wBtn(uiBtn(s, "wal_oxapay", "dep:oxapay"))]);
+    {
+      const { oxapayEnabled } = await import("@/lib/oxapay.server");
+      const { oxapaySettings } = await import("@/lib/oxapay-settle.server");
+      // Gateway visibility must reflect admin saves even on another worker isolate.
+      if (oxapayEnabled(await oxapaySettings())) kb.push([wBtn(uiBtn(s, "wal_oxapay", "dep:oxapay"))]);
+    }
   }
   kb.push([wBtn(uiBtn(s, "wal_redeem", "redeem"))]);
   kb.push([wBtn(uiBtn(s, "wal_history", "hist:0"))]);
@@ -2301,7 +2499,7 @@ async function startBinanceDeposit(
       address,
       amount_usdt: amountUsdt,
       meta,
-      expires_at: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+      expires_at: new Date(Date.now() + PAYMENT_WINDOW_MS).toISOString(),
     })
     .select("*")
     .single();
@@ -2310,14 +2508,46 @@ async function startBinanceDeposit(
 }
 
 
+/** Highlighted, admin-iconed notice shown when asking for a deposit amount. */
+function depositAmountPrompt(settings: Record<string, string>) {
+  const i = (k: any) => uiIconHtml(settings, k);
+  return `${i("dep_note_amount")} <b>How much USDT do you want to add?</b>\n\n` +
+    `<blockquote>${i("dep_note_example")} Reply with the amount only, e.g. <code>1</code> or <code>10.5</code> USDT.\n` +
+    `${i("dep_note_exact")} Next you'll get the <b>exact amount</b> to send — pay that amount precisely.\n` +
+    `${i("dep_note_time")} Each deposit stays open for <b>30 minutes</b>.</blockquote>`;
+}
+
+/** Highlighted notice for self-custody USDT deposits; wording only, rules unchanged. */
+function chainDepositNotice(settings: Record<string, string>, network: string) {
+  const i = (k: any) => uiIconHtml(settings, k);
+  return `${i("dep_note_important")} <b>IMPORTANT — read before sending</b>\n` +
+    `<blockquote>${i("dep_note_network")} Send <b>USDT only</b> on the <b>${escapeHtml(network)}</b> network. Other coins or networks can be lost.\n` +
+    `${i("dep_note_exact")} The <b>exact amount</b> above must arrive — no more, no less.\n` +
+    `${i("dep_note_fee")} Network fees are <b>separate</b>; add them on your side.\n` +
+    `${i("dep_note_txid")} After sending, tap the green <b>I paid</b> button and submit your blockchain <b>TXID</b>.\n` +
+    `${i("dep_note_time")} Complete payment within <b>30 minutes</b>, or it expires.\n` +
+    `${i("dep_note_final")} Only <b>finalized, successful</b> transfers are credited.</blockquote>`;
+}
+
+/** Highlighted notice for Bybit internal-transfer deposits; wording only. */
+function bybitDepositNotice(settings: Record<string, string>) {
+  const i = (k: any) => uiIconHtml(settings, k);
+  return `${i("dep_note_important")} <b>IMPORTANT — read before sending</b>\n` +
+    `<blockquote>${i("dep_note_network")} Send <b>USDT</b> via <b>Bybit internal transfer</b> to the UID above.\n` +
+    `${i("dep_note_exact")} Send the <b>exact amount</b> shown — no more, no less.\n` +
+    `${i("dep_note_txid")} Then tap the green <b>I paid</b> button and submit the <b>Internal Transfer Transaction ID</b>.\n` +
+    `${i("dep_note_final")} Merchant Pay order IDs and blockchain TXIDs are <b>not accepted</b> here.\n` +
+    `${i("dep_note_time")} Complete payment within <b>30 minutes</b>, or it expires.</blockquote>`;
+}
+
 function binanceView(row: any, settings: Record<string, string> = {}) {
   if (String(row.kind).startsWith("chain_")) return {
-    text: `<b>USDT · ${String(row.kind).replace("chain_", "").toUpperCase()}</b>\n\nSelf-custody receiving address:\n<code>${escapeHtml(row.address)}</code>\n\nExact amount: <code>${Number(row.amount_usdt)}</code> USDT\n\nUse this network and USDT only. Network fees are separate; the full amount must arrive. After sending, tap Verify payment and submit your blockchain TXID. Only finalized successful transfers qualify.`,
-    kb: [[{ text: "Verify payment", callback_data: `bchk:${row.id}` }], [uiBtn(settings, "dep_cancel", "wallet")]] as Button[][],
+    text: `<b>USDT · ${String(row.kind).replace("chain_", "").toUpperCase()}</b>\n\nSelf-custody receiving address:\n<code>${escapeHtml(row.address)}</code>\n\nExact amount: <code>${Number(row.amount_usdt)}</code> USDT\n\n${chainDepositNotice(settings, String(row.kind).replace("chain_", "").toUpperCase())}`,
+    kb: [...depositControls(row, settings), [depositPaidButton(row, settings)], [changeGatewayButton(settings), depositNavigationButton(settings, "dep_cancel", "wallet")]] as Button[][],
   };
   if (row.kind === "bybit") return {
-    text: `<b>Bybit Pay · USDT internal transfer</b>\n\nReceiving Bybit UID:\n<code>${escapeHtml(row.address)}</code>\n\nExact amount:\n<code>${Number(row.amount_usdt)}</code> USDT\n\nSend USDT through a Bybit internal transfer to this UID, then tap Verify payment and submit the <b>Internal Transfer Transaction ID</b>. Merchant Pay order IDs and blockchain TXIDs are not accepted here.`,
-    kb: [[{ text: "Verify payment", callback_data: `bchk:${row.id}` }], [uiBtn(settings, "dep_cancel", "wallet")]] as Button[][],
+    text: `<b>Bybit Pay · USDT internal transfer</b>\n\nReceiving Bybit UID:\n<code>${escapeHtml(row.address)}</code>\n\nExact amount:\n<code>${Number(row.amount_usdt)}</code> USDT\n\n${bybitDepositNotice(settings)}`,
+    kb: [...depositControls(row, settings), [depositPaidButton(row, settings)], [changeGatewayButton(settings), depositNavigationButton(settings, "dep_cancel", "wallet")]] as Button[][],
   };
   const head =
     row.kind === "payid"
@@ -2326,17 +2556,19 @@ function binanceView(row: any, settings: Record<string, string> = {}) {
   const text =
     `${head}\n\n` +
     `${uiTag(settings, "dep_amount")}:\n<code>${Number(row.amount_usdt).toFixed(4)}</code>\n\n` +
-    `${uiIconHtml(settings, "dep_warn")} ${escapeHtml(uiText(settings, "dep_warn"))} — send exactly this amount in USDT.\n` +
+    `${uiIconHtml(settings, "dep_note_important")} <b>IMPORTANT — read before sending</b>\n<blockquote>` +
+    `${uiIconHtml(settings, "dep_warn")} ${escapeHtml(uiText(settings, "dep_warn"))} — send <b>exactly</b> this amount in USDT.\n` +
     `${uiIconHtml(settings, "dep_timer")} ${escapeHtml(uiText(settings, "dep_timer"))}. After paying, tap <b>${escapeHtml(uiText(settings, "dep_verify"))}</b> and send the ${
       row.kind === "payid"
         ? "<b>Binance Order ID</b> (Binance app → Pay → History → copy the Order ID)"
         : "<b>Transaction ID (TXID)</b> of your USDT network transfer"
     } — we confirm it directly with Binance.\n` +
-    `⏳ <b>Important:</b> you must tap <b>${escapeHtml(uiText(settings, "dep_verify"))}</b> after you pay. If it is not tapped within 30 minutes, the pending order can be cancelled automatically.`;
+    `${uiIconHtml(settings, "dep_note_time")} <b>Important:</b> you must tap <b>${escapeHtml(uiText(settings, "dep_verify"))}</b> after you pay. If it is not tapped within 30 minutes, the pending order can be cancelled automatically.</blockquote>`;
   const kb: Button[][] = [
-    [uiBtn(settings, "dep_verify", `bchk:${row.id}`)],
+    ...depositControls(row, settings),
+    [depositPaidButton(row, settings)],
     [uiUrlBtn(settings, "dep_support", (settings["support_link"] || "").trim() || DEFAULT_SUPPORT_LINK)],
-    [uiBtn(settings, "dep_cancel", "wallet")],
+    [changeGatewayButton(settings), depositNavigationButton(settings, "dep_cancel", "wallet")],
   ];
 
   return { text, kb };
@@ -2377,13 +2609,14 @@ async function confirmByTxId(
   const txId = String(rawId || "").trim();
   if (String(row.kind).startsWith("chain_")) return confirmBlockchainBotDeposit(row, txId);
   if (row.kind === "bybit") return confirmBybitBotDeposit(row, txId);
+  if (!paymentAttemptOpen(row)) return { ok: false, message: "Payment expired. Contact support if funds were sent." };
   if (txId.length < 6) return { ok: false, message: row.kind === "payid" ? "Please send the Binance Order ID of your payment." : "Please send the Transaction ID (TXID) of your USDT transfer." };
   if (await txUsed(txId)) return { ok: false, message: "❌ This Order ID / Transaction ID was already used." };
   const expected = Number(row.amount_usdt);
   const { findByTxId } = await import("@/lib/binance.server");
   let m: Awaited<ReturnType<typeof findByTxId>>;
   try {
-    m = await findByTxId(txId, row.kind === "payid" ? "pay" : "crypto");
+    m = await findByTxId(txId, row.kind === "payid" ? "pay" : "crypto", Date.parse(row.created_at));
   } catch (e) {
     console.error("Binance verify failed", e);
     m = { ok: false, error: "network" };
@@ -2397,10 +2630,6 @@ async function confirmByTxId(
   if (m.currency !== "USDT") return { ok: false, message: `❌ Payment must be sent in USDT. Received: ${escapeHtml(m.currency)}.` };
   if (!exactBinanceAmount(expected, m.amount)) {
     return { ok: false, message: `❌ Amount mismatch. Expected <b>${expected} USDT</b>, received <b>${m.amount} USDT</b>. Contact support.` };
-  }
-  if (!Array.isArray(row.meta?.items) || !row.meta.items.length || row.meta.reseller_id) {
-    const { error: usedErr } = await db.from("binance_used_txs").insert({ tx_id: txId });
-    if (usedErr) return { ok: false, message: "❌ This Order ID / Transaction ID was already used." };
   }
   return { ok: true, amount: m.amount, txId };
 }
@@ -2427,7 +2656,7 @@ async function verifyBinanceDeposit(chatId: number, id: string) {
     .maybeSingle();
   if (!row) return { message: "❌ Deposit not found." };
   if (row.status === "credited") return { message: await alreadyPaidMessage(chatId, id, "✅ This deposit was already added to your wallet.") };
-  if (new Date(row.expires_at).getTime() < Date.now()) {
+  if (!paymentAttemptOpen(row)) {
     await db.from("binance_deposits").update({ status: "expired" }).eq("id", id);
     return { message: "⌛ This deposit request expired. Please start a new one." };
   }
@@ -2437,6 +2666,7 @@ async function verifyBinanceDeposit(chatId: number, id: string) {
 
 /** Credit a wallet deposit, or fulfil a direct checkout attached to the deposit row. */
 async function settlePayment(chatId: number, row: any, amount: number, txid: string, note: string) {
+  if (!paymentAttemptOpen(row)) throw new Error("Payment expired. Contact support if funds were sent.");
   if (String(row.kind).startsWith("chain_")) {
     const network = chainSchema.parse(String(row.kind).replace("chain_", ""));
     if (Array.isArray(row.meta?.items) && row.meta.items.length) {
@@ -2485,61 +2715,12 @@ async function settlePayment(chatId: number, row: any, amount: number, txid: str
     return { message: res.text, keyboard: res.kb };
   }
 
-  await db.from("binance_deposits").update({ status: "credited", tx_id: txid }).eq("id", row.id);
-
-  // Reseller wallet top-up — same gateways, different wallet.
-  if (meta.reseller_id) {
-    await db.rpc("reseller_adjust_balance", {
-      _reseller_id: String(meta.reseller_id),
-      _amount: amount,
-      _type: "topup",
-      _reference: txid,
-      _note: `${methodLabel} — ${note}`,
-    });
-    await db.from("reseller_topups").insert({
-      reseller_id: String(meta.reseller_id),
-      amount,
-      method: methodKey,
-      txid,
-      status: "approved",
-      admin_note: `Auto-verified — ${methodLabel}`,
-    });
-    return {
-      message: `🎉 Top-up confirmed: ${money(amount)} (${methodLabel})`,
-      keyboard: [] as Button[][],
-    };
-  }
-  await db.from("payment_requests").insert({
-    telegram_id: chatId,
-    method: methodLabel,
-    amount,
-    txid,
-    status: "approved",
-    admin_note: note,
+  const { data: settlement, error: settlementError } = await db.rpc("settle_payment_wallet", {
+    _deposit_id: row.id, _txid: txid, _amount: amount, _method: methodKey, _note: note,
   });
-
-  if (Array.isArray(meta.items) && meta.items.length) {
-    // Row-locked, idempotent by txid: one deposit per transaction id.
-    await db.rpc("bot_user_credit", {
-      _telegram_id: chatId,
-      _amount: amount,
-      _type: "deposit",
-      _method: methodKey,
-      _reference: txid,
-      _note: "Direct checkout payment",
-    });
-    const res = await fulfillCheckout(chatId, meta, methodKey, txid, row.id);
-    return { message: res.text, keyboard: res.kb };
-  }
-
-  await db.rpc("bot_user_credit", {
-    _telegram_id: chatId,
-    _amount: amount,
-    _type: "deposit",
-    _method: methodKey,
-    _reference: txid,
-    _note: note,
-  });
+  if (settlementError) throw new Error("Payment could not be settled. Contact support; no automatic credit was added.");
+  if (!settlement?.changed) return { message: "This payment was already processed.", keyboard: [] as Button[][] };
+  if (meta.reseller_id) return { message: `🎉 Top-up confirmed: ${money(amount)} (${methodLabel})`, keyboard: [] as Button[][] };
 
   const after = await getUser(chatId);
   return {
@@ -2604,7 +2785,7 @@ async function startEpsDeposit(
       address: null,
       amount_usdt: amountUsd,
       meta: { ...meta, gateway: "eps", channel, bdt: amountBdt, rate: cfg.rate, mtid },
-      expires_at: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+      expires_at: new Date(Date.now() + PAYMENT_WINDOW_MS).toISOString(),
     })
     .select("*")
     .single();
@@ -2661,6 +2842,7 @@ function epsView(row: any, settings: Record<string, string>) {
 }
 
 async function creditEpsRow(row: any) {
+  if (!paymentAttemptOpen(row)) return { credited: false as const, message: "Payment expired. Contact support if funds were sent." };
   const { cfg } = await epsCfg();
   const { verifyTransaction, isPaid } = await import("@/lib/eps.server");
   const meta = (row.meta ?? {}) as any;
@@ -2685,11 +2867,6 @@ async function creditEpsRow(row: any) {
     };
   }
 
-  const txKey = `eps:${info.epsTransactionId || info.merchantTransactionId || mtid}`;
-  if (!Array.isArray(meta.items) || !meta.items.length || meta.reseller_id) {
-    const { error: usedErr } = await db.from("binance_used_txs").insert({ tx_id: txKey });
-    if (usedErr) return { credited: false as const, message: "✅ This payment was already processed." };
-  }
 
   const usd = epsWalletCredit(Number(row.amount_usdt), info.amount, expectedBdt);
   const r = await settlePayment(
@@ -2754,7 +2931,7 @@ async function startOxapayDeposit(chatId: number, usd: number, meta: Record<stri
       address: null,
       amount_usdt: usd,
       meta: oxapayDepositMeta(meta),
-      expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      expires_at: new Date(Date.now() + PAYMENT_WINDOW_MS).toISOString(),
     })
     .select("*")
     .single();
@@ -2764,7 +2941,7 @@ async function startOxapayDeposit(chatId: number, usd: number, meta: Record<stri
     amountUsd: usd,
     orderId: `D-${row.id}`,
     callbackUrl: `${base}/api/public/oxapay/webhook`,
-    returnUrl: (s["bot_link"] || "https://t.me/Resellio_bot").trim(),
+    returnUrl: (s["bot_link"] || "https://t.me/QORIX3_bot").trim(),
     description: directCheckout ? String(meta["summary"] || "Product checkout") : `Wallet top-up ${chatId}`,
   });
   if (!created.ok) {
@@ -2785,7 +2962,7 @@ async function startOxapayDeposit(chatId: number, usd: number, meta: Record<stri
     (directCheckout
       ? `Your order is processed automatically after payment confirmation. If stock is unavailable, the payment stays in your wallet.\n`
       : `Your wallet is credited automatically once the network confirms it.\n`) +
-    `⏳ The payment link is valid for 60 minutes.`;
+    `⏳ The payment link is valid for 30 minutes.`;
   const kb: Button[][] = [
     [{ text: `💳 Pay now — ${money(usd)}`, url: created.url } as any],
     [uiBtn(s, "dep_verify", `oxachk:${row.id}`)],
@@ -2796,6 +2973,7 @@ async function startOxapayDeposit(chatId: number, usd: number, meta: Record<stri
 }
 
 async function creditOxapayRow(row: any, info: import("@/lib/oxapay.server").OxapayInfo) {
+  if (!paymentAttemptOpen(row)) return { credited: false as const, message: "Payment expired. Contact support if funds were sent." };
   const { oxapayIsPaid, oxapayCovers } = await import("@/lib/oxapay");
   const meta = (row.meta ?? {}) as any;
   if (meta.track_id !== info.trackId || info.orderId !== `D-${row.id}`)
@@ -2809,10 +2987,7 @@ async function creditOxapayRow(row: any, info: import("@/lib/oxapay.server").Oxa
     await notifyAdmins(`⚠️ <b>OxaPay amount mismatch</b>\nDeposit <code>${row.id}</code>\nExpected ${money(row.amount_usdt)} · invoice ${info.amount} ${escapeHtml(info.currency)}`);
     return { credited: false as const, message: "❌ The paid amount does not match. Please contact support." };
   }
-  if (!Array.isArray(meta.items) || !meta.items.length || meta.reseller_id) {
-    const { error: usedErr } = await db.from("binance_used_txs").insert({ tx_id: `oxapay:${info.trackId}` });
-    if (usedErr) return { credited: false as const, message: "✅ This payment was already processed." };
-  }
+
   const r = await settlePayment(
     Number(row.telegram_id),
     row,
@@ -2919,7 +3094,7 @@ async function submitBinanceTxid(chatId: number, depId: string, txid: string, us
     .maybeSingle();
   if (!row) return { message: "❌ Deposit request not found. Please start again.", keyboard: back };
   if (row.status === "credited") return { message: await alreadyPaidMessage(chatId, depId, "✅ This deposit was already added to your wallet."), keyboard: back };
-  if (new Date(row.expires_at).getTime() < Date.now()) {
+  if (!paymentAttemptOpen(row)) {
     await db.from("binance_deposits").update({ status: "expired" }).eq("id", depId);
     return { message: "⌛ This deposit request expired. Please start a new one.", keyboard: back };
   }
@@ -2949,12 +3124,10 @@ async function submitBinanceTxid(chatId: number, depId: string, txid: string, us
   const isOrder = Array.isArray(meta.items) && meta.items.length;
   // Keep the ID so the background checker can retry it; tell the admin once per ID.
   if (row.tx_id !== txid && !r.message.includes("already used")) {
-    // Keep the request open at least 15 minutes after the ID arrives so the
-    // background checker can still confirm a slow Binance history update.
-    const keepUntil = Math.max(new Date(row.expires_at).getTime(), Date.now() + 15 * 60_000);
+    // A submitted ID never extends the original 30-minute deadline.
     await db
       .from("binance_deposits")
-      .update({ tx_id: txid, expires_at: new Date(keepUntil).toISOString() })
+      .update({ tx_id: txid })
       .eq("id", depId);
     await db.from("payment_requests").insert({
       telegram_id: chatId,
@@ -2994,7 +3167,9 @@ export async function sweepBinanceDeposits(force = false) {
   if (!force && Date.now() - lastSweep < 45_000) return { skipped: true, settled: 0 };
   lastSweep = Date.now();
 
-  // Verify hosted payments before the expiry pass; also recover late callbacks.
+  // Expire all attempt types before checking payments, never recover late credit.
+  const { error: expiryError } = await db.rpc("expire_payment_attempts");
+  if (expiryError) throw new Error("Payment expiry will retry.");
   await sweepEpsDeposits().catch((error) => console.error("EPS recheck will retry", error));
   await sweepBybitWebsiteOrders().catch(() => {});
   // Unpaid / underpaid checkouts stop hanging forever.
@@ -3004,7 +3179,7 @@ export async function sweepBinanceDeposits(force = false) {
   const { data: rows } = await db
     .from("binance_deposits")
     .select("*")
-    .neq("status", "credited")
+    .eq("status", "pending")
     .in("kind", ["payid", "crypto", "bybit"])
     .not("tx_id", "is", null)
     .gt("expires_at", nowIso)
@@ -3103,7 +3278,7 @@ async function productDeepLink(settings: Record<string, string>, productId: stri
   return `https://t.me/${uname}?start=p_${productId}`;
 }
 
-/** Big green "open product" button under every channel post. */
+/** Big blue "open product" button under every channel post. */
 async function channelProductButton(
   settings: Record<string, string>,
   product: any,
@@ -3117,6 +3292,7 @@ async function channelProductButton(
       {
         text: `Buy ${label}`,
         url,
+        style: "primary" as const,
         ...(customId ? { icon_custom_emoji_id: customId } : {}),
       },
     ],
@@ -3130,7 +3306,22 @@ async function postToChannel(
   kb?: Button[][],
   photo?: string | null,
   product?: any,
+  kind?: NotifyKind,
 ) {
+  // Admin routing matrix (Telegram Notifications) overrides legacy targets.
+  if (kind) {
+    const route = notifyRoute(settings, kind);
+    if (route.configured) {
+      if (!route.groups.length) return { sent: true };
+      const failures: string[] = [];
+      for (const chat of route.groups) {
+        const r = await sendAlertMessage(chat, text, kb);
+        if (!r.ok) failures.push(`${chat}: ${r.description ?? "Unknown Telegram error"}`);
+      }
+      if (failures.length === route.groups.length) throw new Error(`Telegram channel post failed: ${failures.join(" | ")}`);
+      return { sent: true };
+    }
+  }
   // Per-source recipient: supplier-specific first, then in-house, then default.
   const scoped = product
     ? product.supplier_id
@@ -3187,6 +3378,7 @@ async function deliverCard(
   banner: string | null,
   product: any,
   delivery?: CardDelivery,
+  kind?: NotifyKind,
 ) {
   // Alerts are text-only: sending banners made every card wait on Telegram
   // fetching the image, which blocked the queue. Images stay on product view.
@@ -3200,7 +3392,7 @@ async function deliverCard(
 
   if (!channelSent) {
     try {
-      const res = await postToChannel(s, text, kb, banner, product);
+      const res = await postToChannel(s, text, kb, banner, product, kind);
       if (res.sent) {
         channelSent = true;
         if (delivery?.markChannelSent) await delivery.markChannelSent();
@@ -3247,9 +3439,10 @@ const SALE_TAGS: Record<SaleSource, [AlertIconKey, string]> = {
 };
 
 /** Group "new sale" post — one design for every sales channel. */
-export async function announcePurchase(user: any, product: any, qty: number, source: SaleSource = "bot") {
+export async function announcePurchase(user: any, product: any, qty: number, source: SaleSource = "bot", durableDelivery = false) {
   const s = await getSettings();
-  if (!s["announce_chat_id"] || (s["announce_sales"] ?? "on").toLowerCase() === "off") return;
+  const routed = durableDelivery && notifyRoute(s, "live_purchase").configured;
+  if (!routed && (!s["announce_chat_id"] || !legacySwitchOn(s, "announce_sales"))) return { ok: false, error_code: 400, description: "Sales announcements disabled or destination missing" };
   const [tagIcon, tagLabel] = SALE_TAGS[source] ?? SALE_TAGS.bot;
   const who = escapeHtml(maskUsername(user?.username, user?.first_name));
   const text = saleTable({
@@ -3257,38 +3450,51 @@ export async function announcePurchase(user: any, product: any, qty: number, sou
     qtyIcon: alertIcon(s, "sale_qty"), qty, productIcon: productIconHtml(product),
     product: escapeHtml(String(product?.name ?? "")), doneIcon: alertIcon(s, "sale_done"),
   });
-  await postToChannel(s, text, await channelProductButton(s, product));
+  const keyboard = await channelProductButton(s, product);
+  if (durableDelivery) {
+    // Under the admin matrix the general slot always means the General Chat group.
+    if (notifyRoute(s, "live_purchase").configured) return await sendAlertMessage(notifyChatId(s, "general"), text, keyboard);
+    const scoped = product?.supplier_id ? s[`announce_chat_supplier:${product.supplier_id}`] : s["announce_chat_inhouse"];
+    const chat = (scoped ?? "").trim() || s["announce_chat_id"] || "";
+    return await sendAlertMessage(chat, text, keyboard);
+  }
+  await postToChannel(s, text, keyboard);
+  return { ok: true };
 }
 
 /** Announce a completed non-bot order (website / reseller API) by id. Never throws. */
-export async function announceOrderSale(orderId: string) {
+export async function announceOrderSale(orderId: string, queuedDelivery = false) {
   try {
     const { data: o } = await (supabaseAdmin as any)
       .from("orders")
       .select("id,product_id,quantity,source,customer_name,reseller_id,status")
       .eq("id", orderId)
       .maybeSingle();
-    if (!o || o.status !== "completed") return;
+    if (!o || o.status !== "completed") return { ok: false };
+    // Website completions are delivered by the DB-triggered live event queue,
+    // not by each fulfil/retry callback (which could repeat or miss a post).
+    if (o.source === "website" && !queuedDelivery) return { ok: true, queued: true };
     const src: SaleSource =
       o.source === "api_bot" ? "api_bot" : o.source === "api_website" ? "api_website" : "website";
     const { data: p } = await (supabaseAdmin as any).from("products").select("*").eq("id", o.product_id).maybeSingle();
-    if (!p) return;
-    await announcePurchase({ first_name: o.customer_name || "Customer" }, p, Number(o.quantity ?? 1), src);
+    if (!p) return { ok: false };
+    return await announcePurchase({ first_name: o.customer_name || "Customer" }, p, Number(o.quantity ?? 1), src, queuedDelivery);
   } catch (e) {
     console.error("[sale-announce]", e);
+    return { ok: false, description: e instanceof Error ? e.message : String(e) };
   }
 }
 
 /** "User X just claimed free …" post for freebies / gift drops. */
 export async function announceClaim(user: any, product: any) {
   const s = await getSettings();
-  if (!s["announce_chat_id"] || (s["announce_sales"] ?? "on").toLowerCase() === "off") return;
+  if (!notifyMatrixActive(s) && (!s["announce_chat_id"] || !legacySwitchOn(s, "announce_sales"))) return;
   const tpl = s["announce_claim_text"] || "User {user} just claimed free {product}.";
   const text = fillTokens(escapeHtml(tpl), {
     user: escapeHtml(maskUsername(user?.username, user?.first_name)),
     product: `${productIconHtml(product)} <b>${escapeHtml(String(product?.name ?? ""))}</b>`,
   });
-  await postToChannel(s, text, await channelProductButton(s, product));
+  await postToChannel(s, text, await channelProductButton(s, product), null, undefined, "free_claim");
 }
 
 /** "BACK IN STOCK" card — posted to the channel AND DM'd to every bot user. */
@@ -3300,7 +3506,7 @@ export async function announceRestock(
   delivery?: CardDelivery,
 ) {
   const s = await getSettings();
-  if ((s["announce_restock"] ?? "on").toLowerCase() === "off") return;
+  if (!legacySwitchOn(s, "announce_restock")) return;
   const title = s["announce_restock_title"] || "BACK IN STOCK";
   const footer =
     s["announce_restock_footer"] || "Restocked units go fast — lock yours in before they're gone again.";
@@ -3317,7 +3523,7 @@ export async function announceRestock(
     `<i>${escapeHtml(footer)}</i>`;
 
   const banner = bannerFor(product, s);
-  return await deliverCard(s, text, await channelProductButton(s, product), banner, product, delivery);
+  return await deliverCard(s, text, await channelProductButton(s, product), banner, product, delivery, "restock");
 }
 
 /**
@@ -3332,7 +3538,7 @@ export async function announceNewProduct(
   const s = await getSettings();
   // Never announce a product the admin has not switched on.
   if (!product || product.is_active === false) return;
-  if ((s["announce_new"] ?? "on").toLowerCase() === "off") return;
+  if (!legacySwitchOn(s, "announce_new")) return;
   const title = s["announce_new_title"] || "JUST ADDED";
   const footer = s["announce_new_footer"] || "Available while stock lasts.";
   const line = "━━━━━━━━━━━━━━━━";
@@ -3347,7 +3553,31 @@ export async function announceNewProduct(
     `\n<i>${escapeHtml(footer)}</i>`;
 
   const banner = bannerFor(product, s);
-  return await deliverCard(s, text, await channelProductButton(s, product), banner, product, delivery);
+  return await deliverCard(s, text, await channelProductButton(s, product), banner, product, delivery, "new_product");
+}
+
+/**
+ * "STILL AVAILABLE" card — sent only when an admin presses Alert on a product.
+ * Same durable delivery as other cards (groups/channels + every bot customer).
+ */
+export async function announceStillAvailable(
+  product: any,
+  available: number,
+  delivery?: CardDelivery,
+) {
+  const s = await getSettings();
+  if (!product || product.is_active === false) return;
+  if (available <= 0) return;
+  const line = "━━━━━━━━━━━━━━━━";
+  const note = String(product?.important_note ?? "").replace(/<[^>]*>/g, "").trim();
+  const text =
+    `${alertIcon(s, "bell")} <b>STILL AVAILABLE</b>\n${line}\n\n` +
+    `${productIconHtml(product)} <b>${escapeHtml(String(product?.name ?? ""))}</b>\n\n` +
+    `${alertIcon(s, "price")} <b>Price</b>  ${money(product?.price)}\n` +
+    `${alertIcon(s, "stock")} <b>Stock</b>  ${available} items\n` +
+    (note ? `\n<b>Note:</b> ${escapeHtml(note.slice(0, 600))}\n` : "") +
+    `\n${alertIcon(s, "delivery")} <i>In stock now — instant automatic delivery.</i>`;
+  return await deliverCard(s, text, await channelProductButton(s, product), null, product, delivery, "still_available");
 }
 
 /**
@@ -3362,7 +3592,7 @@ export async function announceLowStock(
 ) {
   const s = await getSettings();
   if (!product || product.is_active === false) return;
-  if ((s["announce_low"] ?? "on").toLowerCase() === "off") return;
+  if (!legacySwitchOn(s, "announce_low")) return;
   const out = available <= 0;
   const title = out
     ? s["announce_out_title"] || "SOLD OUT"
@@ -3384,7 +3614,7 @@ export async function announceLowStock(
     `\n<i>${escapeHtml(footer)}</i>`;
 
   const banner = bannerFor(product, s);
-  return await deliverCard(s, text, await channelProductButton(s, product), banner, product, delivery);
+  return await deliverCard(s, text, await channelProductButton(s, product), banner, product, delivery, out ? "sold_out" : "low_stock");
 }
 
 /**
@@ -3401,15 +3631,15 @@ export async function announcePriceChange(
   const s = await getSettings();
   if (!product || product.is_active === false) return { channel: true, bot: true, complete: true };
   const down = Number(newPrice) < Number(oldPrice);
-  const legacyDisabled = (s["announce_price"] ?? "on").toLowerCase() === "off" ||
-    (!down && (s["announce_price_up"] ?? "on").toLowerCase() !== "on");
+  const legacyDisabled = !notifyMatrixActive(s) && ((s["announce_price"] ?? "on").toLowerCase() === "off" ||
+    (!down && (s["announce_price_up"] ?? "on").toLowerCase() !== "on"));
   if (legacyDisabled) {
     if (!delivery?.prepareMessage || product.customer_alerts_enabled === false) return { channel: true, bot: true, complete: true };
     // Customer switch is independent of the pre-existing admin/group settings.
     delivery = { ...delivery, channelSent: true, botSent: true };
   }
   // Admin choice: "both" (group + bot) or "bot" (bot only, no group post).
-  if ((s["announce_price_target"] ?? "both").toLowerCase() === "bot") {
+  if (!notifyMatrixActive(s) && (s["announce_price_target"] ?? "both").toLowerCase() === "bot") {
     delivery = { ...(delivery ?? {}), channelSent: true } as CardDelivery;
   }
   const title = down
@@ -3431,7 +3661,7 @@ export async function announcePriceChange(
     `\n<i>${escapeHtml(footer)}</i>`;
 
   const banner = bannerFor(product, s);
-  return await deliverCard(s, text, await channelProductButton(s, product), banner, product, delivery);
+  return await deliverCard(s, text, await channelProductButton(s, product), banner, product, delivery, "price_change");
 }
 
 function flashLeft(endsAt: string | null | undefined) {
@@ -3475,40 +3705,28 @@ export async function announceFlashSale(
       `<i>The limited-time price has ended. Regular pricing is back.</i>`;
   }
   const banner = bannerFor(product, s);
-  return await deliverCard(s, text, await channelProductButton(s, product), banner, product, delivery);
+  return await deliverCard(s, text, await channelProductButton(s, product), banner, product, delivery, "flash_sale");
 }
 
-/** BULK DISCOUNT card — group/channel once + admin bot once. */
-export async function announceBulkDiscount(product: any, channel: string, tiers: { min_qty: number; type: string; value: number }[]) {
+/** BULK DISCOUNT card — durable DM to every reachable user plus configured groups. */
+export async function announceBulkDiscount(product: any, channel: string, tiers: { min_qty: number; type: string; value: number }[], adminId: string, requestId: string) {
   const s = await getSettings();
   if (!product || product.is_active === false || !tiers.length) return;
-  const { applyTier } = await import("@/lib/bulk-discount");
-  const base = Number(product.price);
-  const line = "━━━━━━━━━━━━━━━━";
-  const where = channel === "bot" ? "Telegram bot" : channel === "api" ? "API users" : "Telegram bot & API users";
-  const first = tiers[0]!.min_qty;
-  const arrow = alertIcon(s, "bulk_arrow");
-  const off = alertIcon(s, "bulk_off");
-  const rowIcon = alertIcon(s, "bulk_row");
-  const pad = (v: string, n: number) => escapeHtml(v.padEnd(n, " "));
-  let rows = `${alertIcon(s, "bulk_base")} <code>${pad("Base price", 12)}${money(base)}</code>\n`;
-  if (first > 1) rows += `${rowIcon} <code>${pad(`1–${first - 1} pcs`, 12)}</code>${arrow} <code>${money(base)}/each</code>\n`;
-  tiers.forEach((t, i) => {
-    const next = tiers[i + 1];
-    const range = next ? `${t.min_qty}–${next.min_qty - 1}` : `${t.min_qty}+`;
-    const unit = applyTier(base, t as any);
-    const pct = base > 0 ? Math.round(((base - unit) / base) * 100) : 0;
-    rows += `${rowIcon} <code>${pad(`${range} pcs`, 12)}</code>${arrow} <code>${money(unit)}/each</code> ${off} <b>-${pct}%</b>\n`;
+  const text = bulkDiscountCard({
+    productName: String(product.name ?? ""), productIcon: productIconHtml(product),
+    basePrice: Number(product.price), channel, tiers,
+    icons: {
+      badge: alertIcon(s, "bulk"), end: alertIcon(s, "bulk_end"), base: alertIcon(s, "bulk_base"),
+      row: alertIcon(s, "bulk_row"), arrow: alertIcon(s, "bulk_arrow"),
+      off: alertIcon(s, "bulk_off"), note: alertIcon(s, "bulk_note"),
+    },
   });
-  const text =
-    `${alertIcon(s, "bulk")} <b>BULK DISCOUNT</b> ${alertIcon(s, "bulk_end")}\n${line}\n\n` +
-    `${productIconHtml(product)} <b>${escapeHtml(String(product.name ?? ""))}</b>\n\n` +
-    rows +
-    `\n${alertIcon(s, "bulk_note")} <b>Buy more, save more!</b>\n` +
-    `<i>Valid on ${where}. Not combined with flash sales.</i>`;
-  await deliverCard(s, text, await channelProductButton(s, product), bannerFor(product, s), product).catch((e) =>
-    console.error("Bulk discount card failed:", e),
-  );
+  const { queueRichCatalogueNotice } = await import("@/lib/product-list.server");
+  return queueRichCatalogueNotice({
+    kind: "bulk_discount",
+    text, keyboard: await channelProductButton(s, product), adminId,
+    requestId: `bulk:${requestId}:${product.id}`, title: `Bulk Discount · ${String(product.name ?? "")}`,
+  });
 }
 
 async function activeApiUsers() {
@@ -3553,7 +3771,7 @@ export async function notifyApiUsersPriceChange(before: any, after: any) {
     if (Math.abs(prev - next) < 0.01) continue;
     const down = next < prev;
     const text =
-      `${bell} <b>RESELLIO API price ${down ? "decreased" : "increased"}</b>\n` +
+      `${bell} <b>QORIX API price ${down ? "decreased" : "increased"}</b>\n` +
       `<b>Product:</b> ${name}\n` +
       `<b>Previous:</b> ${money(prev)} per item\n` +
       `<b>Updated:</b> ${money(next)} per item\n\n` +
@@ -3574,7 +3792,7 @@ export async function notifyApiUsersPriceChange(before: any, after: any) {
  */
 export async function announceProductRemoved(product: any, delivery?: CardDelivery) {
   const s = await getSettings();
-  if ((s["announce_removed"] ?? "on").toLowerCase() === "off") return;
+  if (!legacySwitchOn(s, "announce_removed")) return;
   const title = s["announce_removed_title"] || "REMOVED";
   const footer = s["announce_removed_footer"] || "This product is no longer available in the store.";
   const line = "──────────────────────";
@@ -3582,7 +3800,7 @@ export async function announceProductRemoved(product: any, delivery?: CardDelive
     `${alertIcon(s, "removed")} <b>${escapeHtml(title)}</b>\n${line}\n\n` +
     `${productIconHtml(product)} <b>${escapeHtml(String(product?.name ?? ""))}</b>\n\n` +
     `<i>${escapeHtml(footer)}</i>`;
-  return await deliverCard(s, text, undefined, null, product, delivery);
+  return await deliverCard(s, text, undefined, null, product, delivery, "product_removed");
 }
 
 
@@ -3596,11 +3814,21 @@ export async function announceProductRemoved(product: any, delivery?: CardDelive
 /* ------------------------------------------------------------- dispatchers */
 
 export async function handleUpdate(update: any) {
+  if (update.pre_checkout_query) return await handleStarsPreCheckout(update.pre_checkout_query);
+  if (update.message?.successful_payment) {
+    try { return await handleStarsPaid(update.message); } finally { await flushBackground(); }
+  }
   if (update.my_chat_member) {
     const evidence = membershipContact(update);
     if (evidence) await recordContact(evidence.id, evidence.status, evidence.at);
     return;
   }
+  // A fresh worker must load every bot setting before it can reply. Stop the
+  // button's loading spinner right away instead of after that load.
+  const earlyAck = Boolean(
+    update.callback_query?.id && !(settingsCache && Date.now() - settingsCache.at < SETTINGS_TTL_MS),
+  );
+  if (earlyAck) defer(() => answerCallback(update.callback_query.id));
   // Warm the settings cache while the rest of the handler starts.
   void getSettings();
   // Payment sweep + all bookkeeping run after the user already got a reply.
@@ -3617,7 +3845,10 @@ export async function handleUpdate(update: any) {
           const note =
             (ms["bot_maintenance_message"] ?? "").trim() ||
             "🛠 The bot is under maintenance right now. Please try again a little later.";
-          if (cq) {
+          if (cq && earlyAck) {
+            // Already acknowledged, so show the notice as a chat message.
+            if (cq.message?.chat?.id) await sendMessage(cq.message.chat.id, escapeHtml(note)).catch(() => {});
+          } else if (cq) {
             await answerCallback(cq.id, note.slice(0, 190), true).catch(() => {});
           } else if (m && m.chat?.type === "private") {
             await sendMessage(m.chat.id, escapeHtml(note)).catch(() => {});
@@ -3637,6 +3868,7 @@ export async function handleUpdate(update: any) {
 async function handleMessage(msg: any) {
   if (!msg.from || msg.chat?.type !== "private") return;
   const chatId = msg.chat.id as number;
+  const websiteOwner = msg.from.id === chatId ? chatId : null;
   const text: string = msg.text ?? msg.caption ?? "";
   const payload = text.startsWith("/start ") ? text.slice(7).trim() : undefined;
   // Load the user and settings together so the first reply is not delayed.
@@ -3685,16 +3917,39 @@ async function handleMessage(msg: any) {
     await setState(chatId, { msgs: (user.state as any)?.msgs ?? [] });
 
 
+    // Website "Connect Telegram" login: /start wlg_<code> confirms the browser's one-time login.
+    if (payload?.startsWith("wlg_")) {
+      const { data: res } = await db.rpc("confirm_web_login_code" as any, { _code: payload.slice(4).slice(0, 40), _telegram_id: chatId });
+      const msgs: Record<string, string> = {
+        ok: "✅ <b>Website login authorized</b>\n\nGo back to the website — you are now signed in with this same account, wallet and orders.",
+        expired: "⌛ This login link expired. Tap Connect Telegram on the website again.",
+        used: "ℹ️ This login link was already used.",
+      };
+      await say(chatId, msgs[String(res)] ?? "❌ This login link is not valid. Tap Connect Telegram on the website again.", [[{ text: "🏠 Home", callback_data: "home" }]]);
+      return;
+    }
+    // Website Deposit page: /start wl_<code> connects the website account to this wallet.
+    if (payload?.startsWith("wl_")) {
+      const { data: res } = await db.rpc("consume_web_link_code" as any, { _code: payload.slice(3).slice(0, 40), _telegram_id: chatId });
+      const msgs: Record<string, string> = {
+        ok: "✅ <b>Website account connected</b>\n\nYour website Deposit page now uses this same wallet. Go back to the website and refresh.",
+        taken: "⚠️ This Telegram account is already connected to another website account.",
+        expired: "⌛ This link expired. Open the Deposit page on the website and tap Connect again.",
+        used: "ℹ️ This link was already used.",
+      };
+      await say(chatId, msgs[String(res)] ?? "❌ This link is not valid. Open the Deposit page on the website and tap Connect again.", [[{ text: "🏠 Home", callback_data: "home" }]]);
+      return;
+    }
     // Deep link from a channel post: /start p_<product-id> opens that product.
     if (payload?.startsWith("p_")) {
-      const view = await productView(payload.slice(2), chatId);
+      const view = await productView(payload.slice(2), chatId, websiteOwner);
       if (view) {
         await showView(chatId, undefined, view);
         return;
       }
     }
     const settings = await getSettings();
-    await sayWithBottomMenu(chatId, await homeText(user), settings, homeKeyboard(settings, homeCopyLink(settings, user)));
+    await sendHome(chatId, user, settings, websiteOwner);
     return;
   }
 
@@ -3724,12 +3979,12 @@ async function handleMessage(msg: any) {
       await say(chatId, v.text, v.kb);
     } else if (cmd === "menu") {
       const settings = await getSettings();
-      await sayWithBottomMenu(chatId, await homeText(fresh), settings, homeKeyboard(settings, homeCopyLink(settings, fresh)));
+      await sendHome(chatId, fresh, settings, websiteOwner);
     } else if (cmd === "products") {
       const v = await shopView(0, chatId);
       await say(chatId, v.text, v.kb);
     } else if (cmd === "wallet") {
-      const v = await walletView(fresh);
+      const v = await walletView(fresh, websiteOwner);
       await say(chatId, v.text, v.kb);
     } else {
       const v = await supportView();
@@ -3746,7 +4001,7 @@ async function handleMessage(msg: any) {
       const v = await allProductsView(0, "all", chatId);
       await say(chatId, v.text, v.kb);
     } else if (menuChoice === "deposit") {
-      const v = await walletView(user);
+      const v = await walletView(user, websiteOwner);
       await say(chatId, v.text, v.kb);
     } else {
       const v = await ordersView(chatId, 0);
@@ -3767,6 +4022,16 @@ async function handleMessage(msg: any) {
 
   // state machine
   const state = (user.state ?? {}) as any;
+  if (state.vendor) {
+    try {
+      const v = await vendorInteraction(chatId, state, null, text);
+      await setState(chatId, v.state);
+      await say(chatId, v.text, v.kb);
+    } catch (e) {
+      await say(chatId, escapeHtml(e instanceof Error ? e.message : "Could not save answer. Please try again."), [[{text:"Resume Application",callback_data:"ven:custom",style:"primary"},{text:"Cancel",callback_data:"ven:cancel",style:"danger"}]]);
+    }
+    return;
+  }
   if (state.awaiting === "sup_new" || state.awaiting === "sup_reply" || state.awaiting === "adm_tk_reply") {
     const kind = String(state.awaiting);
     state.awaiting = null;
@@ -3805,6 +4070,10 @@ async function handleMessage(msg: any) {
   }
   if (state.awaiting === "adm_pe_search" || state.awaiting === "adm_pe_field") {
     await handleProductEditState(chatId, msg, text, state);
+    return;
+  }
+  if (state.awaiting === "adm_join_emoji") {
+    await handleJoinEmojiState(chatId, msg, text, state);
     return;
   }
   if (state.awaiting === "adm_live_emoji") {
@@ -3848,6 +4117,15 @@ async function handleMessage(msg: any) {
       }
       const ev = epsView((er as any).row, await getSettings());
       await say(chatId, ev.text, ev.kb);
+      return;
+    }
+    case "stars_amount": {
+      const amount = Math.round(Number(text.replace(/[^0-9.]/g, "")) * 100) / 100;
+      if (!amount || amount < 0.01 || amount > 10000) { await say(chatId, "❌ Please send a valid amount, e.g. <code>1</code>"); return; }
+      state.awaiting = null;
+      await setState(chatId, state);
+      const r = await startStarsPayment(chatId, amount, null);
+      if ("error" in r) await say(chatId, `❌ ${escapeHtml(r.error)}`, [[{ text: "⬅️ Wallet", callback_data: "wallet" }]]);
       return;
     }
     case "bin_amount": {
@@ -3956,7 +4234,7 @@ async function handleMessage(msg: any) {
       state.awaiting = null;
       delete state.mi_qty;
       await setState(chatId, state);
-      const view = await startCheckout(chatId, [{ product_id: pid, qty }], { [pid]: res.lines });
+      const view = await startCheckout(chatId, [{ product_id: pid, qty }], { [pid]: res.lines }, websiteOwner);
       if (view) await say(chatId, view.text, view.kb);
       return;
     }
@@ -3976,7 +4254,7 @@ async function handleMessage(msg: any) {
           return;
         }
       }
-      const view = await startCheckout(chatId, [{ product_id: state.product_id, qty }]);
+      const view = await startCheckout(chatId, [{ product_id: state.product_id, qty }], undefined, websiteOwner);
       if (view) await say(chatId, view.text, view.kb);
       return;
     }
@@ -4005,7 +4283,7 @@ async function handleMessage(msg: any) {
       }
       meta.coupon = { code: c.code, percent: Number(c.percent), amount_off: Number(c.amount_off) };
       await writeCo(chatId, meta);
-      const view = await coView(chatId);
+      const view = await coView(chatId, websiteOwner);
       await say(chatId, `✅ Coupon <code>${escapeHtml(c.code)}</code> applied!\n\n${view.text}`, view.kb);
       return;
     }
@@ -4278,6 +4556,32 @@ async function handleMessage(msg: any) {
       );
       return;
     }
+    case "adm_website_icon": {
+      if (!(await isAdmin(chatId))) return;
+      const slot = WEBSITE_PREMIUM_ICONS.find(icon => icon.key === state.adm_website_icon);
+      if (!slot) return;
+      const input = readIconInput(msg, text, "🌐");
+      const parsed = parseIconValue(input.value, "🌐");
+      const emojiId = text.trim() === "-" ? "" : parsed.customId ?? "";
+      if (input.empty || (text.trim() !== "-" && (!emojiId || !websiteEmojiId.safeParse(emojiId).success))) {
+        await say(chatId, "Send a Telegram Premium emoji or its numeric ID. Send <code>-</code> to restore the default icon.", [[{ text: "Website Premium Icons", callback_data: "adm:webicons" }]]);
+        return;
+      }
+      try {
+        const { prepareWebsiteIconRows } = await import("@/lib/website-premium-icons.server");
+        const rows = await prepareWebsiteIconRows({ [slot.key]: emojiId });
+        const { error } = await db.from("bot_settings").upsert(rows, { onConflict: "key" });
+        if (error) throw new Error("Could not save website icon.");
+        invalidateSettings();
+        state.awaiting = null;
+        await setState(chatId, state);
+        const view = await admWebsiteIconsView();
+        await say(chatId, `✅ ${escapeHtml(slot.label)} saved.\n\n${view.text}`, view.kb);
+      } catch {
+        await say(chatId, "Could not save the website Premium icon. Check the ID and try again; the previous icon is unchanged.", [[{ text: "Website Premium Icons", callback_data: "adm:webicons" }]]);
+      }
+      return;
+    }
     case "adm_ui_icon":
     case "adm_ui_text": {
       const mode = state.awaiting;
@@ -4343,6 +4647,10 @@ async function handleMessage(msg: any) {
       if (pErr) {
         await say(chatId, saveFailText(pErr), ADM_BACK);
         return;
+      }
+      if (p) {
+        const { syncProductPremiumIcon } = await import("@/lib/product-premium-sync.server");
+        await syncProductPremiumIcon(productId).catch(() => {});
       }
       await say(
         chatId,
@@ -4613,14 +4921,18 @@ async function handleMessage(msg: any) {
         await say(chatId, "❌ Format: <code>icon | name | price | auto/manual</code>", ADM_BACK);
         return;
       }
-      const { error } = await db.from("products").insert({
+      const { data: created, error } = await db.from("products").insert({
         name,
         emoji: icon || "📦",
         telegram_custom_emoji_id: customEmojiId || null,
         price,
         delivery_type: kind === "manual" ? "manual" : "auto",
         is_active: true,
-      });
+      }).select("id").maybeSingle();
+      if (!error && created) {
+        const { syncProductPremiumIcon } = await import("@/lib/product-premium-sync.server");
+        await syncProductPremiumIcon(created.id).catch(() => {});
+      }
       await say(
         chatId,
         error ? `❌ ${escapeHtml(error.message)}` : `✅ Product created: ${icon || "📦"} <b>${escapeHtml(name)}</b> — ${money(price)}`,
@@ -4665,6 +4977,17 @@ async function adminStatsText() {
   );
 }
 
+async function admWebsiteIconsView() {
+  const settings = await getSettings();
+  const text = "<b>🌐 Website Premium Icons</b>\n\n" + WEBSITE_PREMIUM_ICONS.map(icon => {
+    const saved = websiteIconMedia(settings[icon.key] ?? "");
+    return `${escapeHtml(icon.label)}: ${saved ? `<code>${saved.emojiId}</code>` : "Default"}`;
+  }).join("\n");
+  const kb: Button[][] = WEBSITE_PREMIUM_ICONS.map(icon => [{ text: icon.label, callback_data: `adm:wii:${icon.key}` }]);
+  kb.push([{ text: "⬅️ Bot Admin", callback_data: "adm:stats" }]);
+  return { text, kb };
+}
+
 export function adminKeyboard(): Button[][] {
   return [
     [
@@ -4695,6 +5018,9 @@ export function adminKeyboard(): Button[][] {
 
     ],
     [{ text: "⌨️ Bottom menu buttons", callback_data: "adm:bottommenu" }],
+    [{ text: "👋 Start & welcome emojis", callback_data: "adm:starticons" }],
+    [{ text: "🌐 Website Premium Icons", callback_data: "adm:webicons" }],
+    [{ text: "🎁 Special price emojis", callback_data: "adm:specialicons" }],
 
     [
       { text: "💳 Payment icons", callback_data: "adm:paymenticons" },
@@ -4706,6 +5032,7 @@ export function adminKeyboard(): Button[][] {
       { text: "🗂 Category icons", callback_data: "adm:caticons" },
     ],
     [{ text: "📡 Live Update Emojis", callback_data: "adm:liveemo" }],
+    [{ text: "🔐 Join Gate Emojis", callback_data: "adm:joinemo" }],
     [{ text: "📝 Active Products", callback_data: "adm:pe:l:0" }],
     [{ text: "🎨 Button colors", callback_data: "adm:bcolors" }],
 
@@ -4728,33 +5055,22 @@ const ADM_BACK: Button[][] = [[{ text: "⬅️ Admin panel", callback_data: "adm
 
 /* --------------------------------------------------- forced join gate ---- */
 
-export type JoinChannel = { chat: string; label: string; url: string };
+export type { JoinChannel } from "@/lib/bot/join-gate";
 
-/** Stored as one channel per line: `chat|label|invite url` (label/url optional). */
+/** Shared optional/required parsing is also used by the website admin. */
 function joinChannels(s: Record<string, string>): JoinChannel[] {
-  return (s["join_channels"] ?? "")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const [chatRaw = "", labelRaw = "", urlRaw = ""] = line.split("|").map((p) => p.trim());
-      const chat = chatRaw;
-      const url =
-        urlRaw || (chat.startsWith("@") ? `https://t.me/${chat.slice(1)}` : "");
-      return { chat, label: labelRaw || chat, url };
-    })
-    .filter((c) => c.chat);
+  return parseJoinChannels(s["join_channels"]);
 }
 
 function joinGateOn(s: Record<string, string>) {
-  return (s["join_gate"] ?? "off").toLowerCase() === "on" && joinChannels(s).length > 0;
+  return (s["join_gate"] ?? "off").toLowerCase() === "on" && requiredJoinChannels(s).length > 0;
 }
 
 const JOINED_STATUSES = new Set(["member", "administrator", "creator", "restricted"]);
 
 /** Channels the user still has to join. Unverifiable chats never block anyone. */
 async function missingJoins(chatId: number, s: Record<string, string>): Promise<JoinChannel[]> {
-  const list = joinChannels(s);
+  const list = requiredJoinChannels(s);
   const results = await Promise.all(
     list.map(async (c) => {
       try {
@@ -4776,20 +5092,20 @@ function joinGateView(s: Record<string, string>, missing: JoinChannel[]) {
   const kb: Button[][] = [];
   const lines: string[] = [];
   all.forEach((c, i) => {
-    const done = !pending.has(c.chat);
-    lines.push(`${done ? "✅" : "🔸"} <b>${i + 1}.</b> ${escapeHtml(c.label)}${done ? " — joined" : ""}`);
+    const done = c.required && !pending.has(c.chat);
+    lines.push(`${done ? je(s, "joined") : je(s, "item")} <b>${i + 1}.</b> ${escapeHtml(c.label)}${c.required ? done ? " — joined" : " — required" : " — optional"}`);
     if (done) return;
     kb.push([
       c.url
-        ? { text: `📢 ${i + 1}. Join ${c.label}`, url: c.url }
-        : { text: `📢 ${i + 1}. ${c.label}`, callback_data: "jg:v" },
+        ? jeBtn(s, "join", `${i + 1}. Join ${c.label}`, { url: c.url })
+        : jeBtn(s, "join", `${i + 1}. ${c.label}`, { callback_data: "jg:v" }),
     ]);
   });
-  kb.push([{ text: "✅ Verify & continue", callback_data: "jg:v" }]);
-  const title = (s["join_gate_title"] || "🔒 <b>Membership required</b>").trim();
+  kb.push([jeBtn(s, "verify", "Verify & continue", { callback_data: "jg:v" })]);
+  const title = (s["join_gate_title"] || `${je(s, "lock")} <b>Membership required</b>`).trim();
   const body =
     (s["join_gate_text"] || "").trim() ||
-    "Join our official community below to unlock the bot.\nJoin them <b>one by one</b>, then tap <b>Verify &amp; continue</b> — membership is checked live.";
+    "Join the required community below to unlock the bot. Optional channels are welcome but not required.\nThen tap <b>Verify &amp; continue</b> — membership is checked live.";
   return { text: `${title}\n──────────────\n${body}\n\n${lines.join("\n")}`, kb };
 }
 
@@ -4797,9 +5113,9 @@ function joinGateView(s: Record<string, string>, missing: JoinChannel[]) {
 function joinSuccessText(s: Record<string, string>) {
   return (
     (s["join_gate_success"] || "").trim() ||
-    "🎉 <b>Verification successful!</b>\n──────────────\n" +
-      "✅ Your community membership is confirmed.\n" +
-      "🔓 Full access unlocked — browse products, top up your wallet and place orders.\n\n" +
+    `${je(s, "party")} <b>Verification successful!</b>\n──────────────\n` +
+      `${je(s, "confirmed")} Your community membership is confirmed.\n` +
+      `${je(s, "unlock")} Full access unlocked`+" — browse products, top up your wallet and place orders.\n\n" +
       "<i>Thanks for joining us. Happy shopping!</i>"
   );
 }
@@ -4817,15 +5133,16 @@ async function admJoinGateView() {
     kb.push([{ text: `🗑 Remove ${c.label}`, callback_data: `adm:jgdel:${i}` }]);
   });
   kb.push([{ text: "🧪 Test my membership", callback_data: "adm:jgtest" }]);
+  kb.push([{ text: "🎨 Join Gate Emojis", callback_data: "adm:joinemo" }]);
   kb.push(ADM_BACK[0]!);
   return {
     text:
       "🔐 <b>Force join gate</b>\n──────────────\n" +
       `Status: <b>${on ? "ON" : "OFF"}</b>\n` +
       (list.length
-        ? list.map((c) => `• <code>${escapeHtml(c.chat)}</code> — ${escapeHtml(c.label)}`).join("\n")
+        ? list.map((c) => `• <code>${escapeHtml(c.chat)}</code> — ${escapeHtml(c.label)} (${c.required ? "required" : "optional"})`).join("\n")
         : "⚠️ No channel added yet.") +
-      "\n\nNew users must join these chats on <code>/start</code>, then tap Verify. " +
+      "\n\nNew users must join required chats on <code>/start</code>, then tap Verify. Optional channels do not block access. " +
       "The bot must be an <b>admin</b> in every chat, otherwise membership cannot be checked.",
     kb,
   };
@@ -5240,9 +5557,11 @@ async function admAnnounceView() {
   const dm = annOn(s, "announce_dm");
   const kb: Button[][] = [
     [{ text: chat ? `🆔 Channel: ${chat}` : "🆔 Set channel / group ID", callback_data: "adm:anid" }],
-    [{ text: `${sales ? "✅" : "🚫"} Live sale posts`, callback_data: "adm:antg:sales" }],
-    [{ text: `${restock ? "✅" : "🚫"} Restock posts`, callback_data: "adm:antg:restock" }],
-    [{ text: `${dm ? "✅" : "🚫"} Also DM all bot users`, callback_data: "adm:antg:dm" }],
+    ...(notifyMatrixActive(s) ? [] : [
+      [{ text: `${sales ? "✅" : "🚫"} Live sale posts`, callback_data: "adm:antg:sales" }],
+      [{ text: `${restock ? "✅" : "🚫"} Restock posts`, callback_data: "adm:antg:restock" }],
+      [{ text: `${dm ? "✅" : "🚫"} Also DM all bot users`, callback_data: "adm:antg:dm" }],
+    ] as Button[][]),
     [{ text: "✍️ Send announcement now", callback_data: "adm:anmsg" }],
     [{ text: "🧪 Send test post", callback_data: "adm:antest" }],
     ADM_BACK[0]!,
@@ -5265,6 +5584,39 @@ async function admAnnounceView() {
 
 
 
+
+const START_UI_ICONS = [
+  ["home_greet", "Greeting"],
+  ["home_description", "Description"],
+  ["home_choose", "Continue prompt"],
+  ["home_menu_title", "Menu heading"],
+  ["home_menu_subtitle", "Menu subtitle"],
+  ["home_community", "Join Community"],
+  ["home_group", "Community Group"],
+  ["home_channel", "Official Channel"],
+  ["home_updates", "Store Updates Channel"],
+] as const;
+
+/** One Bot Admin entry point; reuses authorized, verified emoji editors. */
+async function admStartIconView() {
+  const s = await getSettings();
+  const kb: Button[][] = [
+    [{ text: "🏠 Welcome title icon", callback_data: "adm:pi:home" }],
+    [{ text: "🔠 Welcome title / Premium letters", callback_data: "adm:hd:home" }],
+    ...START_UI_ICONS.map(([key, label]) => [uiBtn(s, key, `adm:uii:${key}`, `· ${label}`)]),
+    [{ text: "✏️ Welcome description text", callback_data: "adm:uit:home_description" }],
+    [{ text: "🧩 Menu & explanation emojis", callback_data: "adm:menuicons" }],
+    [{ text: "⌨️ Bottom menu emojis", callback_data: "adm:bottommenu" }],
+    ...ADM_BACK,
+  ];
+  return {
+    text: "👋 <b>Start &amp; welcome emojis</b>\n\n" +
+      "Choose an element below, then send the Premium emoji itself, a custom emoji ID, or a normal emoji. Send <code>-</code> to reset.\n\n" +
+      "Menu icons are shared by the menu buttons and their explanations in the welcome message. " +
+      "Greeting, description, continue prompt and all three community links have separate emoji settings.",
+    kb,
+  };
+}
 
 async function admMenuIconView() {
   const settings = await getSettings();
@@ -5495,6 +5847,7 @@ const UI_GROUP_LABEL: Record<string, string> = {
   history: "🧾 Transactions page",
   common: "🧩 Shared buttons",
   plist: "📋 Product list post",
+  specialprice: "🎁 Special price notices",
 };
 
 
@@ -5523,10 +5876,12 @@ async function admPaymentIconsView() {
     ["card_visa", "Card"],
     ["wal_oxapay", "OxaPay"],
     ["wal_bybit", "Bybit Pay"],
+    ["wal_stars", "Telegram Stars"],
     ["wal_chain_bep20", "USDT BEP20"],
     ["wal_chain_trc20", "USDT TRC20"],
   ] as const;
   const kb: Button[][] = gateways.map(([key]) => [uiBtn(settings, key, `adm:uii:${key}`)]);
+  kb.push(...DEPOSIT_CONTROL_ICON_KEYS.map(key => [uiBtn(settings, key, `adm:uii:${key}`)]));
   kb.push([{ text: "— Row labels —", callback_data: "adm:pay" }]);
   kb.push([
     uiBtn(settings, "wal_mfs", "adm:uie:wal_mfs", "· Wallet"),
@@ -5546,9 +5901,10 @@ async function admPaymentIconsView() {
       `Card row: ${cardIconsHtml(settings)} <b>${escapeHtml(uiText(settings, "wal_card"))}</b>\n\n` +
       `OxaPay: ${uiTag(settings, "wal_oxapay")} · shared by Wallet and Checkout\n\n` +
       `Bybit: ${uiTag(settings, "wal_bybit")}\n` +
+      `Stars: ${uiTag(settings, "wal_stars")}\n` +
       `BEP20: ${uiTag(settings, "wal_chain_bep20")}\n` +
       `TRC20: ${uiTag(settings, "wal_chain_trc20")}\n` +
-      "These three gateway icons are shared by Wallet and Checkout.\n\n" +
+      "These gateway icons are shared by Wallet and Checkout.\n\n" +
       "Set one Premium custom emoji (or normal emoji) for each merged payment option. " +
       "Row labels rename the merged wallet / checkout buttons.",
     kb,
@@ -5660,6 +6016,8 @@ async function admCreateProduct(chatId: number, d: ProdDraft) {
     return;
   }
 
+  const { syncProductPremiumIcon } = await import("@/lib/product-premium-sync.server");
+  await syncProductPremiumIcon(created.id).catch(() => {});
   const kb: Button[][] = [];
   if (d.delivery_type !== "manual") kb.push([{ text: "📦 Add stock now", callback_data: `adm:sp:${created.id}` }]);
   kb.push([{ text: "🆕 Add another product", callback_data: "adm:npw" }]);
@@ -5698,7 +6056,9 @@ async function userPricesFor(chatId: number | undefined, ids: string[]) {
 
 async function coTotals(meta: CoMeta, chatId?: number) {
   const ids = meta.items.map((i) => i.product_id);
-  const { data: products } = await db.from("products").select("*").eq("is_active", true).in("id", ids);
+  const { data: rawProducts } = await db.from("products").select("*").eq("is_active", true).in("id", ids);
+  const { onlyEnabledSupplierProducts } = await import("@/lib/suppliers/visibility-guard.server");
+  const products = await onlyEnabledSupplierProducts(db, rawProducts ?? []);
   const { bulkTiersFor, bulkUnit } = await import("@/lib/bulk-discount.server");
   const [bulk, custom] = await Promise.all([bulkTiersFor(ids, "bot"), userPricesFor(chatId, ids)]);
   const lines = meta.items
@@ -5793,7 +6153,7 @@ async function writeCo(chatId: number, meta: CoMeta | null) {
   await db.from("bot_users").update({ state }).eq("telegram_id", chatId);
 }
 
-async function coView(chatId: number) {
+async function coView(chatId: number, websiteOwner: number | null = null) {
   const meta = await readCo(chatId);
   if (!meta) {
     return {
@@ -5812,7 +6172,7 @@ async function coView(chatId: number) {
   if (meta.coupon) text += `🏷 Coupon <code>${escapeHtml(meta.coupon.code)}</code>: −${money(Math.max(0, discount - tierOff))}\n`;
   text += `${uiTag(settings, "co_total")}: <b>${money(total)}</b>\n\n<i>No wallet deposit needed — pay directly and it will be verified automatically.</i>`;
 
-  const kb: Button[][] = [];
+  const kb: Button[][] = [await websiteButtonRow(settings, websiteOwner, telegramCheckoutDestination(meta.items, "details"))];
   kb.push([
     meta.coupon
       ? uiBtn(settings, "co_coupon_rm", "cocrm")
@@ -5833,10 +6193,16 @@ async function coView(chatId: number) {
   return { text, kb };
 }
 
-async function coPayView(chatId: number) {
+async function coPayView(chatId: number, websiteOwner: number | null = null) {
   const meta = await readCo(chatId);
-  if (!meta) return await coView(chatId);
+  if (!meta) return await coView(chatId, websiteOwner);
   const { total, lines } = await coTotals(meta, chatId);
+  if (lines.length !== meta.items.length) {
+    return {
+      text: "⚠️ A product in this checkout is currently unavailable. Nothing was charged. Please start a new checkout.",
+      kb: [[uiBtn(await getSettings(), "com_shop", "shop:0")], [uiBtn(await getSettings(), "com_home", "home")]] as Button[][],
+    };
+  }
   const cfg = await binanceConfig();
   const settings = await getSettings();
   const user = await getUser(chatId);
@@ -5850,34 +6216,38 @@ async function coPayView(chatId: number) {
       kb: [[{ text: "🧺 Cart", callback_data: "cart" }], [uiBtn(settings, "com_shop", "shop:0")], [uiBtn(settings, "com_home", "home")]] as Button[][],
     };
   }
+  // Menu visibility never changes gateway availability or settlement handlers.
   const kb: Button[][] = [];
   const payStyle: ButtonStyle = "primary";
   if (Number(user.balance) >= total && total > 0)
     kb.push([styled(uiBtn(settings, "pay_balance", "copm:balance", `(${money(user.balance)})`), payStyle)]);
-  if (cfg.active && cfg.payid) kb.push([styled(uiBtn(settings, "pay_payid", "copm:payid"), payStyle)]);
-  const bybit = await bybitSettings();
-  if (bybitEnabled(bybit)) kb.push([styled(uiBtn({ ...settings, bybit_icon: bybit["bybit_icon"] ?? settings["bybit_icon"] ?? "" }, "wal_bybit", "copm:bybit"), payStyle)]);
-  for (const gateway of await blockchainGateways().catch(() => [])) if (gateway.enabled && gateway.verified) kb.push([styled(uiBtn(settings, gateway.network === "trc20" ? "wal_chain_trc20" : "wal_chain_bep20", `copm:chain_${gateway.network}`), payStyle)]);
-  if (cfg.active && cfg.crypto) {
-    kb.push([styled(uiBtn(settings, "pay_bep20", "copm:BSC"), payStyle)]);
-    kb.push([styled(uiBtn(settings, "pay_trc20", "copm:TRX"), payStyle)]);
-  }
-  {
-    const { oxapayEnabled } = await import("@/lib/oxapay.server");
-    const { oxapaySettings } = await import("@/lib/oxapay-settle.server");
-    if (oxapayEnabled(await oxapaySettings()))
-      kb.push([styled(uiBtn(settings, "wal_oxapay", "copm:oxapay"), payStyle)]);
-  }
-  {
-    const { epsConfig } = await import("@/lib/eps.server");
-    const eps = epsConfig(settings);
-    if (eps.enabled) {
-      kb.push([styled(mfsBtn(settings, "pay_mfs", "copm:eps_mfs"), payStyle)]);
-      kb.push([styled(cardBtn(settings, "pay_card", "copm:eps_card"), payStyle)]);
-    } else {
+  const directRow = await websiteButtonRow(settings, websiteOwner, telegramCheckoutDestination(meta.items, "pay"));
+  if (directRow.length) kb.push(directRow.map((b) => ({ ...b, text: "Direct Payment · Pay Another Method" })));
+  if (starsEnabled(settings) && total > 0) kb.push([styled(uiBtn(settings, "wal_stars", "copm:stars", `· ${usdToStars(total, starsPerUsd(settings))} Stars`), payStyle)]);
+  if (await fullBotGateways()) {
+    if (cfg.active && cfg.payid) kb.push([styled(uiBtn(settings, "pay_payid", "copm:payid"), payStyle)]);
+    const bybit = await bybitSettings();
+    if (bybitEnabled(bybit)) kb.push([styled(uiBtn({ ...settings, bybit_icon: bybit["bybit_icon"] ?? settings["bybit_icon"] ?? "" }, "wal_bybit", "copm:bybit"), payStyle)]);
+    for (const gateway of await blockchainGateways().catch(() => [])) if (gateway.enabled && gateway.verified) kb.push([styled(uiBtn(settings, gateway.network === "trc20" ? "wal_chain_trc20" : "wal_chain_bep20", `copm:chain_${gateway.network}`), payStyle)]);
+    if (cfg.active && cfg.crypto) {
+      kb.push([styled(uiBtn(settings, "pay_bep20", "copm:BSC"), payStyle)]);
+      kb.push([styled(uiBtn(settings, "pay_trc20", "copm:TRX"), payStyle)]);
+    }
+    {
+      const { oxapayEnabled } = await import("@/lib/oxapay.server");
+      const { oxapaySettings } = await import("@/lib/oxapay-settle.server");
+      if (oxapayEnabled(await oxapaySettings()))
+        kb.push([styled(uiBtn(settings, "wal_oxapay", "copm:oxapay"), payStyle)]);
+    }
+    {
+      const { epsConfig } = await import("@/lib/eps.server");
+      const eps = epsConfig(settings);
+      if (eps.enabled) {
+        kb.push([styled(mfsBtn(settings, "pay_mfs", "copm:eps_mfs"), payStyle)]);
+        kb.push([styled(cardBtn(settings, "pay_card", "copm:eps_card"), payStyle)]);
+      }
     }
   }
-
   kb.push([uiBtn(settings, "pay_back", "co")]);
 
 
@@ -5903,7 +6273,7 @@ export async function sweepEpsDeposits() {
   const now = new Date().toISOString();
   const since = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
   const { data: rows } = await db.from("binance_deposits").select("*").eq("kind", "eps")
-    .neq("status", "credited").gte("created_at", since)
+    .eq("status", "pending").gt("expires_at", now).gte("created_at", since)
     .or(`meta->>next_check_at.is.null,meta->>next_check_at.lt.${now}`)
     .order("created_at", { ascending: true }).limit(5);
   for (const row of rows ?? []) {
@@ -5969,6 +6339,12 @@ async function fulfillCheckout(
 ) {
   let { lines, discount, total } = await coTotals(meta, chatId);
   let user = await getUser(chatId);
+  if (!depositId && lines.length !== meta.items.length) {
+    return {
+      text: "⚠️ A product in this checkout is currently unavailable. Nothing was charged. Please start a new checkout.",
+      kb: [[uiBtn(await getSettings(), "com_shop", "shop:0")], [uiBtn(await getSettings(), "com_home", "home")]] as Button[][],
+    };
+  }
   const awaitingRows: any[] = depositId
     ? ((
         await db
@@ -5982,10 +6358,12 @@ async function fulfillCheckout(
 
   let snapshotBlocked = false;
   if (depositId && verifiedAmount !== undefined) {
-    const { data: products, error } = await db.from("products").select("*")
+    const { data: rawProducts, error } = await db.from("products").select("*")
       .in("id", meta.items.map((item) => item.product_id));
     if (error) throw new Error("Checkout verification will retry.");
-    const snapshot = reservedCheckout(awaitingRows, products ?? [], meta.items);
+    const { onlyEnabledSupplierProducts } = await import("@/lib/suppliers/visibility-guard.server");
+    const products = await onlyEnabledSupplierProducts(db, rawProducts ?? []);
+    const snapshot = reservedCheckout(awaitingRows, products, meta.items);
     lines = snapshot.lines;
     total = snapshot.total;
     discount = snapshot.discount;
@@ -6112,12 +6490,12 @@ async function fulfillCheckout(
 
   for (const l of lines) {
     const p = l.product;
-    let qorixLocalId: string | null = null;
-    let qorixRef: string | null = null;
     let delivered: string | null = null;
     let deliveredItems: string[] = [];
     let status = "pending";
     let autoFailReason = "";
+    let supplierRef: string | null = null;
+    let insightReference: string | null = null;
     const miLines = meta.inputs?.[p.id] ?? null;
     const miCfg = p.delivery_type === "manual" ? await manualInputFor(p.id) : null;
     if (p.delivery_type === "manual" && p.manual_stock_limited) {
@@ -6133,6 +6511,19 @@ async function fulfillCheckout(
         else if (!sup.is_enabled) autoFailReason = `Supplier “${sup.name ?? sup.code}” is disabled in admin`;
         else {
           try {
+            const { isInsightStore } = await import("@/lib/suppliers/insight.server");
+            if (isInsightStore(sup)) {
+              const reserved = awaitingRows.find((row: any) => row.product_id === p.id && Number(row.quantity) === Number(l.qty));
+              if (reserved) {
+                const { data: current, error: readError } = await db.from("orders").select("meta").eq("id", reserved.id).maybeSingle();
+                if (readError || !current) throw new Error("Could not read the paid order; no purchase attempted");
+                reserved.meta = current.meta ?? {};
+                insightReference = reserved.meta.insight_reference ?? `qorix-insight-${reserved.id}`;
+                const { error } = await db.from("orders").update({ meta: { ...reserved.meta, insight_reference: insightReference } }).eq("id", reserved.id);
+                if (error) throw new Error("Could not save the purchase reference; no purchase attempted");
+                reserved.meta = { ...reserved.meta, insight_reference: insightReference };
+              } else insightReference = `qorix-${chatId}-${p.id}-${Date.now()}`;
+            }
             // Buy against the supplier's live product id (it can rotate between
             // syncs) so a fresh order never hits a dead id.
             let externalId = String(p.supplier_external_id);
@@ -6156,25 +6547,13 @@ async function fulfillCheckout(
             // Advisory only — use supplier cost, never the customer selling price.
             const pre = supplierCost ? await supplierPreflight(sup, supplierCost * l.qty) : { ok: true };
             const { supplierOrderWithRetry } = await import("@/lib/suppliers/fulfil.server");
-            const { isQorixSupplier, qorixOrderRef } = await import("@/lib/suppliers/qorix");
-            if (isQorixSupplier(sup)) {
-              const existing = awaitingRows.find((r: any) => r.product_id === p.id && Number(r.quantity) === Number(l.qty));
-              qorixLocalId = existing?.id ?? crypto.randomUUID();
-              qorixRef = existing?.meta?.supplier_external_ref || qorixOrderRef(qorixLocalId ?? "");
-              const savedMeta = { ...(existing?.meta ?? {}), supplier_external_ref: qorixRef, paid: true };
-              const result = existing
-                ? await db.from("orders").update({ meta: savedMeta }).eq("id", existing.id)
-                : await db.from("orders").insert({ id: qorixLocalId, telegram_id: chatId, product_id: p.id,
-                    product_name: p.name, quantity: l.qty, unit_price: l.unit ?? p.price,
-                    total: l.subtotal, status: "pending", delivery_type: p.delivery_type, meta: savedMeta });
-              if (result.error) throw new Error("Could not reserve supplier order reference");
-            }
             const res = await supplierOrderWithRetry(
               sup as any,
               externalId,
               l.qty,
-              qorixRef || `qorix-${chatId}-${p.id}-${Date.now()}`,
+              insightReference ?? `qorix-${chatId}-${p.id}-${Date.now()}`,
             );
+            supplierRef = res.code ? String(res.code) : null;
             if (res.items.length) {
               deliveredItems = res.items;
               delivered = deliveredItems.join("\n---\n");
@@ -6233,13 +6612,12 @@ async function fulfillCheckout(
       delivered_content: delivered,
       coupon_code: meta.coupon?.code ?? null,
       discount: prepaid ? Number(l.order.discount || 0) : Math.round(share * 100) / 100,
-      ...(qorixRef ? { meta: { ...(claimRow?.meta ?? {}), supplier_external_ref: qorixRef, paid: true } } : {}),
-      ...(prepaid ? { meta: { ...claimRow?.meta, ...(qorixRef ? { supplier_external_ref: qorixRef } : {}), paid: true, awaiting_payment: false, paid_at: new Date().toISOString() } } : {}),
-      ...(miLines?.length || p.delivery_type === "manual" || (status !== "completed" && autoFailReason)
+      ...(prepaid ? { meta: { ...claimRow?.meta, paid: true, awaiting_payment: false, paid_at: new Date().toISOString() } } : {}),
+      ...(insightReference || miLines?.length || p.delivery_type === "manual" || (status !== "completed" && autoFailReason)
         ? {
             meta: {
               ...((claimRow?.meta as any) ?? {}),
-              ...(qorixRef ? { supplier_external_ref: qorixRef, paid: true } : {}),
+              ...(insightReference ? { insight_reference: insightReference } : {}),
               ...(prepaid ? { paid: true, awaiting_payment: false, paid_at: new Date().toISOString() } : {}),
               ...(miLines?.length || p.delivery_type === "manual" ? { manual: true } : {}),
               ...(miLines?.length ? { manual_input: miLines } : {}),
@@ -6252,8 +6630,8 @@ async function fulfillCheckout(
     };
     const { data: order } = claimRow
       ? await db.from("orders").update(payload).eq("id", claimRow.id).select("*").maybeSingle()
-      : qorixLocalId ? await db.from("orders").update(payload).eq("id", qorixLocalId).select("*").maybeSingle()
       : await db.from("orders").insert(payload).select("*").maybeSingle();
+    if (supplierRef && order?.id) await (db as any).rpc("set_order_supplier_ref", { p_order: order.id, p_ref: supplierRef }).then(() => {}, () => {});
 
 
     text += `• #${order?.order_no} — ${l.qty}× ${p.name}${status === "completed" ? " ✅" : " ⏳ manual"}\n`;
@@ -6331,7 +6709,7 @@ async function fulfillCheckout(
 }
 
 /** Start a checkout for a single product or the whole cart. */
-async function startCheckout(chatId: number, items: CartLine[], inputs?: Record<string, string[]>) {
+async function startCheckout(chatId: number, items: CartLine[], inputs?: Record<string, string[]>, websiteOwner: number | null = null) {
   if (!items.length) return null;
   const meta: CoMeta = { items, coupon: null, ...(inputs ? { inputs } : {}) };
   const { lines, total } = await coTotals(meta, chatId);
@@ -6339,7 +6717,7 @@ async function startCheckout(chatId: number, items: CartLine[], inputs?: Record<
   meta.summary = lines.map((l) => `${l.qty}x ${l.product.name}`).join(", ");
   meta.total = total;
   await writeCo(chatId, meta);
-  return await coView(chatId);
+  return await coView(chatId, websiteOwner);
 }
 
 const ORDERS_PER_PAGE = 7;
@@ -6391,9 +6769,10 @@ async function ordersView(chatId: number, page = 0) {
   const slice = rows.slice(current * ORDERS_PER_PAGE, current * ORDERS_PER_PAGE + ORDERS_PER_PAGE);
 
   const head = sectionHead(settings, "orders", `${pageIconHtml(settings, "orders")} <b>M Y   O R D E R S</b>`);
+  const banner = bannerImg(sectionBannerUrl(settings, "orders_banner_url"));
   if (!rows.length) {
     return {
-      text: `${head}\n\nYou have no orders yet.`,
+      text: `${banner}${head}\n\nYou have no orders yet.`,
       kb: [
         [uiBtn(settings, "ord_refresh", "orders")],
         [uiBtn(settings, "ord_shop", "shop:0"), uiBtn(settings, "ord_home", "home")],
@@ -6401,20 +6780,21 @@ async function ordersView(chatId: number, page = 0) {
     };
   }
 
-  const body = slice
+  const rowsHtml = slice
     .map((o: any) => {
       const status = uiIconHtml(
         settings,
         o.status === "completed" ? "ord_status_done" : o.status === "cancelled" ? "ord_status_cancelled" : "ord_status_pending",
       );
       return (
-        `<b>#${o.order_no ?? ""}</b> ${uiIconHtml(settings, "ord_id")} <code>${orderCode(o.id)}</code>\n` +
-        `${uiIconHtml(settings, "ord_item")} <b>${escapeHtml(String(o.product_name ?? "-"))}</b>\n` +
-        `${uiIconHtml(settings, "ord_time")} <i>${escapeHtml(orderTimeText(o.created_at, settings))}</i>\n` +
-        `${uiIconHtml(settings, "ord_price")} ${money(o.total)} • Qty ×${o.quantity ?? 1} ${status}`
+        `<tr><td><b>#${o.order_no ?? ""}</b> <code>${orderCode(o.id)}</code></td>` +
+        `<td>${uiIconHtml(settings, "ord_item")} <b>${escapeHtml(String(o.product_name ?? "-"))}</b> <i>${escapeHtml(orderTimeText(o.created_at, settings))}</i></td>` +
+        `<td align="right">${money(o.total)} ×${o.quantity ?? 1}</td>` +
+        `<td align="center">${status}</td></tr>`
       );
     })
-    .join("\n──────────────\n");
+    .join("");
+  const body = `<table bordered striped compact><tr><th>Order</th><th>Product</th><th>Total</th><th>Status</th></tr>${rowsHtml}</table>`;
 
   const ordStyle = btnColor(settings, "orders");
   const ordPage = btnColor(settings, "pagination");
@@ -6440,7 +6820,7 @@ async function ordersView(chatId: number, page = 0) {
 
   return {
     text:
-      `${head}\n──────────────\n${body}\n──────────────\n` +
+      banner + `${head}\n${body}` +
       `<i>${escapeHtml(uiText(settings, "ord_tap_hint"))}</i>`,
     kb,
   };
@@ -6519,7 +6899,7 @@ async function sendOrderFile(chatId: number, code: string, kind: "full" | "plain
     ]);
     return;
   }
-  const brand = String(settings["bot_name"] || "RESELLIO").trim() || "RESELLIO";
+  const brand = String(settings["bot_name"] || "QORIX").trim() || "QORIX";
   const body = kind === "plain" ? orderPlainText(o) : orderFileText(o, brand);
   const filename = orderFileName(o, kind);
   const caption = `<code>${orderCode(o.id)}</code> \u00b7 ${
@@ -6571,8 +6951,10 @@ export async function notifyRestock(
 ) {
     const { data: p } = await db.from("products").select("*").eq("id", productId).maybeSingle();
     if (!p) throw new Error("Linked product no longer exists");
-    // Switched-off products are hidden everywhere, so no alerts go out for them.
+    // Products disabled directly or through their supplier never send customer alerts.
     if (p.is_active === false) return;
+    const { supplierProductEnabled } = await import("@/lib/suppliers/visibility-guard.server");
+    if (!(await supplierProductEnabled(db, p))) return;
     const settings = await getSettings();
 
     // Public channel post — runs even when nobody subscribed to the alert.
@@ -6624,10 +7006,11 @@ function escapeHtml(s: string) {
 async function handleCallback(cq: any) {
   const chatId = cq.message?.chat?.id as number;
   const messageId = cq.message?.message_id as number;
-  const data: string = cq.data ?? "";
+  let data: string = cq.data ?? "";
   // Fire the spinner-stopping ack without waiting for Telegram's round trip.
   defer(() => answerCallback(cq.id));
   if (!chatId) return;
+  const websiteOwner = cq.message?.chat?.type === "private" && cq.from?.id === chatId ? chatId : null;
   const user = await upsertUser(cq.from);
   if (!user || user.is_banned) return;
 
@@ -6638,6 +7021,18 @@ async function handleCallback(cq: any) {
   const edit = async (text: string, kb?: Button[][]) => {
     await renderText(chatId, messageId, text, kb, fromMedia);
   };
+
+  if (data.startsWith("ven:")) {
+    if (websiteOwner !== chatId) return;
+    try {
+      const v = await vendorInteraction(chatId, (user.state ?? {}) as Record<string, unknown>, data.slice(4));
+      await setState(chatId, v.state);
+      await edit(v.text, v.kb);
+    } catch (e) {
+      await edit(escapeHtml(e instanceof Error ? e.message : "Could not save application. Please try again."), [[{text:"Vendor Application",callback_data:"ven:open",style:"primary"},{text:"Cancel",callback_data:"ven:cancel",style:"danger"}]]);
+    }
+    return;
+  }
 
   if (data === "jg:v") {
     const s = await getSettings();
@@ -6651,7 +7046,7 @@ async function handleCallback(cq: any) {
       return;
     }
     const okUser = await getUser(chatId);
-    await edit(`${joinSuccessText(s)}\n\n${await homeText(okUser)}`, homeKeyboard(s, homeCopyLink(s, okUser)));
+    await edit(`${joinSuccessText(s)}\n\n${await homeText(okUser)}`, await homeKeyboard(s, websiteOwner, okUser));
     return;
   }
 
@@ -6672,7 +7067,7 @@ async function handleCallback(cq: any) {
   if (data === "home") {
     // `user` was just loaded by upsertUser — no second read needed.
     const s = await getSettings();
-    await edit(await homeText(user), homeKeyboard(s, homeCopyLink(s, user)));
+    await edit(await homeText(user), await homeKeyboard(s, websiteOwner, user));
     return;
   }
 
@@ -6683,6 +7078,11 @@ async function handleCallback(cq: any) {
 
   if (data.startsWith("adm:pe:")) {
     await handleProductEditCallback(chatId, data, user.state ?? {}, edit);
+    return;
+  }
+
+  if (data === "adm:joinemo" || data.startsWith("adm:je:")) {
+    await handleJoinEmojiCallback(chatId, data, user.state ?? {}, edit);
     return;
   }
 
@@ -6730,7 +7130,7 @@ async function handleCallback(cq: any) {
 
   if (data.startsWith("p:")) {
     defer(() => awardReferralCredit(user));
-    const view = await productView(data.slice(2), chatId);
+    const view = await productView(data.slice(2), chatId, websiteOwner);
     if (!view) return;
     await showView(chatId, messageId, view, fromMedia);
     return;
@@ -6739,15 +7139,18 @@ async function handleCallback(cq: any) {
 
   if (data.startsWith("notify:")) {
     const productId = data.slice("notify:".length);
+    const view = await productView(productId, chatId, websiteOwner);
+    if (!view) return;
     const msg = await toggleStockAlert(chatId, productId);
     await say(chatId, msg);
-    const view = await productView(productId, chatId);
-    if (view) await showView(chatId, messageId, view, fromMedia);
+    await showView(chatId, messageId, view, fromMedia);
     return;
   }
 
   if (data.startsWith("qty:")) {
     const productId = data.split(":")[1]!;
+    const pv = await productView(productId, chatId);
+    if (!pv) return;
     const miCfg = await manualInputFor(productId);
     if (miCfg.kind !== "none" && miCfg.qty_per_line) {
       const { data: mp } = await db.from("products").select("delivery_type").eq("id", productId).maybeSingle();
@@ -6758,7 +7161,10 @@ async function handleCallback(cq: any) {
     }
     const qs = await getSettings();
     const qtyStyle: ButtonStyle = "primary";
+    const selectedQuantity = websiteQuantity((await readCo(chatId))?.items.find(item => item.product_id === productId)?.qty);
+    const quantityDestination = telegramWebsiteDestination(`${await productWebsiteDestination(productId)}?stage=quantity&qty=${selectedQuantity}`);
     const kb: Button[][] = [
+      await websiteButtonRow(qs, websiteOwner, quantityDestination),
       [1, 2, 3].map((n) => styled({ text: `${n}×`, callback_data: `buy:${productId}:${n}` }, qtyStyle)),
       [5, 10].map((n) => styled({ text: `${n}×`, callback_data: `buy:${productId}:${n}` }, qtyStyle)),
       [styled(uiBtn(qs, "qty_custom", `cq:${productId}`), qtyStyle)],
@@ -6769,11 +7175,8 @@ async function handleCallback(cq: any) {
       [uiBtn(qs, "qty_back", `p:${productId}`)],
     ];
 
-    const pv = await productView(productId, chatId);
     const qtyHead = `${uiIconHtml(qs, "qty_title")} <b>${escapeHtml(uiText(qs, "qty_title"))}</b>`;
-    const head = pv
-      ? `${qtyHead}\n──────────────\n${pv.product.name}\nPrice: <b>${money(pv.product.price)}</b>\n\n<i>Choose how many you want — payment options come next.</i>`
-      : qtyHead;
+    const head = `${qtyHead}\n──────────────\n${pv.product.name}\nPrice: <b>${money(pv.product.price)}</b>\n\n<i>Choose how many you want — payment options come next.</i>`;
     await edit(head, kb);
     return;
   }
@@ -6834,13 +7237,13 @@ async function handleCallback(cq: any) {
   if (data === "cchk" || data === "cgo") {
     const fresh = await getUser(chatId);
     const cart = readCart(fresh);
-    const view = (await startCheckout(chatId, cart)) ?? (await cartView(fresh));
+    const view = (await startCheckout(chatId, cart, undefined, websiteOwner)) ?? (await cartView(fresh));
     await edit(view.text, view.kb);
     return;
   }
 
   if (data === "co") {
-    const view = await coView(chatId);
+    const view = await coView(chatId, websiteOwner);
     await edit(view.text, view.kb);
     return;
   }
@@ -6857,13 +7260,13 @@ async function handleCallback(cq: any) {
       meta.coupon = null;
       await writeCo(chatId, meta);
     }
-    const view = await coView(chatId);
+    const view = await coView(chatId, websiteOwner);
     await edit(view.text, view.kb);
     return;
   }
 
   if (data === "copay") {
-    const view = await coPayView(chatId);
+    const view = await coPayView(chatId, websiteOwner);
     await edit(view.text, view.kb);
     return;
   }
@@ -6872,11 +7275,15 @@ async function handleCallback(cq: any) {
     const method = data.slice(5);
     const meta = await readCo(chatId);
     if (!meta) {
-      const view = await coView(chatId);
+      const view = await coView(chatId, websiteOwner);
       await edit(view.text, view.kb);
       return;
     }
-    const { total } = await coTotals(meta, chatId);
+    const { total, lines: currentLines } = await coTotals(meta, chatId);
+    if (currentLines.length !== meta.items.length) {
+      await edit("⚠️ A product in this checkout is currently unavailable. Nothing was charged. Please start a new checkout.", [[uiBtn(await getSettings(), "com_shop", "shop:0")]]);
+      return;
+    }
 
     if (method === "balance") {
       const fresh = await getUser(chatId);
@@ -6888,6 +7295,20 @@ async function handleCallback(cq: any) {
       }
       const res = await fulfillCheckout(chatId, meta, "balance", "wallet");
       await edit(res.text, res.kb);
+      return;
+    }
+
+    if (method === "stars") {
+      const { lines } = await coTotals(meta, chatId);
+      const stockProblems = await checkoutStockIssues(lines);
+      if (stockProblems.length) {
+        await edit(`⚠️ <b>Out of stock</b>\n${stockProblems.join("\n")}\nNothing was charged.`, [[{ text: "⬅️ Back", callback_data: "copay" }]]);
+        return;
+      }
+      const r = await startStarsPayment(chatId, total, { items: meta.items, coupon: meta.coupon ?? null, summary: meta.summary ?? "", total });
+      if ("error" in r) { await edit(`❌ ${escapeHtml(r.error)}`, [[{ text: "⬅️ Back", callback_data: "copay" }]]); return; }
+      const orders = await createAwaitingOrders(chatId, meta, String(r.row.id), "stars");
+      await edit(awaitingOrderNote(orders) + `\n⭐ Pay <b>${r.stars} Stars</b> with the invoice below. Delivery is automatic after payment.`, [[{ text: "⬅️ Back", callback_data: "copay" }]]);
       return;
     }
 
@@ -6993,6 +7414,11 @@ async function handleCallback(cq: any) {
       await edit("⚠️ Pre-order is not available for this product right now.", [[uiBtn(s, "com_shop", "shop:0")]]);
       return;
     }
+    const { supplierProductEnabled } = await import("@/lib/suppliers/visibility-guard.server");
+    if (!(await supplierProductEnabled(db, p))) {
+      await edit("⚠️ Pre-order is not available for this product right now.", [[uiBtn(s, "com_shop", "shop:0")]]);
+      return;
+    }
     const { preorderUnitPrice, PREORDER_STATUS } = await import("@/lib/bot/preorder.server");
     const pct = Number(p.preorder_percent ?? 5);
     const unit = preorderUnitPrice(Number(p.price), pct);
@@ -7091,16 +7517,17 @@ async function handleCallback(cq: any) {
 
   if (data.startsWith("buy:")) {
     const [, productId, n] = data.split(":");
+    if (!productId) return;
     const bq = Math.max(1, Number(n) || 1);
-    const bCfg = await manualInputFor(productId!);
+    const bCfg = await manualInputFor(productId);
     if (bCfg.kind !== "none") {
-      const { data: mp } = await db.from("products").select("delivery_type").eq("id", productId!).maybeSingle();
+      const { data: mp } = await db.from("products").select("delivery_type").eq("id", productId).maybeSingle();
       if (mp?.delivery_type === "manual") {
-        await askManualInput(chatId, user.state, productId!, bq);
+        await askManualInput(chatId, user.state, productId, bq);
         return;
       }
     }
-    const view = await startCheckout(chatId, [{ product_id: productId!, qty: bq }]);
+    const view = await startCheckout(chatId, [{ product_id: productId, qty: bq }], undefined, websiteOwner);
     if (view) await edit(view.text, view.kb);
     return;
   }
@@ -7108,7 +7535,7 @@ async function handleCallback(cq: any) {
 
   if (data === "wallet") {
     const fresh = await getUser(chatId);
-    const view = await walletView(fresh);
+    const view = await walletView(fresh, websiteOwner);
     await edit(view.text, view.kb);
     return;
   }
@@ -7165,13 +7592,21 @@ async function handleCallback(cq: any) {
     return;
   }
 
+  if (data === "dep:stars") {
+    const ss = await getSettings();
+    if (!starsEnabled(ss)) { await edit("Telegram Stars is currently unavailable.", [[uiBtn(ss, "com_wallet", "wallet")]]); return; }
+    await setState(chatId, { ...(user.state ?? {}), awaiting: "stars_amount" });
+    await edit(`<b>⭐ Telegram Stars</b>\n\nHow many <b>USD</b> do you want to add? Reply with the amount, e.g. <code>1</code> or <code>0.5</code>.\n<i>Rate: $1 = ${starsPerUsd(ss)} Stars (rounded up, minimum 1 Star).</i>`, [[changeGatewayButton(ss), uiBtn(ss, "com_wallet", "wallet")]]);
+    return;
+  }
+
   if (data === "dep:bybit") {
     if (!bybitEnabled(await bybitSettings())) {
       await edit("Bybit Pay is currently unavailable.", [[uiBtn(await getSettings(), "com_wallet", "wallet")]]);
       return;
     }
     await setState(chatId, { ...(user.state ?? {}), awaiting: "bin_amount", bin_kind: "bybit" });
-    await edit("<b>Bybit Pay</b>\n\nHow much USDT do you want to add?", [[uiBtn(await getSettings(), "com_wallet", "wallet")]]);
+    await edit(`<b>Bybit Pay</b>\n\n${depositAmountPrompt(await getSettings())}`, [[changeGatewayButton(await getSettings()), uiBtn(await getSettings(), "com_wallet", "wallet")]]);
     return;
   }
 
@@ -7180,7 +7615,7 @@ async function handleCallback(cq: any) {
     const gateway = (await blockchainGateways()).find(g => `chain_${g.network}` === kind);
     if (!gateway?.enabled || !gateway.verified) { await edit("This blockchain payment is unavailable.", [[uiBtn(await getSettings(), "com_wallet", "wallet")]]); return; }
     await setState(chatId, { ...(user.state ?? {}), awaiting: "bin_amount", bin_kind: kind });
-    await edit(`<b>USDT · ${gateway.network.toUpperCase()}</b>\n\nHow much USDT do you want to add?`, [[uiBtn(await getSettings(), "com_wallet", "wallet")]]);
+    await edit(`<b>USDT · ${gateway.network.toUpperCase()}</b>\n\n${depositAmountPrompt(await getSettings())}`, [[changeGatewayButton(await getSettings()), uiBtn(await getSettings(), "com_wallet", "wallet")]]);
     return;
   }
 
@@ -7203,8 +7638,8 @@ async function handleCallback(cq: any) {
     }
     await setState(chatId, { ...(user.state ?? {}), awaiting: "bin_amount", bin_kind: "payid" });
     await edit(
-      `${uiIconHtml(await getSettings(), "dep_binance_title")} <b>${escapeHtml(uiText(await getSettings(), "dep_binance_title"))}</b>\n\nHow much <b>USDT</b> do you want to add?\nReply with the amount, e.g. <code>10</code>.`,
-      [[uiBtn(await getSettings(), "com_back", "wallet")]],
+      `${uiIconHtml(await getSettings(), "dep_binance_title")} <b>${escapeHtml(uiText(await getSettings(), "dep_binance_title"))}</b>\n\n${depositAmountPrompt(await getSettings())}`,
+      [[changeGatewayButton(await getSettings()), uiBtn(await getSettings(), "com_back", "wallet")]],
     );
     return;
   }
@@ -7234,9 +7669,42 @@ async function handleCallback(cq: any) {
     if (!NETWORKS[network]) return;
     await setState(chatId, { ...(user.state ?? {}), awaiting: "bin_amount", bin_kind: "crypto", bin_network: network });
     await edit(
-      `${uiIconHtml(await getSettings(), "dep_net_title")} <b>${NETWORKS[network]}</b>\n\nHow much <b>USDT</b> do you want to add?\nReply with the amount, e.g. <code>10</code>.`,
-      [[uiBtn(await getSettings(), "com_back", "dep:usdt")]],
+      `${uiIconHtml(await getSettings(), "dep_net_title")} <b>${NETWORKS[network]}</b>\n\n${depositAmountPrompt(await getSettings())}`,
+      [[changeGatewayButton(await getSettings()), uiBtn(await getSettings(), "com_back", "dep:usdt")]],
     );
+    return;
+  }
+
+  if (data === "depchange") {
+    if (cq.message?.chat?.type !== "private" || cq.from?.id !== chatId) return;
+    await setState(chatId, { ...(user.state ?? {}), awaiting: null, bin_kind: null, bin_network: null, bin_dep_id: null });
+    const view = await walletView(user, websiteOwner);
+    await edit(view.text, view.kb);
+    return;
+  }
+
+  if (data.startsWith("bqr:") || data.startsWith("bview:")) {
+    if (cq.message?.chat?.type !== "private" || cq.from?.id !== chatId) return;
+    const id = data.slice(data.indexOf(":") + 1);
+    const { data: row } = await db.from("binance_deposits").select("*").eq("id", id).eq("telegram_id", chatId).maybeSingle();
+    if (!row || Number(row.telegram_id) !== chatId) return;
+    const settings = await getSettings();
+    if (!paymentAttemptOpen(row)) {
+      await say(chatId, "This payment is closed. Please choose a payment method to start again.", [[changeGatewayButton(settings)]]);
+      return;
+    }
+    if (data.startsWith("bview:")) {
+      const view = binanceView(row, settings);
+      await edit(view.text, view.kb);
+      return;
+    }
+    const qr = depositQrUrl(row, settings);
+    if (!qr) {
+      await say(chatId, "QR is not available for this receiving address yet. Please copy the address / ID from the payment message.");
+      return;
+    }
+    const result = await sendPhoto(chatId, qr, `<b>Payment QR</b>\n\nReceiving address / ID:\n<code>${escapeHtml(row.address)}</code>\n\nExact amount: <code>${Number(row.amount_usdt)}</code> USDT\nUse the selected payment method only.`, depositQrControls(row, settings));
+    if (!result.ok) await say(chatId, "QR could not be displayed. Please copy the address / ID from the payment message.");
     return;
   }
 
@@ -7335,9 +7803,18 @@ async function handleCallback(cq: any) {
     return;
   }
 
+  if (data === "refstore" || data === "refearn" || data === "refbought" || data === "refcash" || data.startsWith("refbuy:") || data === "ref:list" || data.startsWith("refcomm:")) {
+    const mode = await currentReferralMode();
+    if (!referralCallbackAllowed(mode, data)) {
+      await edit("Referral is temporarily unavailable.", [[{ text: "Back", callback_data: "home", style: "primary" }]]);
+      return;
+    }
+    if (data === "refearn" && mode === "points") data = "refstore";
+  }
+
   if (data === "refstore") {
     const fresh = await getUser(chatId);
-    const v = await refStoreView(fresh);
+    const v = await currentReferralMode() === "commission" ? await referralView(fresh) : await refStoreView(fresh);
     await edit(v.text, v.kb);
     return;
   }
@@ -7387,6 +7864,48 @@ async function handleCallback(cq: any) {
     return;
   }
 
+  if (data.startsWith("refcomm:")) {
+    const ownerId = historyOwner(cq.message?.chat ?? {}, cq.from?.id);
+    if (ownerId === null) {
+      await answerCallback(cq.id, "Open your referral page in a private chat with the bot.", true);
+      return;
+    }
+    const page = historyPage(data.split(":")[1] ?? "0");
+    if (page === null || page > 200) {
+      await answerCallback(cq.id, "Invalid commission page.", true);
+      return;
+    }
+    const result = await readReferralCommissions(db, ownerId, page);
+    const s = await getSettings();
+    const nav: Button[] = [];
+    if (page > 0) nav.push(uiBtn(s, "refcomm_prev", `refcomm:${page - 1}`));
+    if (result.hasNext && page < 200) nav.push(uiBtn(s, "refcomm_next", `refcomm:${page + 1}`));
+    const kb: Button[][] = [];
+    if (nav.length) kb.push(nav);
+    kb.push([uiBtn(s, "refcomm_refresh", `refcomm:${page}`)]);
+    kb.push([uiBtn(s, "refcomm_back", "refearn")]);
+    const title = `${uiIconHtml(s, "refcomm_title")} ${escapeHtml(uiText(s, "refcomm_title"))}`;
+    const pageLine = result.total
+      ? `\n${uiIconHtml(s, "refcomm_page")} Page <b>${page + 1}</b> of ${Math.max(1, Math.ceil(result.total / 10))} · ${result.total} commission${result.total === 1 ? "" : "s"}`
+      : "";
+    const icons = {
+      product: uiIconHtml(s, "refcomm_product"),
+      earned: uiIconHtml(s, "refcomm_earned"),
+      profit: uiIconHtml(s, "refcomm_profit"),
+      customer: uiIconHtml(s, "refcomm_customer"),
+      date: uiIconHtml(s, "refcomm_date"),
+      credited: uiIconHtml(s, "refcomm_credited"),
+      reversed: uiIconHtml(s, "refcomm_reversed"),
+    };
+    await edit(
+      result.error
+        ? "Commission history is temporarily unavailable. Please try Refresh."
+        : buildReferralCommissionHistory(result.rows, title, s["order_timezone"], icons) + pageLine,
+      kb,
+    );
+    return;
+  }
+
   if (data === "tiers") {
     const fresh = await getUser(chatId);
     const v = await tiersView(fresh);
@@ -7420,7 +7939,7 @@ async function handleCallback(cq: any) {
     msgsCache.set(chatId, []);
     await setState(chatId, { ...state, msgs: [] });
     const fresh = await getUser(chatId);
-    await say(chatId, await homeText(fresh), homeKeyboard(await getSettings(), homeCopyLink(await getSettings(), fresh)));
+    await sendHome(chatId, fresh, await getSettings(), websiteOwner);
     return;
   }
 
@@ -7715,6 +8234,15 @@ async function handleCallback(cq: any) {
       const v = await admPickView(kind, 0, "");
       await edit(v.text, v.kb);
 
+    } else if (action === "webicons") {
+      await setState(chatId, { ...st, awaiting: null });
+      const view = await admWebsiteIconsView();
+      await edit(view.text, view.kb);
+    } else if (action.startsWith("wii:")) {
+      const slot = WEBSITE_PREMIUM_ICONS.find(icon => icon.key === arg);
+      if (!slot) return;
+      await setState(chatId, { ...st, awaiting: "adm_website_icon", adm_website_icon: slot.key });
+      await say(chatId, `🌐 Send the Premium emoji for <b>${escapeHtml(slot.label)}</b>.\n\nSend a Telegram Premium emoji or its numeric ID. Send <code>-</code> to restore the default.`, [[{ text: "Website Premium Icons", callback_data: "adm:webicons" }]]);
     } else if (action === "pageicons") {
       const v = await admPageIconView();
       await edit(v.text, v.kb);
@@ -7743,6 +8271,12 @@ async function handleCallback(cq: any) {
 
     } else if (action === "ui") {
       const v = await admUiGroupView();
+      await edit(v.text, v.kb);
+    } else if (action === "starticons") {
+      const v = await admStartIconView();
+      await edit(v.text, v.kb);
+    } else if (action === "specialicons") {
+      const v = await admUiListView("specialprice");
       await edit(v.text, v.kb);
     } else if (action === "paymenticons") {
       const v = await admPaymentIconsView();
@@ -8013,7 +8547,7 @@ export async function verifyResellerTopup(resellerId: string, depositId: string,
     .maybeSingle();
   if (!row) return { ok: false as const, message: "Payment request not found." };
   if (row.status === "credited") return { ok: true as const, message: "This payment was already credited." };
-  if (new Date(row.expires_at).getTime() < Date.now()) {
+  if (!paymentAttemptOpen(row)) {
     await db.from("binance_deposits").update({ status: "expired" }).eq("id", row.id);
     return { ok: false as const, message: "This payment request expired. Please start a new one." };
   }
@@ -8088,6 +8622,7 @@ async function apiPanelView(user: any) {
       kb: [
         [styled(apiBtn(s, "key", "Create API Account", "api:new"), btnColor(s, "api"))],
         [styled({ text: "📖 API Docs", url: `${siteUrl(s)}/reseller/docs` }, btnColor(s, "api"))],
+        [styled({ text: "🔗 Quick start guide", callback_data: "api:guide" }, btnColor(s, "api"))],
         [uiBtn(s, "com_home", "home")],
       ] as Button[][],
     };
@@ -8101,18 +8636,18 @@ async function apiPanelView(user: any) {
   const spent = (spentRows ?? []).reduce((sum: number, o: any) => sum + Number(o.total ?? 0), 0);
   const alert = Number(r.low_bal_alert ?? 0);
 
-  const text =
-    `${sectionHead(s, "api", `${apiIcon(s, "panel")} <b>R E S E L L E R   A P I</b>`)}\n` +
-    `──────────────\n` +
-    `${apiIcon(s, "account")} <i>Account</i>   <b>${escapeHtml(r.name)}</b> <code>#${r.account_no ?? "—"}</code>\n` +
-    `${apiIcon(s, "status")} <i>Status</i>   <b>${r.is_active ? "Active" : "Revoked"}</b>\n` +
-    `${apiIcon(s, "balance")} <i>Balance</i>   <b>${money(r.balance)}</b> <i>(same as bot wallet)</i>\n` +
-    `${apiIcon(s, "discount")} <i>Discount</i>   ${Number(r.discount_percent ?? 0) > 0 ? `<b>${Number(r.discount_percent)}%</b> off retail` : "custom pricing"}\n` +
-    `${apiIcon(s, "orders")} <i>API Orders</i>   <b>${orderCount ?? 0}</b> (${money(spent)} total)\n` +
-    `${apiIcon(s, "key")} <i>API Key</i>   <code>${escapeHtml(maskKey(r.api_key))}</code>\n` +
-    `${apiIcon(s, "alert")} <i>Low-Bal Alert</i>   ${alert > 0 ? `<b>${money(alert)}</b>` : "off"}\n` +
-    `──────────────\n` +
-    `<i>One balance for everything: bot orders and API orders use the same wallet. Top up from Wallet.</i>`;
+  const { buildApiPanelCard, apiBannerUrl } = await import("./api-panel-card");
+  const text = buildApiPanelCard({
+    banner: apiBannerUrl(s),
+    title: `${apiIcon(s, "panel")} <b>RESELLER API</b>`,
+    rows: [
+      [[`${apiIcon(s, "account")} Account`, `<b>${escapeHtml(r.name)}</b> <code>#${r.account_no ?? "—"}</code>`], [`${apiIcon(s, "status")} Status`, `<b>${r.is_active ? "Active" : "Revoked"}</b>`]],
+      [[`${apiIcon(s, "balance")} API Balance`, `<b>${money(r.balance)}</b>`], [`${apiIcon(s, "discount")} Discount`, Number(r.discount_percent ?? 0) > 0 ? `<b>${Number(r.discount_percent)}%</b> off retail` : "custom pricing"]],
+      [[`${apiIcon(s, "orders")} API Orders`, `<b>${orderCount ?? 0}</b> (${money(spent)} total)`]],
+      [[`${apiIcon(s, "key")} API Key`, `<code>${escapeHtml(maskKey(r.api_key))}</code>`], [`${apiIcon(s, "alert")} Low-Bal Alert`, alert > 0 ? `<b>${money(alert)}</b>` : "off"]],
+    ],
+    note: "One balance for everything: bot orders and API orders use the same wallet. Manage your API account below.",
+  });
 
   const apiStyle = btnColor(s, "api");
   const aBtn = (b: Button) => styled(b, apiStyle);
@@ -8120,6 +8655,7 @@ async function apiPanelView(user: any) {
     [aBtn(apiBtn(s, "topup", "Top Up Balance", "wallet"))],
     [aBtn(apiBtn(s, "prices", "My Prices", "api:prices")), aBtn(apiBtn(s, "orders", "API Orders", "api:orders"))],
     [aBtn({ text: "📖 API Docs", url: `${siteUrl(s)}/reseller/docs` })],
+    [aBtn({ text: "🔗 Quick start guide", callback_data: "api:guide" })],
     [aBtn(apiBtn(s, "regen", "Regenerate Key", "api:regen")), aBtn(apiBtn(s, "revoke", r.is_active ? "Revoke Key" : "Re-activate Key", "api:revoke"))],
     [aBtn(apiBtn(s, "alert", `Low Balance Alert (${alert > 0 ? money(alert) : "off"})`, "api:alert"))],
     [aBtn(apiBtn(s, "key", "Show Full Key", "api:key"))],
@@ -8283,6 +8819,15 @@ export async function handleApiCallback(
     }
   }
 
+  if (action === "guide") {
+    const { apiQuickGuideText } = await import("./api-quick-guide");
+    await edit(apiQuickGuideText(), [
+      [{ text: "📖 Full documentation", url: "https://qorixlab.com/reseller/docs" }],
+      ...back,
+    ]);
+    return true;
+  }
+
   if (action === "key") {
     const r = await resellerForTelegram(chatId);
     if (r) {
@@ -8374,7 +8919,7 @@ export async function handleApiState(
     }
     const after = await getUser(chatId);
     const view = await apiPanelView(after);
-    await say(chatId, `✅ ${money(amount)} moved to your API balance.\n\n${view.text}`, view.kb);
+    await say(chatId, `<p>✅ ${money(amount)} moved to your API balance.</p>${view.text}`, view.kb);
     return true;
   }
 
@@ -8388,7 +8933,7 @@ export async function handleApiState(
     const view = await apiPanelView(fresh);
     await say(
       chatId,
-      `${limit > 0 ? `✅ Alert set at ${money(limit)}.` : "✅ Low balance alert switched off."}\n\n${view.text}`,
+      `<p>${limit > 0 ? `✅ Alert set at ${money(limit)}.` : "✅ Low balance alert switched off."}</p>${view.text}`,
       view.kb,
     );
     return true;
@@ -8484,25 +9029,6 @@ export async function handleApiIconState(chatId: number, msg: any, text: string,
 }
 
 /**
- * Post a supplier announcement (from a supplier's announcement API) to the
- * configured announcement channel/group. Plain notice card — no product data.
- */
-export async function announceSupplierNotice(supplierName: string, title: string, body: string) {
-  const s = await getSettings();
-  if ((s["announce_supplier_notice"] ?? "on").toLowerCase() === "off") return { sent: false };
-  const line = "──────────────────────";
-  const heading = title || "Supplier announcement";
-  const text =
-    `<b>${escapeHtml(heading)}</b>\n${line}\n\n` +
-    (body ? `${escapeHtml(body)}\n\n` : "") +
-    `<i>${escapeHtml(supplierName)}</i>`;
-  return await postToChannel(s, text).catch((error) => {
-    console.error("Supplier announcement delivery failed:", error);
-    return { sent: false };
-  });
-}
-
-/**
  * Internal operations notice (supplier id change, removed product, blocked
  * disabled product). DASHBOARD ONLY — these are recorded as visibility alerts
  * and deliberately never sent to Telegram (bot chat or channel).
@@ -8582,6 +9108,110 @@ export async function handleLiveEmojiState(chatId: number, msg: any, text: strin
     return true;
   }
   const v = await admLiveEmojiView();
+  await say(chatId, `✅ ${slot.label} ${reset ? "reset" : "updated"}.\n\n${v.text}`, v.kb);
+  return true;
+}
+
+
+/* ---------- Join gate Premium emojis (admin-editable, default glyph fallback) ---------- */
+
+const JOIN_EMOJI_SLOTS = [
+  { slot: "lock", glyph: "🔒", label: "Membership required title" },
+  { slot: "item", glyph: "🔸", label: "List item (not joined)" },
+  { slot: "joined", glyph: "✅", label: "List item (joined)" },
+  { slot: "join", glyph: "📢", label: "Join button" },
+  { slot: "verify", glyph: "✅", label: "Verify & continue button" },
+  { slot: "party", glyph: "🎉", label: "Verification successful title" },
+  { slot: "confirmed", glyph: "✅", label: "Membership confirmed line" },
+  { slot: "unlock", glyph: "🔓", label: "Full access unlocked line" },
+] as const;
+
+function joinEmojiId(s: Record<string, string>, slot: string) {
+  return String(s[`join_emoji_${slot}`] ?? "").trim();
+}
+
+/** Inline HTML for a join-gate emoji (Premium when configured). */
+function je(s: Record<string, string>, slot: string) {
+  const def = JOIN_EMOJI_SLOTS.find((x) => x.slot === slot)?.glyph ?? "";
+  const id = joinEmojiId(s, slot);
+  return id ? `<tg-emoji emoji-id="${id}">${def}</tg-emoji>` : def;
+}
+
+/** Join-gate button: Premium icon via icon_custom_emoji_id, else glyph prefix. */
+function jeBtn(s: Record<string, string>, slot: string, label: string, extra: Record<string, string>): Button {
+  const def = JOIN_EMOJI_SLOTS.find((x) => x.slot === slot)?.glyph ?? "";
+  const id = joinEmojiId(s, slot);
+  return (id
+    ? { text: label, ...extra, icon_custom_emoji_id: id }
+    : { text: `${def} ${label}`, ...extra }) as Button;
+}
+
+async function admJoinEmojiView() {
+  const { data } = await db.from("bot_settings").select("key,value").like("key", "join_emoji_%");
+  const map: Record<string, string> = {};
+  for (const r of (data ?? []) as any[]) map[String(r.key)] = String(r.value ?? "").trim();
+  const kb: Button[][] = JOIN_EMOJI_SLOTS.map((x) => {
+    const id = map[`join_emoji_${x.slot}`] ?? "";
+    return [{
+      text: `${id ? "" : x.glyph} ${x.label}${id ? " ✓" : ""}`.trim(),
+      callback_data: `adm:je:${x.slot}`,
+      ...(id ? { icon_custom_emoji_id: id } : {}),
+    }];
+  });
+  kb.push([{ text: "🔐 Force join gate", callback_data: "adm:jg" }]);
+  kb.push(ADM_BACK[0]!);
+  return {
+    text:
+      "🔐 <b>Join Gate Emojis</b>\n\nThese emojis appear in the Membership required and Verification successful messages.\n" +
+      "Tap one, then send a <b>Telegram Premium custom emoji</b>. Send <code>-</code> to reset.\n\n" +
+      `<b>Current</b>\n${JOIN_EMOJI_SLOTS.map((x) => `${je(map, x.slot)} ${x.label}${map[`join_emoji_${x.slot}`] ? "" : " (default)"}`).join("\n")}`,
+    kb,
+  };
+}
+
+export async function handleJoinEmojiCallback(
+  chatId: number,
+  data: string,
+  state: any,
+  edit: (text: string, kb?: Button[][]) => Promise<void>,
+): Promise<boolean> {
+  if (!(await isAdmin(chatId))) return true;
+  if (data === "adm:joinemo") {
+    const v = await admJoinEmojiView();
+    await edit(v.text, v.kb);
+    return true;
+  }
+  const slot = JOIN_EMOJI_SLOTS.find((x) => `adm:je:${x.slot}` === data);
+  if (!slot) return true;
+  await setState(chatId, { ...(state ?? {}), awaiting: "adm_join_emoji", adm_join_emoji: slot.slot });
+  await edit(
+    `🔐 Send the new premium emoji for <b>${slot.label}</b> (default ${slot.glyph}).\n\nSend <code>-</code> to reset.`,
+    [[{ text: "⬅️ Join Gate Emojis", callback_data: "adm:joinemo" }], ADM_BACK[0]!],
+  );
+  return true;
+}
+
+export async function handleJoinEmojiState(chatId: number, msg: any, text: string, state: any): Promise<boolean> {
+  if (state?.awaiting !== "adm_join_emoji") return false;
+  state.awaiting = null;
+  const slot = JOIN_EMOJI_SLOTS.find((x) => x.slot === String(state.adm_join_emoji ?? ""));
+  await setState(chatId, state);
+  if (!(await isAdmin(chatId)) || !slot) return true;
+  const reset = String(text ?? "").trim() === "-";
+  const id = reset ? "" : customEmojiIdFromMessage(msg);
+  if (!reset && !id) {
+    await say(chatId, "⚠️ Please send a <b>Telegram Premium custom emoji</b> (or <code>-</code> to reset).", [
+      [{ text: "⬅️ Join Gate Emojis", callback_data: "adm:joinemo" }],
+    ]);
+    return true;
+  }
+  try {
+    await saveIconSetting(`join_emoji_${slot.slot}`, id);
+  } catch (e) {
+    await say(chatId, saveFailText(e), ADM_BACK);
+    return true;
+  }
+  const v = await admJoinEmojiView();
   await say(chatId, `✅ ${slot.label} ${reset ? "reset" : "updated"}.\n\n${v.text}`, v.kb);
   return true;
 }
@@ -8706,4 +9336,179 @@ export async function handleProductEditState(chatId: number, msg: any, text: str
   const v = await admProductDetailView(id);
   await say(chatId, `✅ ${PE_FIELDS[field].label} saved.\n\n${v.text}`.slice(0, 4000), v.kb);
   return true;
+}
+
+
+/* ------------------------------------------------ website Deposit page bridge */
+/** Website gateways reuse the bot's own deposit rows, verification and settlement. */
+export type WebGateway = "payid" | "bybit" | "chain_trc20" | "chain_bep20" | "usdt_trc20" | "usdt_bep20" | "eps_mfs" | "eps_card" | "oxapay";
+const stripTags = (t: string) => String(t ?? "").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
+
+export async function webStartDeposit(chatId: number, gw: WebGateway, amount: number) {
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 10000) return { error: "Enter a valid amount." };
+  let r: any;
+  if (gw === "eps_mfs" || gw === "eps_card") r = await startEpsDeposit(chatId, gw === "eps_card" ? "card" : "mfs", amount);
+  else if (gw === "oxapay") r = await startOxapayDeposit(chatId, amount);
+  else if (gw === "usdt_trc20" || gw === "usdt_bep20") r = await startBinanceDeposit(chatId, "crypto", amount, gw === "usdt_trc20" ? "TRX" : "BSC");
+  else r = await startBinanceDeposit(chatId, gw, amount);
+  if (r?.error) return { error: stripTags(r.error) };
+  const row = r?.row;
+  if (!row) return { error: "Could not create the deposit. Please try again." };
+  const settings = await getSettings();
+  return { row: { id: String(row.id), kind: String(row.kind), network: row.network ?? null, address: String(row.address ?? ""), amount_usdt: Number(row.amount_usdt), expires_at: String(row.expires_at), qr: depositQrUrl(row, settings) || "" } };
+}
+
+export async function webSubmitDepositTxid(chatId: number, depId: string, txid: string) {
+  const r = await submitBinanceTxid(chatId, depId, txid, null);
+  const { data: row } = await db.from("binance_deposits").select("status").eq("id", depId).eq("telegram_id", chatId).maybeSingle();
+  return { message: stripTags(r.message), credited: row?.status === "credited" };
+}
+
+/* ---------- Website Mobile View: Support / Referral Store / Freebies for the connected bot user ---------- */
+const plainText = (h: string) => h.replace(/<tg-emoji[^>]*>.*?<\/tg-emoji>/g, "").replace(/<br\s*\/?>/g, "\n").replace(/<[^>]+>/g, "")
+  .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').trim();
+
+export async function webSupportInfo() {
+  const s = await getSettings();
+  const link = (s["support_link"] || "").trim() || DEFAULT_SUPPORT_LINK;
+  return {
+    body: plainText((s["support_text"] || "").trim() || "Contact our support team."),
+    rules: (s["support_rules"] || "").trim() ? plainText(s["support_rules"]!).split("\n").map((l) => l.replace(/^•\s*/, "")).filter(Boolean) : null,
+    link, handle: supportHandle(link),
+    emails: (s["emails_trials_link"] || "").trim() || DEFAULT_EMAILS_LINK,
+    startBanner: startBannerUrl(s),
+    startCommunity: communityJoinRow(s),
+  };
+}
+
+export async function webTickets(tid: number) {
+  const { data } = await db.from("support_tickets").select("id,ticket_no,subject,status,updated_at,unread_user").eq("telegram_id", tid).order("updated_at", { ascending: false }).limit(20);
+  return ((data ?? []) as any[]).map((t) => ({ id: String(t.id), code: ticketCode(t.ticket_no), subject: String(t.subject), status: String(t.status), updated_at: String(t.updated_at), unread: Number(t.unread_user ?? 0) }));
+}
+
+export async function webTicketMessages(tid: number, ticketId: string) {
+  const { data: t } = await db.from("support_tickets").select("id,ticket_no,subject,status").eq("id", ticketId).eq("telegram_id", tid).maybeSingle();
+  if (!t) return null;
+  const { data: m } = await db.from("support_messages").select("sender,body,created_at").eq("ticket_id", ticketId).order("created_at", { ascending: true }).limit(100);
+  await db.from("support_tickets").update({ unread_user: 0 }).eq("id", ticketId);
+  return { code: ticketCode((t as any).ticket_no), subject: String((t as any).subject), status: String((t as any).status), messages: ((m ?? []) as any[]).map((x) => ({ sender: String(x.sender), body: String(x.body), at: String(x.created_at) })) };
+}
+
+export async function webCreateTicket(tid: number, body: string) {
+  const user = await getUser(tid);
+  if (!user || (user as any).is_banned) return null;
+  const t = await createTicket(user, body);
+  return t ? { id: String((t as any).id), code: ticketCode((t as any).ticket_no) } : null;
+}
+
+export async function webReplyTicket(tid: number, ticketId: string, body: string) {
+  const user = await getUser(tid);
+  const { data: t } = await db.from("support_tickets").select("id,status").eq("id", ticketId).eq("telegram_id", tid).maybeSingle();
+  if (!user || !t || (t as any).status === "closed") return false;
+  await postTicketReply(ticketId, "user", body, (user as any).username || (user as any).first_name || String(tid));
+  return true;
+}
+
+export async function webReferralStore(tid: number) {
+  const user = await getUser(tid);
+  if (!user) return null;
+  const s = await getSettings();
+  await flushReferralCredits(user);
+  const [credits, purchases, rewards] = await Promise.all([refCredits(tid), refPurchases(tid), refRewards()]);
+  const { count: queued } = await db.from("referral_credit_events").select("id", { count: "exact", head: true }).eq("inviter_telegram_id", tid).eq("status", "pending");
+  const { data: requests } = await db.from("referral_reward_requests").select("product_name,credits,status,created_at").eq("telegram_id", tid).order("created_at", { ascending: false }).limit(10);
+  return {
+    per: Math.max(1, Number(s["referral_credit_per_invite"] || 1)),
+    cap: Math.max(1, Number(s["referral_daily_cap"] || 10)),
+    link: refLink(s, user), code: String((user as any).ref_code ?? ""), share: shareUrl(s, user),
+    referrals: Number((user as any).referral_count ?? 0), credits, queued: Number(queued ?? 0),
+    rewards: rewards.map((r) => ({ id: r.id, name: plainText(r.name), credits: r.credits })),
+    purchases: purchases.slice(0, 10).map((p) => ({ name: plainText(p.name), credits: p.credits, at: p.created_at })),
+    requests: ((requests ?? []) as any[]).map((r) => ({ name: String(r.product_name), credits: Number(r.credits), status: String(r.status) })),
+  };
+}
+
+export async function webClaimReward(tid: number, rewardId: string) {
+  const user = await getUser(tid);
+  if (!user || (user as any).is_banned) return { ok: false, message: "This account is not available." };
+  const r = await claimRefReward(user, rewardId);
+  return { ok: r.text.startsWith("✅"), message: plainText(r.text) };
+}
+
+export async function webFreebiesText() {
+  const s = await getSettings();
+  return plainText((s["freebies_text"] || "").trim() || "No freebies right now. Check back later!");
+}
+
+
+// ───────── Telegram Stars (bot only) ─────────
+async function startStarsPayment(chatId: number, usd: number, checkout: Record<string, unknown> | null): Promise<{ error: string } | { row: any; stars: number }> {
+  const settings = await getSettings();
+  if (!starsEnabled(settings)) return { error: "Telegram Stars is currently unavailable." };
+  const amount = Math.round(usd * 100) / 100;
+  const stars = usdToStars(amount, starsPerUsd(settings));
+  if (stars < 1) return { error: "Invalid amount." };
+  const { data: row, error } = await db.from("binance_deposits").insert({
+    telegram_id: chatId, kind: "stars", amount_usdt: amount, status: "pending",
+    expires_at: new Date(Date.now() + 30 * 60_000).toISOString(),
+    meta: { ...(checkout ?? {}), stars, stars_rate: starsPerUsd(settings) },
+  } as any).select("*").single();
+  if (error || !row) return { error: "Could not create the payment. Please try again." };
+  const title = checkout ? "QORIX order" : "QORIX wallet top-up";
+  const description = checkout ? String((checkout as any).summary || "Digital order").slice(0, 250) : `Add ${money(amount)} to your wallet`;
+  const res = await tg("sendInvoice", {
+    chat_id: chatId, title, description, payload: starsPayload(row.id), currency: "XTR",
+    prices: [{ label: title, amount: stars }],
+  });
+  if (!res.ok) {
+    await db.from("binance_deposits").update({ status: "failed" }).eq("id", row.id).eq("status", "pending");
+    return { error: "Could not create the Stars invoice. Please try again." };
+  }
+  return { row, stars };
+}
+
+async function handleStarsPreCheckout(q: any) {
+  const answer = (ok: boolean, error_message?: string) => tg("answerPreCheckoutQuery", { pre_checkout_query_id: q.id, ok, ...(ok ? {} : { error_message }) });
+  const id = parseStarsPayload(q.invoice_payload);
+  if (!id || q.currency !== "XTR") return void (await answer(false, "Invalid payment."));
+  const { data: row } = await db.from("binance_deposits").select("*").eq("id", id).maybeSingle();
+  const fresh = row && row.kind === "stars" && row.status === "pending" && Number(row.telegram_id) === Number(q.from?.id)
+    && Number((row.meta as any)?.stars) === Number(q.total_amount) && new Date(row.expires_at).getTime() - Date.now() > 60_000;
+  if (!fresh) return void (await answer(false, "This payment has expired. Please start again."));
+  if (Array.isArray((row.meta as any)?.items)) {
+    const { data: orders } = await db.from("orders").select("status").contains("meta", { deposit_id: id });
+    if (!orders?.length || orders.some((o: any) => o.status !== "awaiting_payment")) return void (await answer(false, "This order is no longer open."));
+  }
+  await answer(true);
+}
+
+async function handleStarsPaid(msg: any) {
+  const p = msg.successful_payment;
+  const chatId = Number(msg.chat?.id);
+  const charge = String(p?.telegram_payment_charge_id ?? "");
+  const id = parseStarsPayload(p?.invoice_payload);
+  const refund = async (why: string) => {
+    if (charge) await tg("refundStarPayment", { user_id: Number(msg.from?.id), telegram_payment_charge_id: charge }).catch(() => {});
+    await sendMessage(chatId, `⚠️ ${why}\nYour Stars were refunded.`).catch(() => {});
+  };
+  if (!id || !charge || p.currency !== "XTR") return await refund("Payment could not be matched.");
+  const { data: row } = await db.from("binance_deposits").select("*").eq("id", id).maybeSingle();
+  if (!row || row.kind !== "stars" || Number(row.telegram_id) !== chatId || Number((row.meta as any)?.stars) !== Number(p.total_amount)) return await refund("Payment could not be matched.");
+  if (row.status === "credited") return;
+  const s = await getSettings();
+  try {
+    const meta = row.meta as any;
+    if (Array.isArray(meta?.items)) {
+      const res = await fulfillCheckout(chatId, meta, "stars", `stars:${charge}`, row.id, Number(row.amount_usdt));
+      await sendMessage(chatId, res.text, res.kb);
+    } else {
+      const { data, error } = await db.rpc("settle_stars_deposit" as any, { _deposit_id: row.id, _charge_id: charge, _stars: Number(p.total_amount) });
+      if (error) throw error;
+      if ((data as any)?.changed) await sendMessage(chatId, `✅ Telegram Stars payment received. Added <b>${money(row.amount_usdt)}</b> to your wallet.`, [[uiBtn(s, "com_wallet", "wallet")]]);
+    }
+  } catch (error) {
+    console.error("Stars settlement failed", error);
+    const { data: again } = await db.from("binance_deposits").select("status").eq("id", row.id).maybeSingle();
+    if (again?.status !== "credited") await refund("We could not complete this payment.");
+  }
 }

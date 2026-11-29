@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/store-schema";
+import type { Database } from "@/integrations/supabase/types";
 
 const UPLOAD_BUCKET = "public-images";
 const MAX_UPLOAD_BYTES = 3 * 1024 * 1024;

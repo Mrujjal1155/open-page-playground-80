@@ -29,9 +29,9 @@ import {
 export const Route = createFileRoute("/admin/")({
   head: () => ({
     meta: [
-      { title: "Dashboard — RESELLIO Admin" },
+      { title: "Dashboard — QORIX Store Admin" },
       { name: "description", content: "Revenue, users, orders today and pending payments for your Telegram shop bot." },
-      { property: "og:title", content: "Dashboard — RESELLIO Admin" },
+      { property: "og:title", content: "Dashboard — QORIX Store Admin" },
       { property: "og:description", content: "Live stats for your Telegram digital product shop." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -45,7 +45,9 @@ function OverviewPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["overview"],
     queryFn: () => fetchOverview(),
-    refetchInterval: 15_000,
+    // Full sales totals are heavy; refreshing less often keeps the bot's database fast.
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
   });
 
@@ -128,7 +130,7 @@ function OverviewPage() {
 
   return (
     <AdminShell
-      title="RESELLIO Dashboard"
+      title="Qorix Store Dashboard"
       subtitle="Here's what's going on at your business right now"
       actions={
         <Button className="gap-2 rounded-full font-semibold">
@@ -264,20 +266,6 @@ function VisibilityAlertBanner() {
           <Link to="/admin/support">
             <Button size="sm" variant="secondary">
               Open support
-            </Button>
-          </Link>
-        </div>
-      )}
-
-      {pendingCount > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-primary/40 bg-primary/10 p-4">
-          <ShieldAlert className="size-5 shrink-0 text-primary" />
-          <p className="min-w-0 flex-1 text-sm font-medium">
-            {pendingCount} new supplier product(s) arrived. They are Off — view them and turn On the ones you want to sell.
-          </p>
-          <Link to="/admin/suppliers">
-            <Button size="sm" variant="secondary">
-              View new products
             </Button>
           </Link>
         </div>

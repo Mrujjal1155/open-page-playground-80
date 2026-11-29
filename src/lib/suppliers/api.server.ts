@@ -1,6 +1,6 @@
 // Server-only client for reseller supplier APIs (Qamify-compatible).
 // Never expose supplier names/branding to end users — this is internal only.
-import { isQorixSupplier, qorixDeliveredOrder } from "./qorix";
+import { isInsightStore, insightBalance, insightProducts, insightOrder } from "./insight.server";
 
 export type SupplierRow = {
   id: string;
@@ -10,6 +10,8 @@ export type SupplierRow = {
   api_key?: string | null;
   markup_percent?: number | null;
   markup_fixed?: number | null;
+  /** Supplier currency units per 1 USD; required for non-USD catalogues. */
+  cost_conversion_rate?: number | null;
 };
 
 export type SupplierProduct = {
@@ -441,40 +443,12 @@ function supplierLog(event: string, data: Record<string, unknown>) {
 async function call(
   s: SupplierRow,
   path: string,
-  init: { method?: string; body?: any; headers?: Record<string, string> } = {},
+  init: { method?: string; body?: any; headers?: Record<string, string>; oneShot?: boolean } = {},
 ) {
-  if (isQorixSupplier(s)) {
-    const base = new URL(s.base_url);
-    const basePath = base.pathname.replace(/\/+$/, "");
-    if (base.protocol !== "https:" || !["qorixlab.com", "www.qorixlab.com"].includes(base.hostname) || base.port || base.username || base.password
-      || !["", "/api/public/reseller", "/api/public/reseller/v1"].includes(basePath)) {
-      throw new Error("Qorix requires https://qorixlab.com/api/public/reseller/v1");
-    }
-    // The www host redirects to the canonical host. Normalize this allowlisted
-    // alias before sending credentials rather than following its redirect.
-    const res = await fetch(`https://qorixlab.com/api/public/reseller/v1${path}`, {
-      method: init.method ?? "GET",
-      redirect: "manual",
-      signal: AbortSignal.timeout(60_000),
-      headers: { Authorization: `Bearer ${apiKeyFor(s)}`, "x-api-key": apiKeyFor(s), "Content-Type": "application/json" },
-      ...(init.body ? { body: JSON.stringify(init.body) } : {}),
-    });
-    // Workers support manual/follow only. Reject redirects before parsing or
-    // issuing another request so bearer credentials never reach another host.
-    if (res.status >= 300 && res.status < 400) {
-      throw new Error(`Qorix redirect refused (HTTP ${res.status}); check the supplier API base URL`);
-    }
-    const j = await res.json().catch(() => null) as any;
-    if (!res.ok || j?.ok !== true) {
-      const hint = res.status === 401 ? "invalid API key" : res.status === 402 ? "insufficient balance"
-        : res.status === 403 ? "account or channel disabled" : res.status === 404 ? "wrong base URL" : "";
-      const reason = typeof j?.error === "string" ? j.error.slice(0, 160) : hint;
-      throw new Error(`Qorix request failed (HTTP ${res.status})${reason ? `: ${reason}` : ""}`);
-    }
-    return j;
-  }
   const canbosoCall = isCanboso(s);
+  const techSellCall = isTechSellPro(s);
   const vexoranCall = isActionDialect(s);
+  if (techSellCall) assertTechSellProBase(s);
   const legacyBase = (s.base_url || "https://api.qamify.site").replace(/\/$/, "");
   const bases: string[] = canbosoCall
     ? ["https://canboso.com"]
@@ -487,7 +461,12 @@ async function call(
 
   const key = apiKeyFor(s);
   // Canboso's public buyer API authenticates with a `key` query/body param only.
-  const auth: Record<string, string> = canbosoCall ? {} : { Authorization: `Bearer ${key}` };
+  // TechSell Pro instead requires X-API-KEY on every request.
+  const auth: Record<string, string> = canbosoCall
+    ? {}
+    : techSellCall
+      ? { "X-API-KEY": key }
+      : { Authorization: `Bearer ${key}` };
   if (canbosoCall && init.body) init = { ...init, body: { key, ...init.body } };
 
   // Vexoran runs on a Supabase edge function; different reseller deployments
@@ -504,11 +483,13 @@ async function call(
 
   // Canboso rate-limits by server IP. Retrying the same request extends its
   // nginx penalty window, so make only one attempt for that supplier.
-  const maxAttempts = canbosoCall ? 1 : 3;
+  const writeRequest = (init.method ?? "GET").toUpperCase() !== "GET";
+  const maxAttempts = canbosoCall || techSellCall || writeRequest || init.oneShot ? 1 : 3;
 
   let lastErr: unknown = null;
   for (let b = 0; b < bases.length; b++) {
-    const base = bases[b]!;
+    const base = bases[b];
+    if (!base) continue;
     const baseUrl = canbosoCall
       ? `${base}${path}${path.includes("?") ? "&" : "?"}key=${encodeURIComponent(key)}`
       : `${base}${path}`;
@@ -517,13 +498,15 @@ async function call(
       let res: Response | null = null;
       let text = "";
       for (let v = 0; v < authVariants.length; v++) {
-        const variant = authVariants[v]!;
+        const variant = authVariants[v];
+        if (!variant) continue;
         const url = variant.query
           ? `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}${variant.query}`
           : baseUrl;
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
           res = await fetch(url, {
             method: init.method ?? "GET",
+            ...(init.oneShot || techSellCall ? { redirect: 'manual' as const, signal: AbortSignal.timeout(12000) } : {}),
             headers: {
               ...variant.headers,
               "Content-Type": "application/json",
@@ -544,7 +527,7 @@ async function call(
             setTimeout(r, Math.min(8000, Math.max(1500, retryAfter * 1000)) + attempt * 1000),
           );
         }
-        if (!res || (res.status !== 401 && res.status !== 403)) break;
+        if (init.oneShot || !res || (res.status !== 401 && res.status !== 403)) break;
       }
 
 
@@ -561,12 +544,14 @@ async function call(
         const snippet = text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
         throw new Error(`HTTP ${res.status} at ${path}${snippet ? ` — ${snippet}` : " — non-JSON response"}`);
       }
-      if (!res.ok || json?.ok === false || json?.success === false) {
+      const techSellFailed = techSellCall && String(json?.status ?? "").toLowerCase() === "error";
+      if (!res.ok || json?.ok === false || json?.success === false || techSellFailed) {
         const msg =
           (typeof json?.error === "string" ? json.error : json?.error?.message) ||
           json?.message ||
           json?.error_description ||
           json?.code ||
+          (techSellFailed ? json?.status : null) ||
           `HTTP ${res.status}`;
         const rateLimited = res.status === 429 || json?.code === "RATE_LIMITED";
         const err = new Error(
@@ -577,6 +562,8 @@ async function call(
         // Rate-limit means the endpoint exists — don't let callAny fall through to wrong paths.
         if (rateLimited) (err as any).rateLimited = true;
         (err as any).rateLimitedFlag = rateLimited;
+        // Explicit rejection only; transport errors/5xx/empty delivery remain unknown.
+        (err as any).deliveryOutcome = ((res.status >= 400 && res.status < 500 && res.status !== 408) || (res.ok && (json?.ok === false || json?.success === false))) ? "rejected" : "unknown";
         throw err;
       }
       supplierLog("ok", {
@@ -597,10 +584,10 @@ async function call(
         path,
         ms: Date.now() - startedAt,
         error: String(e?.message ?? e).slice(0, 200),
-        willFallback: !isLast && !e?.rateLimited,
+        willFallback: !init.oneShot && !isLast && !e?.rateLimited && (!writeRequest || e?.deliveryOutcome === "rejected"),
       });
       // Rate limits mean the host answered — don't switch hosts for those.
-      if (isLast || e?.rateLimited) throw e;
+      if (init.oneShot || isLast || e?.rateLimited || (writeRequest && e?.deliveryOutcome !== "rejected")) throw e;
     }
   }
   throw lastErr instanceof Error ? lastErr : new Error(`Supplier request failed (${path})`);
@@ -615,6 +602,30 @@ function isActionDialect(s: SupplierRow) {
 /** MailReader reseller API: /api/reseller?action=products|balance|order, Bearer key. */
 function isMailReader(s: SupplierRow) {
   return /mailreader/i.test(s.key) || /mailreader\.tech/i.test(s.base_url || "") || /\/api\/reseller$/i.test((s.base_url || "").replace(/\/$/, ""));
+}
+
+/** TechSell Pro: one api_v1.php endpoint, X-API-KEY auth and ?action=... reads. */
+function isTechSellPro(s: SupplierRow) {
+  if (/techsellpro/i.test(s.key)) return true;
+  try {
+    return /(^|\.)techsellpro\.com$/i.test(new URL(s.base_url || "https://bot.techsellpro.com/api_v1.php").hostname);
+  } catch {
+    return false;
+  }
+}
+
+function assertTechSellProBase(s: SupplierRow) {
+  try {
+    const url = new URL(s.base_url);
+    if (
+      url.protocol !== "https:" ||
+      url.hostname !== "bot.techsellpro.com" ||
+      url.pathname.replace(/\/+$/, "") !== "/api_v1.php" ||
+      url.username || url.password || url.search || url.hash || url.port
+    ) throw new Error("invalid");
+  } catch {
+    throw new Error("Unsupported TechSell Pro API address");
+  }
 }
 
 /** Supplier C (Canboso) uses REST paths but its own envelope/field names. */
@@ -695,6 +706,25 @@ function digitalCoreProduct(p: any): SupplierProduct | null {
   };
 }
 
+function techSellProProduct(p: any, inrPerUsd: number): SupplierProduct | null {
+  const id = p?.code ?? p?.product_code;
+  if (id == null || String(id).trim() === "") return null;
+  const inrCost = Number(p.price);
+  if (!Number.isFinite(inrCost) || inrCost < 0) throw new Error(`Invalid TechSell Pro price for ${String(id)}`);
+  const requiresInput = String(p?.type ?? "").toLowerCase() === "activation" || Boolean(String(p?.needs ?? "").trim());
+  return {
+    external_id: String(id),
+    name: String(p.name ?? p.title ?? id),
+    description: p.description ? String(p.description) : null,
+    // Store costs in the shop's USD unit; raw keeps the untouched INR payload.
+    cost_price: inrCost / inrPerUsd,
+    stock: Math.max(0, Number(p.stock) || 0),
+    currency: "USD",
+    min_qty: Math.max(1, Number(p.min_qty ?? 1) || 1),
+    raw: requiresInput ? { ...p, api_orderable: false, manual_delivery: true, delivery_mode: "manual" } : p,
+  };
+}
+
 function actionPath(action: string, extra = "") {
   return `?action=${action}${extra}`;
 }
@@ -722,9 +752,13 @@ async function callAny(
 }
 
 export async function supplierPing(s: SupplierRow) {
-  if (isQorixSupplier(s)) {
-    await call(s, "/me");
+  if (isInsightStore(s)) {
+    await insightBalance(s);
     return { ok: true as const, status: "active" };
+  }
+  if (isTechSellPro(s)) {
+    const j = await call(s, actionPath("balance"));
+    return { ok: true as const, status: String(j?.status ?? "active") };
   }
   if (isPrimeLabs(s)) {
     await call(s, `${primeBase(s)}/me`);
@@ -791,9 +825,10 @@ export async function supplierDeleteWebhook(s: SupplierRow, endpointId: string) 
 
 
 export async function supplierBalance(s: SupplierRow) {
-  if (isQorixSupplier(s)) {
-    const j = await call(s, "/me");
-    return { balance: Number(j.reseller?.balance ?? 0), currency: String(j.reseller?.currency ?? "USD") };
+  if (isInsightStore(s)) return insightBalance(s);
+  if (isTechSellPro(s)) {
+    const j = await call(s, actionPath("balance"));
+    return { balance: Number(j?.balance ?? 0) || 0, currency: String(j?.currency ?? "INR") };
   }
   if (isPrimeLabs(s)) {
     const j = await call(s, `${primeBase(s)}/me`);
@@ -825,15 +860,15 @@ export async function supplierBalance(s: SupplierRow) {
 }
 
 export async function supplierProducts(s: SupplierRow): Promise<SupplierProduct[]> {
-  if (isQorixSupplier(s)) {
-    const j = await call(s, "/products?channel=website");
-    if (!Array.isArray(j.products)) throw new Error("Qorix returned an invalid catalogue");
-    return j.products.filter((p: any) => p?.id && p.in_stock === true).map((p: any) => ({
-      external_id: String(p.id), name: String(p.name), description: p.description ?? null,
-      cost_price: Number(p.price), stock: Math.max(0, Number(p.stock) || 0),
-      currency: String(p.currency ?? "USD"), min_qty: 1,
-      raw: { ...p, manual_delivery: p.delivery_type === "manual" },
-    }));
+  if (isInsightStore(s)) return insightProducts(s);
+  if (isTechSellPro(s)) {
+    const inrPerUsd = Number(s.cost_conversion_rate);
+    if (!Number.isFinite(inrPerUsd) || inrPerUsd <= 0) {
+      throw new Error("Set a positive INR-per-USD cost conversion rate before importing TechSell Pro products");
+    }
+    const j = await call(s, actionPath("products"));
+    if (!Array.isArray(j?.products)) throw new Error("Invalid TechSell Pro catalogue response");
+    return j.products.map((p: any) => techSellProProduct(p, inrPerUsd)).filter((p: SupplierProduct | null): p is SupplierProduct => p !== null);
   }
   if (isPrimeLabs(s)) {
     const all: any[] = [];
@@ -1120,28 +1155,71 @@ export async function supplierOrder(
   externalId: string,
   qty: number,
   idempotencyKey: string,
-  opts: { customerEmail?: string | null } = {},
+  opts: { customerEmail?: string | null; oneShot?: boolean } = {},
 ): Promise<{ code: string | null; items: string[] }> {
-  if (isQorixSupplier(s)) {
-    if (!idempotencyKey) throw new Error("Qorix requires a stable order reference");
-    const j = await call(s, "/orders", { method: "POST", body: {
-      product_id: externalId, quantity: qty, channel: "website", external_ref: idempotencyKey,
-      ...(opts.customerEmail ? { customer_email: opts.customerEmail } : {}),
-    } });
-    return qorixDeliveredOrder(j.order);
-  }
+  if (isInsightStore(s)) return insightOrder(s, externalId, qty, idempotencyKey, opts.oneShot === true);
+  // Buy watches never probe alternate hosts/auth or submit replacement purchases.
+  const orderCall = (supplier: SupplierRow, path: string, init: { method?: string; body?: any; headers?: Record<string, string> } = {}) =>
+    call(supplier, path, { ...init, ...(opts.oneShot ? { oneShot: true } : {}) });
   const canboso = isCanboso(s);
   // Canboso requires an Idempotency-Key header of 8-128 chars.
   const idemKey = (idempotencyKey || "")
     .replace(/[^A-Za-z0-9._:-]/g, "")
     .slice(0, 128)
     .padEnd(8, "0") || `ord${Date.now()}`;
+  if (isTechSellPro(s)) {
+    const requestId = (idempotencyKey || idemKey).trim().slice(0, 128) || idemKey;
+    const parseOrder = (payload: any) => {
+      const order = (payload?.order ?? payload?.data?.order ?? payload?.data ?? payload) as any;
+      const raw = firstDeliveryItems(
+        order?.accounts,
+        order?.items,
+        order?.delivery,
+        order?.delivery_items,
+        order?.credentials,
+        payload?.accounts,
+        payload?.items,
+      );
+      const code = order?.order_code ?? order?.code ?? order?.order_id ?? order?.id ?? null;
+      return {
+        code: code != null ? String(code) : null,
+        items: splitBulkDelivery(raw.map(formatDeliveryItem).filter(Boolean), qty),
+        status: String(order?.status ?? "").toLowerCase(),
+      };
+    };
+    let placed: any = null;
+    try {
+      placed = await orderCall(s, actionPath("order"), {
+        method: "POST",
+        body: { action: "order", product_code: externalId, quantity: qty, request_id: requestId },
+      });
+    } catch (error) {
+      // The documented 409 in_progress response means this request_id already
+      // exists. Recover it with GET; never turn it into a replacement purchase.
+      if (!/in_progress/i.test(error instanceof Error ? error.message : String(error))) throw error;
+    }
+    const first = parseOrder(placed);
+    if (first.items.length) return { code: first.code, items: first.items };
+
+    // A processing acknowledgement is not a failed purchase. Read the same
+    // request_id back and never submit a replacement order while it is pending.
+    const lookups = opts.oneShot ? 1 : 3;
+    let latest = first;
+    for (let attempt = 0; attempt < lookups; attempt++) {
+      if (attempt > 0) await new Promise((r) => setTimeout(r, attempt === 1 ? 1500 : 3000));
+      const detail = await orderCall(s, actionPath("order_status", `&request_id=${encodeURIComponent(requestId)}`));
+      latest = parseOrder(detail);
+      if (latest.items.length) return { code: latest.code ?? first.code, items: latest.items };
+      if (["failed", "cancelled", "refunded"].includes(latest.status)) break;
+    }
+    return { code: latest.code ?? first.code, items: latest.items };
+  }
   if (isPrimeLabs(s)) {
     // Unlimited products are sold one per call, so buy them unit by unit with
     // a stable per-unit Idempotency-Key: a retry replays, never charges twice.
     const one = async (q: number, key: string) => {
       const idNum = Number(externalId);
-      const j = await call(s, `${primeBase(s)}/orders`, {
+      const j = await orderCall(s, `${primeBase(s)}/orders`, {
         method: "POST",
         headers: { "Idempotency-Key": key.slice(0, 128) },
         body: { product_id: Number.isFinite(idNum) ? idNum : externalId, quantity: q },
@@ -1151,7 +1229,7 @@ export async function supplierOrder(
       return { code: order?.id != null ? String(order.id) : null, items, mode: String(order?.delivery_mode ?? "") };
     };
     const first = await one(qty, idemKey);
-    if (first.items.length >= qty || first.mode !== "unlimited" || qty <= 1) {
+    if (opts.oneShot || first.items.length >= qty || first.mode !== "unlimited" || qty <= 1) {
       return { code: first.code, items: splitBulkDelivery(first.items, qty) };
     }
     const items = [...first.items];
@@ -1165,7 +1243,7 @@ export async function supplierOrder(
     // externalOrderId is idempotent: a retry returns the same order, never charged twice.
     const ext = idemKey.slice(0, 64);
     const idNum = Number(externalId);
-    const j = await call(s, "/v1/orders", {
+    const j = await orderCall(s, "/v1/orders", {
       method: "POST",
       body: {
         ...(Number.isFinite(idNum) && String(idNum) === externalId ? { productId: idNum } : { productName: externalId }),
@@ -1181,7 +1259,7 @@ export async function supplierOrder(
   }
   if (isVexorix(s)) {
     // Same external_order_id always returns the same order and is charged once.
-    const j = await call(s, "/api/reseller/orders", {
+    const j = await orderCall(s, "/api/reseller/orders", {
       method: "POST",
       headers: { "Idempotency-Key": idemKey.slice(0, 64) },
       body: { product_id: externalId, quantity: qty, external_order_id: idemKey.slice(0, 64) },
@@ -1196,7 +1274,7 @@ export async function supplierOrder(
   }
   if (isDigitalCore(s)) {
     // No idempotency support on their side: one POST only, never retried.
-    const d = await call(s, "/api/user/buy", { method: "POST", body: { id: externalId, count: qty } });
+    const d = await orderCall(s, "/api/user/buy", { method: "POST", body: { id: externalId, count: qty } });
     const raw = Array.isArray(d?.items) ? d.items : [];
     return {
       code: d?.order_id ? String(d.order_id) : null,
@@ -1204,7 +1282,7 @@ export async function supplierOrder(
     };
   }
   const j = canboso
-    ? await call(s, "/api/v2/telegram-buyer/purchase", {
+    ? await orderCall(s, "/api/v2/telegram-buyer/purchase", {
         method: "POST",
         headers: { "Idempotency-Key": idemKey },
         // Documented body: { key, product_id, quantity, customer_email?, slot_months? }.
@@ -1216,7 +1294,7 @@ export async function supplierOrder(
           ...(opts.customerEmail ? { customer_email: opts.customerEmail } : {}),
         },
       })
-    : await call(s, isActionDialect(s) ? actionPath("order") : "/v1/orders", {
+    : await orderCall(s, isActionDialect(s) ? actionPath("order") : "/v1/orders", {
         method: "POST",
         headers: isActionDialect(s) ? {} : { "Idempotency-Key": idemKey },
         body: isActionDialect(s)
@@ -1258,7 +1336,7 @@ export async function supplierOrder(
     for (let attempt = 0; attempt < 3; attempt++) {
       await new Promise((r) => setTimeout(r, attempt === 0 ? 1500 : 3000));
       try {
-        const list = await call(s, actionPath("orders"));
+        const list = await orderCall(s, actionPath("orders"));
         const rows: any[] = list.orders ?? list.data ?? [];
         const mine = rows.find(
           (o) =>
@@ -1286,7 +1364,9 @@ export async function supplierOrder(
   }
 
   if (!items.length && code && !action && !canboso) {
-    const detail = await call(s, `/v1/orders/${encodeURIComponent(String(code))}`);
+    let detail: any;
+    try { detail = await orderCall(s, `/v1/orders/${encodeURIComponent(String(code))}`); }
+    catch (error) { if (opts.oneShot) return { code: String(code), items }; throw error; }
     const detailOrder = detail.order ?? detail.result ?? detail.data?.order ?? detail.data ?? detail;
     const detailItems = firstDeliveryItems(
       detailOrder.items,
@@ -1497,7 +1577,7 @@ export type SupplierAnnouncement = {
 /** Candidate announcement endpoints per API dialect. */
 function announcementPaths(s: SupplierRow): string[] {
   if (isCanboso(s)) return ["/api/v2/telegram-buyer/announcements"];
-  if (isRouteis(s)) return [];
+  if (isRouteis(s) || isTechSellPro(s)) return [];
   if (isPrimeLabs(s)) return [];
   if (isActionDialect(s)) return [actionPath("announcements"), actionPath("notices")];
   return ["/v1/announcements", "/api/announcements"];

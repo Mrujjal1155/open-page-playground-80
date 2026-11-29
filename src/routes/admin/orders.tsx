@@ -107,6 +107,10 @@ function paymentInfo(o: any): { label: string; detail: string; paid: boolean; re
     Boolean(meta.paid) ||
     Boolean(meta.eps_paid) ||
     Boolean(meta.paid_at) ||
+    meta.binance?.status === "verified" ||
+    meta.bybit?.status === "verified" ||
+    meta.blockchain?.status === "verified" ||
+    Boolean(meta.oxapay_paid) ||
     o.status === "completed" ||
     o.status === "refunded" ||
     // Website orders are paid only when a gateway/admin verified the money
@@ -230,15 +234,19 @@ function OrdersPage() {
   const recheckFn = useServerFn(recheckOrderBinance);
   async function recheckBinance(id: string) {
     try {
+      const o: any = (data ?? []).find((x: any) => x.id === id);
+      const m = String(o?.payment_method ?? "");
+      const gw = m === "bybit" ? "Bybit" : m.startsWith("chain_") ? "blockchain" : "Binance";
       const r: any = await recheckFn({ data: { id } });
-      if (r?.status === "verified") toast.success("Payment found on Binance");
-      else toast.warning(r?.status === "error" ? "Could not reach Binance" : "Payment not confirmed on Binance");
+      if (r == null) toast.info("No gateway check needed for this payment method");
+      else if (r?.status === "verified") toast.success(`Payment found on ${gw}`);
+      else toast.warning(r?.status === "error" ? `Could not reach ${gw}` : `Payment not confirmed on ${gw}`);
       refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed");
     }
   }
-  const binanceUnverified = active?.source === "website" && !!active?.txid && active?.meta?.binance?.status !== "verified";
+  const binanceUnverified = active?.source === "website" && !!active?.txid && BINANCE_CHECK_METHODS.includes(String(active?.payment_method ?? "")) && active?.meta?.binance?.status !== "verified";
 
   const deliverMut = useMutation({
     mutationFn: () =>
@@ -485,6 +493,9 @@ function OrdersPage() {
                           {o.supplier_external_id && (
                             <div className="mt-1 text-muted-foreground">ID: {o.supplier_external_id}</div>
                           )}
+                          {o.meta?.supplier_order_id && (
+                            <div className="mt-1 break-all font-mono text-foreground">Supplier order: {String(o.meta.supplier_order_id)}</div>
+                          )}
                         </div>
                       ) : (
                         <span className="text-xs text-muted-foreground">Own stock</span>
@@ -579,6 +590,14 @@ function OrdersPage() {
                    <b style={active.supplier_name ? { color: supplierStyle(active.supplier_name).color } : undefined}>{active.supplier_name ? `API · ${active.supplier_name}` : "Own stock (manual)"}</b>
                   {active.supplier_external_id ? ` · product ID ${active.supplier_external_id}` : ""}
                 </div>
+                {active.meta?.customer_inputs && typeof active.meta.customer_inputs === "object" && (
+                  <div className="mt-1 space-y-0.5">
+                    <div className="font-semibold">Buyer info (API):</div>
+                    {Object.entries(active.meta.customer_inputs as Record<string, string>).map(([k, v]) => (
+                      <div key={k} className="break-all">{k}: <b className="select-all">{String(v)}</b></div>
+                    ))}
+                  </div>
+                )}
                 {Array.isArray(active.meta?.manual_input) && active.meta.manual_input.length > 0 && (
                   <div className="mt-2">
                     <div className="flex items-center justify-between">
@@ -764,8 +783,12 @@ function DeliveryToggle({ content, narrow }: { content: string; narrow?: boolean
 }
 
 
+const BINANCE_CHECK_METHODS = ["binance", "usdt_BSC", "usdt_TRX", "usdt_bep20", "usdt_trc20"];
+
 function BinanceCheckBadge({ o, onRecheck }: { o: any; onRecheck?: () => void }) {
   if (o.source !== "website" || !o.txid) return null;
+  // Only Binance-checked methods get this badge; the method that actually paid (e.g. Bybit after a switch) counts.
+  if (!BINANCE_CHECK_METHODS.includes(String(o.payment_method ?? ""))) return null;
   const b = o.meta?.binance;
   const map: Record<string, { label: string; cls: string }> = {
     verified: { label: `✅ Found on Binance${b?.amount ? ` · ${b.amount} ${b.currency ?? "USDT"}` : ""}`, cls: "border-success/40 bg-success/10 text-success" },
@@ -944,6 +967,9 @@ function OrderCard({
                 </Badge>
                 {o.supplier_external_id && (
                   <div className="mt-1 break-all text-muted-foreground">ID: {o.supplier_external_id}</div>
+                )}
+                {o.meta?.supplier_order_id && (
+                  <div className="mt-1 break-all font-mono">Supplier order: {String(o.meta.supplier_order_id)}</div>
                 )}
               </>
             ) : (

@@ -15,14 +15,18 @@ export async function recoverUnchargedResellerOrders(onlyId?: string): Promise<n
     .not("reseller_id", "is", null)
     .not("external_ref", "is", null)
     .is("delivered_content", null)
+    .or("meta->>reseller_owner_rule.is.null,meta->>reseller_owner_rule.neq.true")
     .lt("created_at", new Date(Date.now() - MIN_AGE_MS).toISOString())
     .gt("created_at", new Date(Date.now() - 7 * 86400_000).toISOString())
+    .order("created_at", { ascending: true })
     .limit(20);
   if (onlyId) q = q.eq("id", onlyId);
   const { data: rows } = await q;
   let done = 0;
   for (const o of (rows ?? []) as any[]) {
     const meta = o.meta ?? {};
+    // New purchases never debit later without their original pre-checks.
+    if (meta.reseller_owner_rule) continue;
     if (meta.supplier_failed || meta.recovered) continue;
     // Was it charged? Reference = external_ref when one was sent.
     const { data: tx } = await db

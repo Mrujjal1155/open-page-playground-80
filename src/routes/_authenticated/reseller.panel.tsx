@@ -55,10 +55,10 @@ export const Route = createFileRoute("/_authenticated/reseller/panel")({
   },
   head: () => ({
     meta: [
-      { title: "Reseller panel — RESELLIO" },
+      { title: "Reseller panel — QORIX Store" },
       { name: "description", content: "Your reseller dashboard: analytics, API key, balance and order history." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "Reseller panel — RESELLIO" },
+      { property: "og:title", content: "Reseller panel — QORIX Store" },
       { property: "og:description", content: "Reseller analytics, API key and balance." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

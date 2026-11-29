@@ -1,26 +1,6 @@
 /** Admin-chosen Telegram top categories (bot_settings JSON array of category ids). */
 export const TELEGRAM_TOP_CATEGORIES_KEY = "telegram_top_category_ids";
 
-/** Native Telegram inline-button colours. */
-export type BotButtonStyle = "primary" | "success" | "danger" | "default";
-
-/**
- * Product-list colours: product cards are green, while the control buttons
- * under them (Refresh Stock, Cart, Main Menu) are blue.
- */
-export const PRODUCT_LIST_COLORS: { product: BotButtonStyle; nav: BotButtonStyle } = {
-  product: "success",
-  nav: "primary",
-};
-
-const BOT_BUTTON_STYLES: BotButtonStyle[] = ["primary", "success", "danger", "default"];
-
-/** Saved admin choice wins; a missing or unrecognised value falls back to the default. */
-export function productListStyle(slot: "product" | "nav", saved?: string | null): BotButtonStyle {
-  const value = String(saved ?? "").trim().toLowerCase();
-  return BOT_BUTTON_STYLES.includes(value as BotButtonStyle) ? (value as BotButtonStyle) : PRODUCT_LIST_COLORS[slot];
-}
-
 /** Telegram allows at most 100 inline buttons per message. */
 export const TELEGRAM_MAX_BUTTONS = 100;
 

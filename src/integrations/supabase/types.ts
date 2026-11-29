@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.15"
+    PostgrestVersion: "14.18"
   }
   public: {
     Tables: {
@@ -237,92 +237,6 @@ export type Database = {
           },
         ]
       }
-      bot_browser_payments: {
-        Row: {
-          created_at: string
-          deposit_id: string | null
-          expires_at: string
-          gateway: string | null
-          id: string
-          snapshot: Json
-          status: string
-          telegram_id: number
-          token_hash: string
-          total: number
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          deposit_id?: string | null
-          expires_at?: string
-          gateway?: string | null
-          id?: string
-          snapshot: Json
-          status?: string
-          telegram_id: number
-          token_hash: string
-          total: number
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          deposit_id?: string | null
-          expires_at?: string
-          gateway?: string | null
-          id?: string
-          snapshot?: Json
-          status?: string
-          telegram_id?: number
-          token_hash?: string
-          total?: number
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "bot_browser_payments_deposit_id_fkey"
-            columns: ["deposit_id"]
-            isOneToOne: true
-            referencedRelation: "binance_deposits"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      bot_direct_pay_links: {
-        Row: {
-          claimed_at: string | null
-          created_at: string
-          deposit_id: string | null
-          expires_at: string
-          id: string
-          meta: Json
-          method: string | null
-          telegram_id: number
-          total: number
-        }
-        Insert: {
-          claimed_at?: string | null
-          created_at?: string
-          deposit_id?: string | null
-          expires_at: string
-          id?: string
-          meta: Json
-          method?: string | null
-          telegram_id: number
-          total: number
-        }
-        Update: {
-          claimed_at?: string | null
-          created_at?: string
-          deposit_id?: string | null
-          expires_at?: string
-          id?: string
-          meta?: Json
-          method?: string | null
-          telegram_id?: number
-          total?: number
-        }
-        Relationships: []
-      }
       bot_settings: {
         Row: {
           key: string
@@ -533,42 +447,6 @@ export type Database = {
           rate?: number
           sort_order?: number
           updated_at?: string
-        }
-        Relationships: []
-      }
-      direct_pay_links: {
-        Row: {
-          created_at: string
-          expires_at: string
-          id: string
-          meta: Json
-          result: Json | null
-          started_at: string | null
-          started_method: string | null
-          telegram_id: number
-          total: number
-        }
-        Insert: {
-          created_at?: string
-          expires_at?: string
-          id?: string
-          meta: Json
-          result?: Json | null
-          started_at?: string | null
-          started_method?: string | null
-          telegram_id: number
-          total: number
-        }
-        Update: {
-          created_at?: string
-          expires_at?: string
-          id?: string
-          meta?: Json
-          result?: Json | null
-          started_at?: string | null
-          started_method?: string | null
-          telegram_id?: number
-          total?: number
         }
         Relationships: []
       }
@@ -876,16 +754,19 @@ export type Database = {
           category_id: string
           created_at: string
           product_id: string
+          updated_at: string
         }
         Insert: {
           category_id: string
           created_at?: string
           product_id: string
+          updated_at?: string
         }
         Update: {
           category_id?: string
           created_at?: string
           product_id?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -1152,7 +1033,6 @@ export type Database = {
       }
       referral_commissions: {
         Row: {
-          admin_profit: number | null
           amount: number
           buyer_telegram_id: number | null
           buyer_user_id: string | null
@@ -1169,10 +1049,8 @@ export type Database = {
           reversed_amount: number
           reversed_at: string | null
           status: string
-          wallet_amount: number | null
         }
         Insert: {
-          admin_profit?: number | null
           amount?: number
           buyer_telegram_id?: number | null
           buyer_user_id?: string | null
@@ -1189,10 +1067,8 @@ export type Database = {
           reversed_amount?: number
           reversed_at?: string | null
           status?: string
-          wallet_amount?: number | null
         }
         Update: {
-          admin_profit?: number | null
           amount?: number
           buyer_telegram_id?: number | null
           buyer_user_id?: string | null
@@ -1209,7 +1085,6 @@ export type Database = {
           reversed_amount?: number
           reversed_at?: string | null
           status?: string
-          wallet_amount?: number | null
         }
         Relationships: [
           {
@@ -1635,7 +1510,6 @@ export type Database = {
       }
       resellers: {
         Row: {
-          account_no: number | null
           allow_bot: boolean
           allow_website: boolean
           api_key: string
@@ -1647,7 +1521,6 @@ export type Database = {
           id: string
           is_active: boolean
           last_used_at: string | null
-          low_bal_alert: number
           markup_percent: number
           name: string
           notes: string | null
@@ -1657,14 +1530,8 @@ export type Database = {
           telegram_id: number | null
           updated_at: string
           user_id: string | null
-          webhook_events: string
-          webhook_last_at: string | null
-          webhook_last_status: string | null
-          webhook_secret: string | null
-          webhook_url: string | null
         }
         Insert: {
-          account_no?: number | null
           allow_bot?: boolean
           allow_website?: boolean
           api_key: string
@@ -1676,7 +1543,6 @@ export type Database = {
           id?: string
           is_active?: boolean
           last_used_at?: string | null
-          low_bal_alert?: number
           markup_percent?: number
           name: string
           notes?: string | null
@@ -1686,14 +1552,8 @@ export type Database = {
           telegram_id?: number | null
           updated_at?: string
           user_id?: string | null
-          webhook_events?: string
-          webhook_last_at?: string | null
-          webhook_last_status?: string | null
-          webhook_secret?: string | null
-          webhook_url?: string | null
         }
         Update: {
-          account_no?: number | null
           allow_bot?: boolean
           allow_website?: boolean
           api_key?: string
@@ -1705,7 +1565,6 @@ export type Database = {
           id?: string
           is_active?: boolean
           last_used_at?: string | null
-          low_bal_alert?: number
           markup_percent?: number
           name?: string
           notes?: string | null
@@ -1715,11 +1574,6 @@ export type Database = {
           telegram_id?: number | null
           updated_at?: string
           user_id?: string | null
-          webhook_events?: string
-          webhook_last_at?: string | null
-          webhook_last_status?: string | null
-          webhook_secret?: string | null
-          webhook_url?: string | null
         }
         Relationships: []
       }
@@ -2016,13 +1870,11 @@ export type Database = {
           external_id: string
           id: string
           last_checked_at: string | null
-          last_choices_checked: number[]
           last_stock: number | null
           message: string
           product_name: string
           quantity_choices: number[] | null
           status: string
-          stock_checks: number
           supplier_id: string
           supplier_product_id: string
           target: number
@@ -2035,13 +1887,11 @@ export type Database = {
           external_id: string
           id?: string
           last_checked_at?: string | null
-          last_choices_checked?: number[]
           last_stock?: number | null
           message?: string
           product_name: string
           quantity_choices?: number[] | null
           status?: string
-          stock_checks?: number
           supplier_id: string
           supplier_product_id: string
           target: number
@@ -2054,13 +1904,11 @@ export type Database = {
           external_id?: string
           id?: string
           last_checked_at?: string | null
-          last_choices_checked?: number[]
           last_stock?: number | null
           message?: string
           product_name?: string
           quantity_choices?: number[] | null
           status?: string
-          stock_checks?: number
           supplier_id?: string
           supplier_product_id?: string
           target?: number
@@ -2330,6 +2178,7 @@ export type Database = {
           sender: string
           sender_name: string | null
           ticket_id: string
+          updated_at: string
         }
         Insert: {
           body: string
@@ -2338,6 +2187,7 @@ export type Database = {
           sender?: string
           sender_name?: string | null
           ticket_id: string
+          updated_at?: string
         }
         Update: {
           body?: string
@@ -2346,6 +2196,7 @@ export type Database = {
           sender?: string
           sender_name?: string | null
           ticket_id?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -2787,10 +2638,6 @@ export type Database = {
         }
         Returns: Json
       }
-      bind_bot_browser_payment: {
-        Args: { _deposit_id: string; _id: string }
-        Returns: undefined
-      }
       bot_user_admin_adjust: {
         Args: { _amount: number; _note?: string; _telegram_id: number }
         Returns: Json
@@ -2815,10 +2662,6 @@ export type Database = {
           _telegram_id: number
         }
         Returns: Json
-      }
-      cancel_bot_browser_payment: {
-        Args: { _id: string; _telegram_id: number }
-        Returns: boolean
       }
       checkpoint_stock_notification_recipients: {
         Args: { _rows: Json }
@@ -2931,7 +2774,6 @@ export type Database = {
         Returns: string
       }
       current_referral_mode: { Args: never; Returns: string }
-      debit_reseller_order: { Args: { _order_id: string }; Returns: Json }
       enqueue_bot_broadcast: {
         Args: { _event_key: string; _message: Json }
         Returns: Json
@@ -2964,20 +2806,6 @@ export type Database = {
       }
       expire_bot_checkouts: { Args: { _cutoff: string }; Returns: number }
       expire_payment_attempts: { Args: never; Returns: number }
-      find_tracking_orders: {
-        Args: { _kind: string; _value: string }
-        Returns: {
-          created_at: string
-          customer_email: string
-          delivered_content: string
-          order_code: string
-          order_no: number
-          product_name: string
-          quantity: number
-          status: string
-          total: number
-        }[]
-      }
       finish_referral_delivery: {
         Args: { _request: string; _success: boolean; _token: string }
         Returns: boolean
@@ -3017,21 +2845,10 @@ export type Database = {
         }
         Returns: boolean
       }
-      issue_bot_browser_payment: {
-        Args: {
-          _hash: string
-          _orders: Json
-          _snapshot: Json
-          _telegram_id: number
-          _total: number
-        }
-        Returns: Json
-      }
       live_update_enqueue: {
         Args: { _kind: string; _payload: Json; _ref: string }
         Returns: undefined
       }
-      manual_payment_reserved: { Args: { _txid: string }; Returns: boolean }
       payment_order_is_paid: { Args: { _meta: Json }; Returns: boolean }
       payment_reservation_key: {
         Args: { _kind: string; _tx: string }
@@ -3125,19 +2942,11 @@ export type Database = {
         Args: { _note: string; _order_id: string }
         Returns: undefined
       }
-      record_supplier_buy_check: {
-        Args: { p_choices: number[]; p_order: string; p_stock: number }
-        Returns: boolean
-      }
       redeem_code_claim: {
         Args: { _code: string; _telegram_id: number }
         Returns: Json
       }
       referral_award: { Args: { _order_id: string }; Returns: Json }
-      referral_commission_history: {
-        Args: { _page: number; _page_size?: number; _telegram_id: number }
-        Returns: Json
-      }
       referral_credit_award: {
         Args: {
           _cap: number
@@ -3160,28 +2969,7 @@ export type Database = {
         Args: { _fallback: string; _key: string }
         Returns: string
       }
-      refund_failed_reseller_order: {
-        Args: {
-          _failure_code: string
-          _order_id: string
-          _supplier_error?: string
-        }
-        Returns: Json
-      }
       release_stock_notification: { Args: { _id: string }; Returns: undefined }
-      remove_special_price_notice: {
-        Args: {
-          _admin_id: string
-          _expected_min_qty: number
-          _expected_price: number
-          _id: string
-          _kind: string
-          _message: Json
-          _product_id: string
-          _target: string
-        }
-        Returns: Json
-      }
       request_referral_reward: {
         Args: { _reward: string; _tid: number }
         Returns: Json
@@ -3216,22 +3004,6 @@ export type Database = {
           p_note?: string
         }
         Returns: string
-      }
-      save_reseller_delivery: {
-        Args: { _content?: string; _order_id: string; _supplier_error?: string }
-        Returns: Json
-      }
-      save_special_price_notice: {
-        Args: {
-          _admin_id: string
-          _kind: string
-          _message: Json
-          _min_qty: number
-          _price: number
-          _product_id: string
-          _target: string
-        }
-        Returns: Json
       }
       set_manual_stock: {
         Args: { _pid: string; _qty: number }
@@ -3275,20 +3047,6 @@ export type Database = {
       }
       settle_bybit_website: {
         Args: { _amount: number; _order_id: string; _txid: string }
-        Returns: Json
-      }
-      settle_payment_wallet: {
-        Args: {
-          _amount: number
-          _deposit_id: string
-          _method: string
-          _note: string
-          _txid: string
-        }
-        Returns: Json
-      }
-      settle_stars_deposit: {
-        Args: { _charge_id: string; _deposit_id: string; _stars: number }
         Returns: Json
       }
       settle_verified_website_payment: {

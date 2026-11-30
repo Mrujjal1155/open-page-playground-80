@@ -8822,7 +8822,7 @@ export async function handleApiCallback(
   if (action === "guide") {
     const { apiQuickGuideText } = await import("./api-quick-guide");
     await edit(apiQuickGuideText(), [
-      [{ text: "📖 Full documentation", url: "https://open-page-playground-80.lovable.app/reseller/docs" }],
+      [{ text: "📖 Full documentation", url: "https://resellio.store/reseller/docs" }],
       ...back,
     ]);
     return true;

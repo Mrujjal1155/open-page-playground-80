@@ -2,7 +2,7 @@
  * In-bot reseller API quick start (Telegram HTML). Display-only: always uses the
  * <your_api_key> placeholder — a real key must never be placed in this text.
  */
-export const RESELLER_API_BASE = "https://open-page-playground-80.lovable.app/api/public/reseller/v1";
+export const RESELLER_API_BASE = "https://resellio.store/api/public/reseller/v1";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 

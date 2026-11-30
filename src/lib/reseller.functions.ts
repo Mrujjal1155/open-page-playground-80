@@ -228,7 +228,7 @@ export const resellerLoginLink = createServerFn({ method: "POST" })
     const { data: link, error } = await supabaseAdmin.auth.admin.generateLink({
       type: "magiclink",
       email,
-      options: { redirectTo: origin ? `${origin}/reseller/panel` : "https://open-page-playground-80.lovable.app/reseller/panel" },
+      options: { redirectTo: origin ? `${origin}/reseller/panel` : "https://resellio.store/reseller/panel" },
     });
     if (error || !link?.properties?.action_link) throw new Error(error?.message || "Could not create login link");
     console.log(`[admin] login-as-reseller ${r.id} by ${(context as any).userId}`);

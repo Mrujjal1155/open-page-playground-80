@@ -4,7 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 // integrations and AI agents see a clear, machine-readable error.
 const notFound = () =>
   new Response(
-    JSON.stringify({ ok: false, error: "Unknown endpoint. See https://open-page-playground-80.lovable.app/reseller/docs for the list of endpoints." }),
+    JSON.stringify({ ok: false, error: "Unknown endpoint. See https://resellio.store/reseller/docs for the list of endpoints." }),
     { status: 404, headers: { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" } },
   );
 

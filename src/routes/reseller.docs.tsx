@@ -320,7 +320,7 @@ function DocsPage() {
           <Section id="ai" icon={Bot} title="Setting up with an AI assistant">
             <p>Paste this into ChatGPT, Claude, Cursor or any AI coding tool to build your integration:</p>
             <Code label="prompt">{`Build a reseller integration for the RESELLIO Reseller API.
-Docs: https://open-page-playground-80.lovable.app/reseller/docs
+Docs: https://resellio.store/reseller/docs
 Base URL: ${base}
 Auth header: Authorization: Bearer <API_KEY> (keep the key on the server only)
 Endpoints: GET /me, GET /products, GET /products/{id}, POST /orders, GET /orders/{id}, GET /orders, GET /transactions

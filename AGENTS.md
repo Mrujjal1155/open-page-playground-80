@@ -55,3 +55,5 @@
 
 
 - Balance mirror triggers guard with tx-local `app.unified_balance_sync`, not trigger depth, so nested changes still mirror.
+
+- Telegram webhook registration (admin button and self-healing) always targets PRODUCTION_SITE_URL; the bot must never be registered on a preview or Lovable host.

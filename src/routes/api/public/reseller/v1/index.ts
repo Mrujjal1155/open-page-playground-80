@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 // Public service metadata so integrations can check the base URL without a key.
 const meta = () =>
-  new Response(JSON.stringify({ ok: true, service: "reseller-api", version: "v1", docs: "https://open-page-playground-80.lovable.app/reseller/docs" }), {
+  new Response(JSON.stringify({ ok: true, service: "reseller-api", version: "v1", docs: "https://resellio.store/reseller/docs" }), {
     headers: { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" },
   });
 

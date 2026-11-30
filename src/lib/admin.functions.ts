@@ -1659,13 +1659,8 @@ export const registerWebhook = createServerFn({ method: "POST" })
     const { createHash } = await import("crypto");
     const deriveTelegramWebhookSecret = (k: string) =>
       createHash("sha256").update(`telegram-webhook:${k}`).digest("base64url");
-    // The id-preview host redirects through auth; use the stable public dev host instead.
-    const origin = data.origin
-      .replace(/\/$/, "")
-      .replace(/^https:\/\/id-preview--([0-9a-f-]{36})\.(.+)$/, "https://project--$1-dev.$2")
-      // sandbox/preview iframe host -> stable public dev host
-      .replace(/^https:\/\/([0-9a-f-]{36})\.lovableproject\.com$/, "https://project--$1-dev.lovable.app")
-      .replace(/^https:\/\/([0-9a-f-]{36})\.(?:sandbox\.)?lovable\.app$/, "https://project--$1-dev.lovable.app");
+    // The bot always runs on the live domain, never a preview/Lovable host.
+    const origin = (await import("@/lib/site-url")).PRODUCTION_SITE_URL;
     const url = `${origin}/api/public/telegram/webhook`;
     const res = await setWebhook(url, process.env["TELEGRAM_WEBHOOK_SECRET"] || deriveTelegramWebhookSecret(key));
     // Admin commands (/admin) are registered only in admin private chats.
@@ -1745,11 +1740,7 @@ export const getWebhookStatus = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const key = process.env["TELEGRAM_BOT_TOKEN"] || process.env["TELEGRAM_API_KEY"];
-    const origin = data.origin
-      .replace(/\/$/, "")
-      .replace(/^https:\/\/id-preview--([0-9a-f-]{36})\.(.+)$/, "https://project--$1-dev.$2")
-      .replace(/^https:\/\/([0-9a-f-]{36})\.lovableproject\.com$/, "https://project--$1-dev.lovable.app")
-      .replace(/^https:\/\/([0-9a-f-]{36})\.(?:sandbox\.)?lovable\.app$/, "https://project--$1-dev.lovable.app");
+    const origin = (await import("@/lib/site-url")).PRODUCTION_SITE_URL;
     const expectedUrl = `${origin}/api/public/telegram/webhook`;
 
     if (!key) {

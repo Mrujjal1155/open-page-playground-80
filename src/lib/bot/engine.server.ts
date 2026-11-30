@@ -1858,7 +1858,7 @@ async function simpleShopView(page: number, chatId?: number) {
   const settings = await getSettings();
   const { categories, byCat } = await categoryLinks();
   const products = await applyUserPrices(chatId, await productsWithStock(true));
-  const entries = simpleShopEntries(categories, products, byCat);
+  const entries = simpleShopEntries(categories, products, byCat).filter(entry => entry.plans.length > 0);
   const rowEntries: { inStock: boolean; row: Button[] }[] = entries.map(entry => {
     const single = entry.plans.length === 1 ? entry.plans[0] : undefined;
     if (single) return { inStock: entry.inStock, row: [styled(productIconButton(single, `${String(single.name).slice(0, 72)} · ${money(single.price)} · ${simplePlanStock(single)}`, `p:${single.id}`), entry.style)] };

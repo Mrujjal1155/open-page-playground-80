@@ -129,7 +129,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:site_name", content: "RESELLIO STORE" },
       { property: "og:locale", content: "en_US" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#050a19" },
+      { name: "theme-color", content: "#ffffff" },
       { name: "application-name", content: "RESELLIO STORE" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "RESELLIO" },
@@ -180,7 +180,7 @@ function RootDocument({ children }: { children: ReactNode }) {
     select: (state) => state.location.pathname === "/admin" || state.location.pathname.startsWith("/admin/"),
   });
   return (
-    <html lang="en" className={isAdmin ? adminThemeClass(theme) : "dark"}>
+    <html lang="en" className={isAdmin ? adminThemeClass(theme) : ""}>
       <head>
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

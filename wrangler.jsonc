@@ -18,12 +18,12 @@
     "crons": ["* * * * *"]
   },
   "routes": [
-    { "pattern": "qorixlab.com", "custom_domain": true },
-    { "pattern": "www.qorixlab.com", "custom_domain": true }
+    { "pattern": "resellio.store", "custom_domain": true },
+    { "pattern": "www.resellio.store", "custom_domain": true }
   ],
   "vars": {
-    "SITE_URL": "https://qorixlab.com",
-    "PRODUCTION_SITE_URL": "https://qorixlab.com",
+    "SITE_URL": "https://resellio.store",
+    "PRODUCTION_SITE_URL": "https://resellio.store",
     // Public Supabase values (safe to commit). The private service-role key must
     // be added as a Secret in the Worker settings, never here.
     "SUPABASE_URL": "https://zohumyfxfhyzwjzxjdzi.supabase.co",

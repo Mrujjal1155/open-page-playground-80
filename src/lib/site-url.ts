@@ -15,7 +15,7 @@
  */
 
 /** Canonical production domain. */
-export const PRODUCTION_SITE_URL = "https://open-page-playground-80.lovable.app";
+export const PRODUCTION_SITE_URL = "https://resellio.store";
 const PRODUCTION_HOST = new URL(PRODUCTION_SITE_URL).hostname;
 
 const strip = (url: string) => url.trim().replace(/\/+$/, "");

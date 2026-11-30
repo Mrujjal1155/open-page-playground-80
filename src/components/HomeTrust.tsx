@@ -130,7 +130,7 @@ export function StayUpdated() {
           </div>
         </div>
         <Button asChild size="lg" variant="outline" className="shrink-0 rounded-md px-6">
-          <a href="https://t.me/qorixlab" target="_blank" rel="noreferrer">Join @qorixlab on Telegram</a>
+          <a href="https://t.me/qorixlab" target="_blank" rel="noreferrer">Join our Telegram channel</a>
         </Button>
       </div>
     </section>

@@ -48,7 +48,7 @@ export function LiveUpdateCard({
         <div className="space-y-2">
           <Label>Channel ID or @username</Label>
           <Input
-            placeholder="@qorixlab or -100…"
+            placeholder="@resellio or -100…"
             value={values["live_channel_id"] ?? ""}
             onChange={(e) => setValues({ ...values, live_channel_id: e.target.value })}
           />

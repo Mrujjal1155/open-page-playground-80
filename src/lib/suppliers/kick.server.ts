@@ -24,7 +24,7 @@ export function kickSupplierSync(path = "/api/public/suppliers/sync") {
     const url = `${resolveSiteOrigin()}${path}`;
     void fetch(url, {
       method: "POST",
-      headers: { "x-qorix-kick": "1" },
+      headers: { "x-resellio-kick": "1" },
       signal: AbortSignal.timeout(1500),
     }).catch(() => {});
   } catch {

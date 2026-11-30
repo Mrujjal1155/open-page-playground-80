@@ -71,8 +71,8 @@ function copy(text: string, label = "Copied") {
   navigator.clipboard.writeText(text).then(() => toast.success(label));
 }
 
-const PANEL_CACHE_KEY = "qorix.reseller.panel.snapshot";
-const DEV_MODE_KEY = "qorix.reseller.devmode";
+const PANEL_CACHE_KEY = "resellio.reseller.panel.snapshot";
+const DEV_MODE_KEY = "resellio.reseller.devmode";
 
 function readCache(): any | null {
   if (typeof window === "undefined") return null;

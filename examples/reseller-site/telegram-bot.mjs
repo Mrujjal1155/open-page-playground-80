@@ -1,24 +1,24 @@
 /**
- * QORIX reseller starter — Telegram bot (zero dependency, long polling).
+ * RESELLIO reseller starter — Telegram bot (zero dependency, long polling).
  *
- * চালাতে:  .env এ BOT_TOKEN + QORIX_KEY বসান  →  npm run bot
+ * চালাতে:  .env এ BOT_TOKEN + RESELLIO_KEY বসান  →  npm run bot
  * কমান্ড:  /start, /products, /balance
  */
 import { randomUUID } from "node:crypto";
 
-const API = process.env.QORIX_API || "https://resellio.store/api/public/reseller/v1";
-const KEY = process.env.QORIX_KEY || "";
+const API = process.env.RESELLIO_API || "https://resellio.store/api/public/reseller/v1";
+const KEY = process.env.RESELLIO_KEY || "";
 const TOKEN = process.env.BOT_TOKEN || "";
 const MARKUP = Number(process.env.MARKUP || 1.25);
 
 if (!KEY || !TOKEN) {
-  console.error(".env এ QORIX_KEY এবং BOT_TOKEN দুটোই লাগবে।");
+  console.error(".env এ RESELLIO_KEY এবং BOT_TOKEN দুটোই লাগবে।");
   process.exit(1);
 }
 
 const TG = `https://api.telegram.org/bot${TOKEN}`;
 
-async function qorix(path, options = {}) {
+async function resellio(path, options = {}) {
   const res = await fetch(API + path, {
     ...options,
     headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", ...(options.headers || {}) },
@@ -38,7 +38,7 @@ const tg = (method, payload) =>
 const sell = (p) => (Number(p) * MARKUP).toFixed(2);
 
 async function sendProducts(chatId) {
-  const { products } = await qorix("/products?channel=bot");
+  const { products } = await resellio("/products?channel=bot");
   if (!products.length) return tg("sendMessage", { chat_id: chatId, text: "এখন কোনো প্রোডাক্ট নেই।" });
   await tg("sendMessage", {
     chat_id: chatId,
@@ -51,7 +51,7 @@ async function sendProducts(chatId) {
 
 async function buy(chatId, productId) {
   try {
-    const out = await qorix("/orders", {
+    const out = await resellio("/orders", {
       method: "POST",
       body: JSON.stringify({ product_id: productId, quantity: 1, external_ref: randomUUID(), channel: "bot" }),
     });
@@ -78,7 +78,7 @@ for (;;) {
       if (msg?.text === "/start") await tg("sendMessage", { chat_id: msg.chat.id, text: "স্বাগতম! /products লিখে প্রোডাক্ট দেখুন।" });
       else if (msg?.text === "/products") await sendProducts(msg.chat.id);
       else if (msg?.text === "/balance") {
-        const me = await qorix("/me");
+        const me = await resellio("/me");
         await tg("sendMessage", { chat_id: msg.chat.id, text: `Reseller balance: $${me.reseller.balance}` });
       }
       if (u.callback_query) {

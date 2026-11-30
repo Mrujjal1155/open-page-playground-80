@@ -2,7 +2,7 @@
    re-fetches editable site content the moment the admin saves something. */
 
 const CHANNEL = "resellio-site-content";
-const STORAGE_KEY = "qorix:site-content-updated";
+const STORAGE_KEY = "resellio:site-content-updated";
 
 export function broadcastSiteUpdate() {
   if (typeof window === "undefined") return;

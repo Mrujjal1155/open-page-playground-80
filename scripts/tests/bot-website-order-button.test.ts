@@ -22,7 +22,7 @@ test("a premium icon on the button is kept", () => {
 
 test("no usable website link means no button, so the keyboard stays valid", () => {
   expect(websiteOrderRow({ text: "Buy on Website", url: "" })).toEqual([]);
-  expect(websiteOrderRow({ text: "Buy on Website", url: "t.me/qorix" })).toEqual([]);
+  expect(websiteOrderRow({ text: "Buy on Website", url: "t.me/resellio" })).toEqual([]);
   expect(websiteOrderRow(null)).toEqual([]);
 });
 

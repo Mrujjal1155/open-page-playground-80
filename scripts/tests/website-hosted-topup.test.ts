@@ -11,7 +11,7 @@ let settlements = 0;
 const settings: Record<string, string> = {
   eps_enabled: "1", eps_username: "fixture", eps_password: "fixture", eps_hash_key: "fixture",
   eps_merchant_id: "fixture", eps_store_id: "fixture", bdt_rate: "125",
-  oxapay_enabled: "1", oxapay_api_key: "fixture", bot_name: "QORIX",
+  oxapay_enabled: "1", oxapay_api_key: "fixture", bot_name: "RESELLIO",
 };
 
 function matches(row: any, filters: [string, unknown][]) {

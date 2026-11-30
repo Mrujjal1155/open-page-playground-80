@@ -61,7 +61,7 @@ for (const status of ["member", "left"]) {
       getUser: async () => ({telegram_id: 123}),
       escapeHtml: (text: string) => text,
       joinSuccessText: () => "Full access unlocked",
-      homeText: async () => "QORIX STORE MENU",
+      homeText: async () => "RESELLIO STORE MENU",
       homeKeyboard: async () => [[{callback_data: "shop"}]],
       edit: async (text: string, kb: unknown) => { edits.push({text, kb}); },
     };

@@ -1,14 +1,14 @@
-# QORIX Reseller Starter Kit
+# RESELLIO Reseller Starter Kit
 
 ডকুমেন্টেশনের ধাপগুলোর রেডিমেড কোড। কপি করে নিজের সার্ভারে চালালেই আপনার
-নিজের ওয়েবসাইট বা Telegram bot চলবে — QORIX থেকে প্রোডাক্ট, দাম আর ডেলিভারি
+নিজের ওয়েবসাইট বা Telegram bot চলবে — RESELLIO থেকে প্রোডাক্ট, দাম আর ডেলিভারি
 স্বয়ংক্রিয়ভাবে আসবে।
 
 ## ১. সেটআপ
 
 ```bash
 cd examples/reseller-site
-cp .env.example .env      # QORIX_KEY বসান (Reseller Panel → API key)
+cp .env.example .env      # RESELLIO_KEY বসান (Reseller Panel → API key)
 npm start                 # http://localhost:3000
 ```
 
@@ -24,8 +24,8 @@ Node 20+ লাগবে। কোনো npm dependency নেই।
 
 | ভ্যারিয়েবল | মান | ব্যাখ্যা |
 | --- | --- | --- |
-| `QORIX_API` | `https://resellio.store/api/public/reseller/v1` | API base URL |
-| `QORIX_KEY` | `qxr_...` | আপনার reseller API key (শুধু সার্ভারে) |
+| `RESELLIO_API` | `https://resellio.store/api/public/reseller/v1` | API base URL |
+| `RESELLIO_KEY` | `qxr_...` | আপনার reseller API key (শুধু সার্ভারে) |
 | `MARKUP` | `1.25` | আপনার মার্জিন — ২৫% বেশি দামে বিক্রি |
 | `PORT` | `3000` | স্টোরফ্রন্ট পোর্ট |
 | `BOT_TOKEN` | BotFather token | Telegram bot চালালে |

@@ -1,5 +1,5 @@
 /**
- * QORIX reseller starter storefront — zero dependency Node server.
+ * RESELLIO reseller starter storefront — zero dependency Node server.
  *
  * চালাতে:  cp .env.example .env  →  key বসান  →  npm start  →  http://localhost:3000
  *
@@ -8,18 +8,18 @@
 import http from "node:http";
 import { randomUUID } from "node:crypto";
 
-const API = process.env.QORIX_API || "https://resellio.store/api/public/reseller/v1";
-const KEY = process.env.QORIX_KEY || "";
+const API = process.env.RESELLIO_API || "https://resellio.store/api/public/reseller/v1";
+const KEY = process.env.RESELLIO_KEY || "";
 const MARKUP = Number(process.env.MARKUP || 1.25);
 const PORT = Number(process.env.PORT || 3000);
 
 if (!KEY) {
-  console.error("QORIX_KEY missing — .env ফাইলে আপনার reseller API key বসান।");
+  console.error("RESELLIO_KEY missing — .env ফাইলে আপনার reseller API key বসান।");
   process.exit(1);
 }
 
 /** সব API কল এই একটি হেল্পার দিয়ে যায়। */
-async function qorix(path, options = {}) {
+async function resellio(path, options = {}) {
   const res = await fetch(API + path, {
     ...options,
     headers: {
@@ -57,7 +57,7 @@ function page(title, body) {
 }
 
 async function homePage() {
-  const { products } = await qorix("/products?channel=website");
+  const { products } = await resellio("/products?channel=website");
   const cards = products
     .map(
       (p) => `<div class="card">
@@ -72,12 +72,12 @@ async function homePage() {
       </div>`,
     )
     .join("");
-  return page("My Store", `<h1>My Store</h1><p>QORIX reseller API দিয়ে চালিত।</p><div class="grid">${cards}</div>`);
+  return page("My Store", `<h1>My Store</h1><p>RESELLIO reseller API দিয়ে চালিত।</p><div class="grid">${cards}</div>`);
 }
 
 async function buy(form) {
   // external_ref = আপনার নিজের অর্ডার আইডি। একই ref দুইবার পাঠালে ডাবল চার্জ হবে না।
-  const out = await qorix("/orders", {
+  const out = await resellio("/orders", {
     method: "POST",
     body: JSON.stringify({
       product_id: form.get("product_id"),

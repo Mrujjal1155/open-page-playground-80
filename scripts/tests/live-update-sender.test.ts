@@ -13,7 +13,7 @@ mock.module("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {
     let wanted: unknown[] | undefined;
     const filters: Record<string, unknown> = {};
     const result = () => {
-      if (table === "bot_settings") return { data: [{ key: "live_channel_id", value: "@test" }, { key: "bot_username", value: "QORIX3_bot" }] };
+      if (table === "bot_settings") return { data: [{ key: "live_channel_id", value: "@test" }, { key: "bot_username", value: "Resellio_bot" }] };
       if (table === "orders") {
         reads.push({ table, columns: selected, values: wanted });
         return { data: ids.map((id, i) => ({ id, product_id: `product-${i}` })), error: iconFailure ? { message: "Unavailable" } : null };
@@ -50,7 +50,7 @@ const { drainLiveUpdates } = await import("../../src/lib/live-update.server");
 test("scheduled sender uses each exact purchased product icon across bot, website and reseller sales", async () => {
   expect(await drainLiveUpdates()).toEqual({ sent: 3 });
   expect(sent.map((s) => s.keyboard[0][0].icon_custom_emoji_id)).toEqual(["5204116184986844054", "5304116184986844055", undefined]);
-  expect(sent.map((s) => s.keyboard[0][0].url)).toEqual(Array(3).fill("https://t.me/QORIX3_bot"));
+  expect(sent.map((s) => s.keyboard[0][0].url)).toEqual(Array(3).fill("https://t.me/Resellio_bot"));
   expect(rows.map((r) => r.status)).toEqual(["sent", "sent", "sent"]);
   expect(reads).toEqual([
     { table: "orders", columns: "id,product_id", values: ids },

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { buildHomeMessage, referralCopyButton, referralShareAnchor } from "../../src/lib/bot/home-message";
 
-const LINK = "https://t.me/QORIX3_bot?start=ref_6597840789";
+const LINK = "https://t.me/Resellio_bot?start=ref_6597840789";
 
 test("referral row link opens the share sheet, never the bot's own /start", () => {
   const anchor = referralShareAnchor(LINK, "Join our shop", "Invite & earn");
@@ -12,7 +12,7 @@ test("referral row link opens the share sheet, never the bot's own /start", () =
 
 test("home message keeps the share-only referral link", () => {
   const html = buildHomeMessage({
-    header: "QORIX STORE", greeting: "Welcome back!", welcome: "", choose: "Choose an option below.",
+    header: "RESELLIO STORE", greeting: "Welcome back!", welcome: "", choose: "Choose an option below.",
     account: [["User ID", "6597840789"]], wallet: [["Balance", "$29.97"]],
     referrals: [["Referral Link", referralShareAnchor(LINK, "Join our shop", "Invite & earn")]],
   });

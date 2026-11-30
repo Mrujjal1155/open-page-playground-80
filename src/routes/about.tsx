@@ -5,7 +5,7 @@ import { StoreShell } from "@/components/StoreShell";
 import { useSiteContent } from "@/lib/use-site-content";
 import { siteCards } from "@/lib/site-content";
 import { productionUrlFor } from "@/lib/site-url";
-import aboutHero from "@/assets/about-hero-qorix.jpg";
+import aboutHero from "@/assets/about-hero-resellio.jpg";
 import { brandFallbackOnError } from "@/components/SmartImage";
 
 

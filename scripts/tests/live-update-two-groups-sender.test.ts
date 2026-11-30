@@ -14,7 +14,7 @@ mock.module("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {
       lte: (k: string, v: any) => { filters.push((r) => r[k] <= v); return chain; },
       in: () => chain, or: () => chain, order: () => chain, limit: () => chain,
       then: (resolve: any, reject: any) => Promise.resolve().then(() => {
-        if (table === "bot_settings") return { data: [{key:"live_channel_id",value:live},{key:"announce_chat_id",value:general},{key:"bot_username",value:"QORIX3_bot"}] };
+        if (table === "bot_settings") return { data: [{key:"live_channel_id",value:live},{key:"announce_chat_id",value:general},{key:"bot_username",value:"Resellio_bot"}] };
         if (table === "orders") return {data:[{id:orderId,product_id:"p1"}]};
         if (table === "products") return {data:[{id:"p1",telegram_custom_emoji_id:"5204116184986844054"}]};
         if (table !== "live_update_events") throw new Error(`Unexpected table ${table} / ${columns}`);

@@ -1660,6 +1660,12 @@ export const registerWebhook = createServerFn({ method: "POST" })
     const deriveTelegramWebhookSecret = (k: string) =>
       createHash("sha256").update(`telegram-webhook:${k}`).digest("base64url");
     // The bot always runs on the live domain, never a preview/Lovable host.
+    if (!process.env["TELEGRAM_BOT_TOKEN"])
+      return {
+        ok: false,
+        message:
+          "Re-register the webhook from the live site (resellio.store/admin). This copy has no TELEGRAM_BOT_TOKEN, so its secret would not match the live bot.",
+      };
     const origin = (await import("@/lib/site-url")).PRODUCTION_SITE_URL;
     const url = `${origin}/api/public/telegram/webhook`;
     const res = await setWebhook(url, process.env["TELEGRAM_WEBHOOK_SECRET"] || deriveTelegramWebhookSecret(key));

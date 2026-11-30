@@ -37,6 +37,11 @@ export type EnsureResult = {
 export async function ensureWebhook(origin?: string, force = false): Promise<EnsureResult> {
   const key = botKey();
   if (!key) return { ok: false, registered: false, message: "Bot token is not configured" };
+  // Only the live deployment that holds the real bot token may register the
+  // webhook. A Lovable-hosted copy (connector key only) would register a
+  // different secret and the live site would reject every update with 401.
+  if (!process.env["TELEGRAM_BOT_TOKEN"])
+    return { ok: false, registered: false, message: "Skipped: only the live site with TELEGRAM_BOT_TOKEN registers the webhook" };
 
   // Never register a preview/published Lovable subdomain: the bot must always
   // talk to the main domain.

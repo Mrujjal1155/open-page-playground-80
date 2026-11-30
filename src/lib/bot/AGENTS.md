@@ -3,3 +3,4 @@
 - Bulk notices reuse the service-only catalogue recipient RPC and shared paced tick; snapshot rich content before sends so user/group delivery is durable and retryable without altering discount pricing.
 - Customer alert delivery runs in its own scheduler-called invocation and writes results through one batched checkpoint RPC; Workers cap open connections per invocation, so shared ticks or per-recipient writes throttle Telegram sends.
 - Telegram webhook registration always targets PRODUCTION_SITE_URL, never a preview or Lovable host.
+- Only a deployment with TELEGRAM_BOT_TOKEN (the live Worker) may call setWebhook; connector-only copies would register a mismatched secret and the live bot would 401 every update.

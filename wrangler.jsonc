@@ -26,8 +26,8 @@
     "PRODUCTION_SITE_URL": "https://resellio.store",
     // Public Supabase values (safe to commit). The private service-role key must
     // be added as a Secret in the Worker settings, never here.
-    "SUPABASE_URL": "https://zohumyfxfhyzwjzxjdzi.supabase.co",
-    "SUPABASE_PROJECT_ID": "zohumyfxfhyzwjzxjdzi",
-    "SUPABASE_PUBLISHABLE_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpvaHVteWZ4Zmh5endqenhqZHppIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODczODgyMTgsImV4cCI6MjEwMjk2NDIxOH0.OvZ2-7yIREIXqZfJM3lHiYdYC6SoAhdSpV8A0UMdQgc"
+    "SUPABASE_URL": "https://emxytkxnqkxgmnvhosfu.supabase.co",
+    "SUPABASE_PROJECT_ID": "emxytkxnqkxgmnvhosfu",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_mBjVYryd6pIBJxo4CRsCYA_ywps5nJp"
   }
 }

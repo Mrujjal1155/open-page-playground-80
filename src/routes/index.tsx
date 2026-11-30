@@ -1,3 +1,6 @@
+import explainerVideo from "@/assets/resellio-reseller-explainer.mp4.asset.json";
+import explainerPoster from "@/assets/resellio-explainer-poster.jpg.asset.json";
+const ASSET_ORIGIN = "https://open-page-playground-80.lovable.app";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -23,9 +26,10 @@ import { useSiteContent } from "@/lib/use-site-content";
 import { activeTemplate, MOBILE_CAT_IMAGES_KEY, MOBILE_IMAGES_KEY, MOBILE_LOGO_KEY, MOBILE_NAME_KEY, parseMobileImages, TEMPLATE_KEY } from "@/lib/mobile-template";
 import { BotStorefront } from "@/components/mobile/BotStorefront";
 // Served from public/ so it works on the Cloudflare deploy (resellio.store) too.
-const EXPLAINER_URL = "/resellio-explainer.mp4";
+// Absolute Lovable asset origin so the video also plays on the Cloudflare domain.
+const EXPLAINER_URL = `${ASSET_ORIGIN}${explainerVideo.url}`;
 // Real frame taken from the explainer itself (3s) — always renders, no wait for the video.
-const EXPLAINER_POSTER = "/resellio-explainer-poster.jpg";
+const EXPLAINER_POSTER = `${ASSET_ORIGIN}${explainerPoster.url}`;
 
 
 export const Route = createFileRoute("/")({
@@ -182,7 +186,7 @@ function Landing() {
                     <span className="max-w-[75%] text-xs font-medium text-foreground sm:text-base">
                       RESELLIO explainer — store, instant delivery &amp; Telegram bot
                     </span>
-                    <span className="shrink-0 rounded-full border hairline bg-background/70 px-2 py-0.5 text-xs tabular-nums text-foreground">1:11</span>
+                    <span className="shrink-0 rounded-full border hairline bg-background/70 px-2 py-0.5 text-xs tabular-nums text-foreground">0:30</span>
                   </span>
                 </button>
               )}

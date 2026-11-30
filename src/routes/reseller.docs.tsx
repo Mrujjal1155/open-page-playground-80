@@ -340,9 +340,9 @@ Rules:
             <Table
               head={["Wrong", "Why it fails"]}
               rows={[
-                [<C key="1">https://www.qorixlab.com/api/public/reseller/v1</C>, "www causes a redirect"],
-                [<C key="2">https://qorixlab.com/api/public/reseller</C>, "missing /v1 → 404"],
-                [<C key="3">https://qorixlab.com/v1</C>, "wrong path → JSON 404 “Unknown endpoint”"],
+                [<C key="1">https://www.resellio.store/api/public/reseller/v1</C>, "www causes a redirect"],
+                [<C key="2">https://resellio.store/api/public/reseller</C>, "missing /v1 → 404"],
+                [<C key="3">https://resellio.store/v1</C>, "wrong path → JSON 404 “Unknown endpoint”"],
               ]}
             />
             <Callout>

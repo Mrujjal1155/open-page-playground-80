@@ -6,7 +6,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-const API = process.env.QORIX_API || "https://qorixlab.com/api/public/reseller/v1";
+const API = process.env.QORIX_API || "https://resellio.store/api/public/reseller/v1";
 const KEY = process.env.QORIX_KEY || "";
 const TOKEN = process.env.BOT_TOKEN || "";
 const MARKUP = Number(process.env.MARKUP || 1.25);

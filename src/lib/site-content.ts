@@ -22,7 +22,7 @@ export const SITE_DEFAULTS: Record<string, string> = {
   site_footer_support: "Contact Us|/contact\nFAQ|/faq\nBecome a Reseller|/reseller\nAPI Documentation|/reseller/docs\nRefund Policy|/refund\nTerms of Service|/terms\nPrivacy Policy|/privacy",
 
   site_footer_contact_title: "Contact",
-  site_contact_email: "support@qorixlab.com",
+  site_contact_email: "support@resellio.store",
   site_contact_phone: "+8801860036852",
   site_contact_address: "Online store · serving customers worldwide",
   // one per line: Label|Value|link(optional)|icon(mail|phone|whatsapp|map|telegram|clock)

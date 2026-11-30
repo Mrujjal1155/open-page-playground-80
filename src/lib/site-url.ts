@@ -95,7 +95,7 @@ export const SITE_URL = resolveSiteOrigin();
 /** SITE_URL without a trailing slash. */
 export const SITE_ORIGIN = strip(SITE_URL);
 
-/** Public domain without protocol, e.g. for display: `qorixlab.com`. */
+/** Public domain without protocol, e.g. for display: `resellio.store`. */
 export const SITE_DOMAIN = SITE_ORIGIN.replace(/^https?:\/\//, "");
 
 /** Canonical origin for anything sent outside the browser (bot, webhook, email). */

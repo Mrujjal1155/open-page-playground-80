@@ -253,7 +253,7 @@ export const getStorePayInfo = createServerFn({ method: "GET" }).handler(async (
 /** Website orders have no fixed quantity cap (like the bot); stock checks still apply. */
 const MAX_WEB_QTY = 100000;
 /** Accounts created by Telegram login use this placeholder email domain; never email it. */
-const TELEGRAM_EMAIL_DOMAIN = "@telegram.qorixlab.com";
+const TELEGRAM_EMAIL_DOMAIN = "@telegram.resellio.store";
 
 const parseWebsiteOrderInput = (d: {
       product_id: string;

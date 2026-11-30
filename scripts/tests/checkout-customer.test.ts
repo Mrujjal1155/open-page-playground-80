@@ -5,7 +5,7 @@ test("Telegram-connected checkout accepts empty name and email with verified own
   const r = checkoutCustomer({ userId: "verified-user", telegramId: 12345 }, { customer_name: "", customer_email: "" });
   expect(r.telegram_id).toBe(12345);
   expect(r.user_id).toBe("verified-user");
-  expect(r.customer_email).toBe("tg12345@telegram.qorixlab.com");
+  expect(r.customer_email).toBe("tg12345@telegram.resellio.store");
 });
 test("guest checkout still requires name and email", () => {
   expect(() => checkoutCustomer(null, { customer_name: "", customer_email: "" })).toThrow("Name is required");

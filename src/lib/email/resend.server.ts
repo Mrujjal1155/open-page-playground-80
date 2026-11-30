@@ -68,7 +68,7 @@ const CONFIG_KEYS = [
 
 /** Absolute base URL of the deployed site (used for the email logo). */
 export function siteBaseUrl(): string {
-  const raw = process.env["PRODUCTION_SITE_URL"] ?? "https://qorixlab.com";
+  const raw = process.env["PRODUCTION_SITE_URL"] ?? "https://resellio.store";
   return raw.replace(/\/+$/, "");
 }
 
@@ -122,7 +122,7 @@ function isOn(value: string | undefined, fallback = true): boolean {
 function envFromAddress(): string {
   const explicit = process.env["RESEND_FROM"];
   if (explicit && explicit.includes("@")) return explicit;
-  const domain = (process.env["PRODUCTION_SITE_URL"] ?? "https://qorixlab.com")
+  const domain = (process.env["PRODUCTION_SITE_URL"] ?? "https://resellio.store")
     .replace(/^https?:\/\//, "")
     .replace(/\/+$/, "");
   return `Resellio Store <noreply@${domain}>`;

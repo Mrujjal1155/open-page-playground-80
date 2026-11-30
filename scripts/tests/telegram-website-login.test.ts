@@ -9,7 +9,7 @@ const code = "a".repeat(24), secret = "b".repeat(48);
 
 test("expired-link reconnect retains product quantity and payment stage without the old credential", () => {
   const next = "/checkout?id=p1&qty=5&step=pay";
-  const clean = new URL(telegramConsentReturnPath(next), "https://qorixlab.com");
+  const clean = new URL(telegramConsentReturnPath(next), "https://resellio.store");
   expect(clean.pathname).toBe("/tg");
   expect(clean.searchParams.get("next")).toBe(next);
   expect(clean.hash).toBe("");
@@ -17,13 +17,13 @@ test("expired-link reconnect retains product quantity and payment stage without 
 
 test("reconnect return path rejects external destinations and keeps deposit destination", () => {
   expect(telegramConsentReturnPath("https://attacker.example")).toBe("/tg");
-  expect(new URL(telegramConsentReturnPath("/account?deposit=1"), "https://qorixlab.com").searchParams.get("next")).toBe("/account?deposit=1");
+  expect(new URL(telegramConsentReturnPath("/account?deposit=1"), "https://resellio.store").searchParams.get("next")).toBe("/account?deposit=1");
 });
 
 test("quantity handoff preserves the product and selected quantity of 5", () => {
   const next = "/store/gemini-plus-6-months?stage=quantity&qty=5";
   expect(telegramWebsiteDestination(next)).toBe(next);
-  expect(new URL(telegramWebsiteLoginUrl("https://qorixlab.com", code, secret, next)).searchParams.get("next")).toBe(next);
+  expect(new URL(telegramWebsiteLoginUrl("https://resellio.store", code, secret, next)).searchParams.get("next")).toBe(next);
 });
 
 test("checkout handoff retains quantity 5 without going back to product selection", () => {
@@ -40,12 +40,12 @@ test("handoffs reject forged paths, extra payment instructions and invalid quant
 });
 
 test("website link goes directly to HTTPS website consent, with credential outside query/path", () => {
-  const url = new URL(telegramWebsiteLoginUrl("https://qorixlab.com", code, secret));
-  expect(url.origin).toBe("https://qorixlab.com");
+  const url = new URL(telegramWebsiteLoginUrl("https://resellio.store", code, secret));
+  expect(url.origin).toBe("https://resellio.store");
   expect(url.pathname).toBe("/tg");
   expect(url.search).toBe("");
   expect(parseTelegramLoginFragment(url.hash)).toEqual({ code, secret });
-  expect(() => telegramWebsiteLoginUrl("http://qorixlab.com", code, secret)).toThrow();
+  expect(() => telegramWebsiteLoginUrl("http://resellio.store", code, secret)).toThrow();
 });
 
 test("username-only, malformed and extra-token links never authorize", () => {
@@ -56,7 +56,7 @@ test("username-only, malformed and extra-token links never authorize", () => {
 
 test("deposit links still require the same consent and carry only an allowlisted wallet destination", async () => {
   const fixture = databaseFixture();
-  const url = new URL(await issueTelegramWebsiteLogin(fixture.db, 12345, "https://qorixlab.com", "/account?deposit=1"));
+  const url = new URL(await issueTelegramWebsiteLogin(fixture.db, 12345, "https://resellio.store", "/account?deposit=1"));
   expect(url.pathname).toBe("/tg");
   expect(url.searchParams.get("next")).toBe("/account?deposit=1");
   const credentials = parseTelegramLoginFragment(url.hash);
@@ -76,7 +76,7 @@ test("post-connect routing rejects external, protocol-relative and unknown desti
 test("product consent preserves the exact selected product URL without claiming or purchasing", async () => {
   const fixture = databaseFixture();
   const next = "/store/gemini-plus-6-months";
-  const url = new URL(await issueTelegramWebsiteLogin(fixture.db, 12345, "https://qorixlab.com", next));
+  const url = new URL(await issueTelegramWebsiteLogin(fixture.db, 12345, "https://resellio.store", next));
   expect(url.pathname).toBe("/tg");
   expect(telegramWebsiteDestination(url.searchParams.get("next"))).toBe(next);
   const credentials = parseTelegramLoginFragment(url.hash);
@@ -117,7 +117,7 @@ function databaseFixture() {
 
 test("bot-issued link binds numeric identity, stores only hash and leaves wallet/orders/profiles untouched", async () => {
   const fixture = databaseFixture();
-  const url = await issueTelegramWebsiteLogin(fixture.db, 12345, "https://qorixlab.com");
+  const url = await issueTelegramWebsiteLogin(fixture.db, 12345, "https://resellio.store");
   const credentials = parseTelegramLoginFragment(new URL(url).hash);
   expect(credentials).not.toBeNull();
   if (!credentials) throw new Error("Missing credentials");
@@ -131,13 +131,13 @@ test("bot-issued link binds numeric identity, stores only hash and leaves wallet
   expect(await previewTelegramWebsiteLogin(fixture.db, { ...credentials, secret: "c".repeat(48) })).toEqual({ status: "invalid" });
   fixture.user.is_banned = true;
   expect(await previewTelegramWebsiteLogin(fixture.db, credentials)).toEqual({ status: "invalid" });
-  await expect(issueTelegramWebsiteLogin(fixture.db, 12345, "https://qorixlab.com")).rejects.toThrow();
+  await expect(issueTelegramWebsiteLogin(fixture.db, 12345, "https://resellio.store")).rejects.toThrow();
 });
 
 test("same Telegram account gets independent links across browsers, without profile reassignment", async () => {
   const fixture = databaseFixture();
-  const first = await issueTelegramWebsiteLogin(fixture.db, 12345, "https://qorixlab.com");
-  const second = await issueTelegramWebsiteLogin(fixture.db, 12345, "https://qorixlab.com");
+  const first = await issueTelegramWebsiteLogin(fixture.db, 12345, "https://resellio.store");
+  const second = await issueTelegramWebsiteLogin(fixture.db, 12345, "https://resellio.store");
   expect(first).not.toBe(second);
   expect(fixture.rows.map(row => row["telegram_id"])).toEqual([12345, 12345]);
 });

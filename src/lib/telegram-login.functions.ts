@@ -48,7 +48,7 @@ export const claimTelegramLogin = createServerFn({ method: "POST" })
       const { data: u } = await db.auth.admin.getUserById((prof as any).id);
       email = u?.user?.email ?? null;
     } else {
-      email = `tg${tid}@telegram.qorixlab.com`;
+      email = `tg${tid}@telegram.resellio.store`;
       const { data: created, error } = await db.auth.admin.createUser({ email, email_confirm: true, user_metadata: { telegram_id: tid, full_name: `Telegram ${tid}` } });
       let uid = created?.user?.id;
       if (error || !uid) {

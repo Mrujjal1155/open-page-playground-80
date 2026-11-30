@@ -89,8 +89,8 @@
 - [x] Add approved connected-only checkout wallet payment with displayed bot balance, insufficient/banned gating, session-persisted request identity and service-only atomic debit/ledger/order/own-stock claim; website prices and existing gateways unchanged. Supplier buys use one durable claim and stable order reference; uncertain/partial results stay paid for review, not automatic replay. Eleven rule/isolated SQL tests and six delivery regressions pass; guest hidden/connected callback and mobile/desktop display fixtures pass; build OK. No real purchase or publication.
 - [ ] Verify authenticated wallet purchase → confirmation → saved delivery on real account; external unmanaged authentication and no real-purchase approval prevent this check. Live rollout requires separate deployment permission/access.
 
-- [x] Repair category/product/payment Premium media URLs for external hosting: reproduced qorixlab.com asset 404s and switched the shared player to the verified public asset origin with credential-free animation reads. All 216 media return 200, animation CORS passes, eight tests pass, desktop/mobile catalogue and checkout show no broken images or runtime errors; build OK.
-- [ ] Release and verify the Premium asset URL fix on qorixlab.com; waits for separate external deployment permission/access. No deployment attempted.
+- [x] Repair category/product/payment Premium media URLs for external hosting: reproduced resellio.store asset 404s and switched the shared player to the verified public asset origin with credential-free animation reads. All 216 media return 200, animation CORS passes, eight tests pass, desktop/mobile catalogue and checkout show no broken images or runtime errors; build OK.
+- [ ] Release and verify the Premium asset URL fix on resellio.store; waits for separate external deployment permission/access. No deployment attempted.
 
 - [x] Add eight captured bot payment Premium media assets to Mobile View checkout and wallet/deposit through a shared renderer; preserve OxaPay artwork and all payment behavior. Real catalogue checkout method→payment display and wallet/deposit display fixtures pass on desktop/mobile with no broken images, overflow or runtime errors; six existing media tests pass. No spending, bot changes or publication; authenticated wallet verification unavailable with external unmanaged authentication.
 
@@ -160,7 +160,7 @@
 - [x] Phase 1 supplier-auto refund safety superseded by owner-rule RPC/refund and terminal guards; explicit rejections refund, unknown outcomes remain pending for reconciliation.
 
 - [x] Audit Telegram Business documentation, existing @QORIX3_bot source/backend and safe product/order data integration; prepare an approval plan without changing tickets, shop or live connections.
-- [x] Receive plan approval, link Online's existing Telegram connection and verify live identity as @QORIX3_bot; getWebhookInfo confirms unchanged qorixlab.com webhook and four existing update subscriptions. No customer messages sent or webhook changed.
+- [x] Receive plan approval, link Online's existing Telegram connection and verify live identity as @QORIX3_bot; getWebhookInfo confirms unchanged resellio.store webhook and four existing update subscriptions. No customer messages sent or webhook changed.
 - [ ] Implement personal-inbox Business AI, human takeover and per-chat controls; compatibility gate blocked: live getMe reports can_connect_to_business=false. Owner must enable Business Mode in BotFather, then verify account Business connection/rights. Backend hosted settings and AI validity remain unverified; no app code or schema changed.
 
 - [x] Add Category Products and admin-selected Top Selling Products price-list modes, paginated active catalogue, supplier filters, separate saved editable copy, premium emojis and community link fields. Update-group URL is unknown and remains empty, not invented.
@@ -210,15 +210,15 @@
 - [x] Show every order as its own clearly separated card on phone and computer, with a Cards/Table toggle remembered between visits; card styles come from shared admin-order utilities and the dark theme keeps its deep blue/gold accent. Build and served CSS verified; signed-in UI check still blocked by external unmanaged authentication.
 
 - [x] Add reseller forgot-password request and public recovery page without profile changes; 4 focused tests pass, browser verifies request with mocked email API and real missing-link rejection, build OK. Login/recovery stay open during maintenance.
-- [ ] Verify real reseller recovery email and password update after deployment; blocked by external unmanaged authentication and unverified Supabase sender/redirect settings. Allow https://qorixlab.com/reset-password (and each preview origin's /reset-password) in Supabase Auth Redirect URLs; no real recovery email or password change attempted.
+- [ ] Verify real reseller recovery email and password update after deployment; blocked by external unmanaged authentication and unverified Supabase sender/redirect settings. Allow https://resellio.store/reset-password (and each preview origin's /reset-password) in Supabase Auth Redirect URLs; no real recovery email or password change attempted.
 
 - [x] Target free 30-recipient/second pacing using six starts every 200 ms; fast claims expanded to 300 while preserving the shared lease. Seven focused tests pass and build OK. Paid broadcasts remain disabled; external deployment and measured live throughput remain blocked as listed below.
 
 - [x] Clear unsent stock/product requests accumulated before 2026-10-25 09:41 UTC; readback confirms zero old waiting recipients. Preserve orders, balances, inventory and delivered history. Add service-only fast claim, shared lease, six-send paced waves, runtime-budget release and Telegram retry_after; six focused tests pass, build OK.
-- [ ] Deploy and verify accelerated customer notices on qorixlab.com (explicitly requested 2026-10-25 10:01 UTC). Blocked: Cloudflare credentials are absent, Wrangler reports unauthenticated, and no workspace connection is available. The external schedule previously returned ten sends; no real stock/order created for testing.
+- [ ] Deploy and verify accelerated customer notices on resellio.store (explicitly requested 2026-10-25 10:01 UTC). Blocked: Cloudflare credentials are absent, Wrangler reports unauthenticated, and no workspace connection is available. The external schedule previously returned ten sends; no real stock/order created for testing.
 
 - [x] Repair approved all-customer stock/product notifications: independent service-only recipient ledger, bounded fan-out and transient retry; subscriptions complete only after actual restock delivery; database snapshots retain removed products and counter triggers cover stock depletion/delete. Ten focused tests pass independently; RLS and claim grants checked.
-- [ ] Verify all-customer notices on the deployed Telegram bot after the accelerated sender is deployed; qorixlab.com now sends customer notices but its previous ten-per-tick cap still causes delay. Requires external deployment and a real product/stock transition; no fake inventory or historical mass broadcast created.
+- [ ] Verify all-customer notices on the deployed Telegram bot after the accelerated sender is deployed; resellio.store now sends customer notices but its previous ten-per-tick cap still causes delay. Requires external deployment and a real product/stock transition; no fake inventory or historical mass broadcast created.
 
 - [x] Hide completed in-house Retry and allow it only for paid pending or blocked/failed automatic deliveries; 10 focused eligibility/retry tests pass and build OK. Signed-in order UI verification is blocked by external unmanaged account access (browser shows Sign in).
 
@@ -302,7 +302,7 @@
 - [x] Separate scheduled Telegram delivery from supplier polling in the existing 15-second tick, with bounded text-only sends and unlimited durable retries.
 - [ ] Verify the bounded alert sender against the published Telegram bot after deployment (requires deployment).
 
-- [x] Verify 15-second supplier sync reaches qorixlab.com successfully
+- [x] Verify 15-second supplier sync reaches resellio.store successfully
 - [x] Ensure only already-ON products send restock and low-stock alerts to group and bot
 - [x] Normalize Vexoran, Canboso, and MailReader stock identifiers/counts
 - [x] Treat products omitted from a complete supplier catalogue as sold out

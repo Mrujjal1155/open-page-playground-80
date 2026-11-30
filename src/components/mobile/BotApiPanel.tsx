@@ -11,7 +11,7 @@ import { RESELLER_API_BASE } from "@/lib/bot/api-quick-guide";
 import { API_PLAIN_GLYPHS, type ApiIconKey } from "@/lib/bot/api-icons";
 import { getApiBanner, getApiPanelIcons, getWebApiOrders, getWebApiPanel, getWebApiPrices, webApiAction } from "@/lib/web-api-panel.functions";
 
-const DOCS = "https://qorixlab.com/reseller/docs";
+const DOCS = "https://resellio.store/reseller/docs";
 const money = (n: number) => `$${n.toFixed(2)}`;
 type Sub = "panel" | "guide" | "key" | "prices" | "orders" | "alert" | "topup";
 

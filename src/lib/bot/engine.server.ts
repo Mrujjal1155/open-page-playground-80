@@ -2802,7 +2802,7 @@ async function startEpsDeposit(
     failUrl: `${ret}&state=fail`,
     cancelUrl: `${ret}&state=cancel`,
     customerName: String(user?.first_name || user?.username || `Telegram ${chatId}`).slice(0, 40),
-    customerEmail: `tg${chatId}@qorixlab.com`,
+    customerEmail: `tg${chatId}@resellio.store`,
     customerPhone: "01700000000",
     productName: String((meta as any).summary || "Wallet top-up").slice(0, 60),
     noOfItem: 1,

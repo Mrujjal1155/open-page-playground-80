@@ -1,7 +1,7 @@
 export function checkoutCustomer(identity: { userId: string; telegramId: number; name?: string | null; banned?: boolean } | null, guest: { customer_name: string; customer_email: string }) {
   if (identity) {
     if (!identity.userId || !Number.isSafeInteger(identity.telegramId) || identity.telegramId <= 0 || identity.banned) throw new Error("Telegram account unavailable");
-    return { customer_name: identity.name?.trim() || `Telegram ${identity.telegramId}`, customer_email: `tg${identity.telegramId}@telegram.qorixlab.com`, telegram_id: identity.telegramId, user_id: identity.userId };
+    return { customer_name: identity.name?.trim() || `Telegram ${identity.telegramId}`, customer_email: `tg${identity.telegramId}@telegram.resellio.store`, telegram_id: identity.telegramId, user_id: identity.userId };
   }
   const name = guest.customer_name.trim().slice(0, 80);
   const email = guest.customer_email.trim().slice(0, 200);

@@ -24,7 +24,7 @@ Node 20+ লাগবে। কোনো npm dependency নেই।
 
 | ভ্যারিয়েবল | মান | ব্যাখ্যা |
 | --- | --- | --- |
-| `QORIX_API` | `https://qorixlab.com/api/public/reseller/v1` | API base URL |
+| `QORIX_API` | `https://resellio.store/api/public/reseller/v1` | API base URL |
 | `QORIX_KEY` | `qxr_...` | আপনার reseller API key (শুধু সার্ভারে) |
 | `MARKUP` | `1.25` | আপনার মার্জিন — ২৫% বেশি দামে বিক্রি |
 | `PORT` | `3000` | স্টোরফ্রন্ট পোর্ট |
@@ -56,4 +56,4 @@ Node 20+ লাগবে। কোনো npm dependency নেই।
 
 - আপনার সার্ভারে `.env` সেট করে `npm start` (pm2/systemd/Docker যেকোনোটি)
 - ডোমেইনে HTTPS দিন, তারপর গ্রাহকদের লিংক দিন
-- সম্পূর্ণ API রেফারেন্স: https://qorixlab.com/reseller/docs
+- সম্পূর্ণ API রেফারেন্স: https://resellio.store/reseller/docs

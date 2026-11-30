@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { homeMenuColor } from "../../src/lib/bot/home-menu-colors";
 import { websiteOrderRow } from "../../src/lib/bot/website-order-button";
 
-const SITE = "https://qorixlab.com";
+const SITE = "https://resellio.store";
 
 test("website order row is one full-width blue button that opens the site", () => {
   const row = websiteOrderRow({ text: "🌐 Buy on Website", url: SITE });

@@ -22,7 +22,7 @@ import { categoriesWithProducts } from "@/lib/category-count";
 import { useSiteContent } from "@/lib/use-site-content";
 import { activeTemplate, MOBILE_CAT_IMAGES_KEY, MOBILE_IMAGES_KEY, MOBILE_LOGO_KEY, MOBILE_NAME_KEY, parseMobileImages, TEMPLATE_KEY } from "@/lib/mobile-template";
 import { BotStorefront } from "@/components/mobile/BotStorefront";
-// Served from public/ so it works on the Cloudflare deploy (qorixlab.com) too.
+// Served from public/ so it works on the Cloudflare deploy (resellio.store) too.
 const EXPLAINER_URL = "/resellio-explainer.mp4";
 // Real frame taken from the explainer itself (3s) — always renders, no wait for the video.
 const EXPLAINER_POSTER = "/resellio-explainer-poster.jpg";

@@ -107,7 +107,7 @@ export async function paykoriTest(apiKey: string, origin: string) {
     amountBdt: 10,
     successUrl: `${origin}/api/public/eps/return?state=cancel`,
     cancelUrl: `${origin}/api/public/eps/return?state=cancel`,
-    email: "test@qorixlab.com",
+    email: "test@resellio.store",
     phone: "01700000000",
     orderId: `TEST-${Date.now()}`,
   });

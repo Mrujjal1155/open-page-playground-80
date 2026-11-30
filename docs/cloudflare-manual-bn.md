@@ -28,17 +28,17 @@ Lovable-এর GitHub রিপো (qorix.f.3) থাকলেই হবে — 
 যোগ করার পর **Deployments → Retry / Redeploy** দিন।
 
 ## ৪. ডোমেইন
-`wrangler.jsonc`-এ `qorixlab.com` ও `www.qorixlab.com` custom domain হিসেবে দেওয়া আছে, তাই ডোমেইনটি Cloudflare-এ (nameserver সহ) যোগ থাকলে deploy-এর সময় নিজেই সেট হয়ে যাবে।
-না হলে: Worker → **Settings → Domains & Routes → Add → Custom domain** → `qorixlab.com` এবং `www.qorixlab.com`।
+`wrangler.jsonc`-এ `resellio.store` ও `www.resellio.store` custom domain হিসেবে দেওয়া আছে, তাই ডোমেইনটি Cloudflare-এ (nameserver সহ) যোগ থাকলে deploy-এর সময় নিজেই সেট হয়ে যাবে।
+না হলে: Worker → **Settings → Domains & Routes → Add → Custom domain** → `resellio.store` এবং `www.resellio.store`।
 
 ## ৫. Telegram webhook (deploy শেষ হওয়ার পর একবার)
 ব্রাউজারে এই লিংকটি খুলুন (`<BOT_TOKEN>` আর `<SECRET>` বসিয়ে):
 
 ```
-https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://qorixlab.com/api/public/telegram/webhook&secret_token=<SECRET>
+https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://resellio.store/api/public/telegram/webhook&secret_token=<SECRET>
 ```
 
 ## ৬. Supabase-এ URL সেট
 Supabase Dashboard → Authentication → URL Configuration:
-- Site URL: `https://qorixlab.com`
-- Redirect URLs: `https://qorixlab.com/**`
+- Site URL: `https://resellio.store`
+- Redirect URLs: `https://resellio.store/**`

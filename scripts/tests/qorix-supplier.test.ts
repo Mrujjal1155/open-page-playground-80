@@ -3,16 +3,16 @@ import { supplierBalance, supplierOrder, supplierPing, supplierProducts } from "
 import { isQorix, qorixBase } from "../../src/lib/suppliers/qorix";
 
 const originalFetch = globalThis.fetch;
-const supplier = { id: "fixture-qorix", key: "qorixlab", name: "Qorix", base_url: "https://qorixlab.com/api/public/reseller/v1", api_key: "fixture-not-a-real-key" };
+const supplier = { id: "fixture-qorix", key: "qorixlab", name: "Qorix", base_url: "https://resellio.store/api/public/reseller/v1", api_key: "fixture-not-a-real-key" };
 const productId = "8f2c1e4a-0000-4000-8000-000000000001";
 afterEach(() => { globalThis.fetch = originalFetch; });
 
 test("Qorix accepts documented base and canonicalizes www, root and docs without duplicate v1", () => {
-  for (const base_url of [supplier.base_url, supplier.base_url + "/", "https://www.qorixlab.com/api/public/reseller/v1", "https://qorixlab.com", "https://qorixlab.com/reseller/docs"]) {
+  for (const base_url of [supplier.base_url, supplier.base_url + "/", "https://www.resellio.store/api/public/reseller/v1", "https://resellio.store", "https://resellio.store/reseller/docs"]) {
     expect(qorixBase({ base_url })).toBe(supplier.base_url);
   }
   expect(isQorix({ key: "custom", base_url: supplier.base_url })).toBe(true);
-  for (const base_url of ["https://qorixlab.com.evil.example", "http://qorixlab.com", "https://user:pass@qorixlab.com", "https://qorixlab.com/v1", "https://qorixlab.com?key=bad"]) {
+  for (const base_url of ["https://resellio.store.evil.example", "http://resellio.store", "https://user:pass@resellio.store", "https://resellio.store/v1", "https://resellio.store?key=bad"]) {
     expect(() => qorixBase({ base_url })).toThrow();
   }
 });

@@ -77,7 +77,7 @@ mock.module("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {
   },
 } }));
 
-mock.module("@/lib/site-url", () => ({ resolveSiteOrigin: () => "https://qorixlab.com" }));
+mock.module("@/lib/site-url", () => ({ resolveSiteOrigin: () => "https://resellio.store" }));
 mock.module("@/lib/eps.server", () => ({
   epsConfig: (raw: Record<string, string>) => ({ enabled: raw.eps_enabled === "1", rate: Number(raw.bdt_rate) }),
   usdToBdt: (usd: number, rate: number) => Math.round(usd * rate * 100) / 100,

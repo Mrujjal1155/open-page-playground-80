@@ -12,7 +12,7 @@ const tiers = [{ min_qty: 5, type: "flat", value: 0.05 }, { min_qty: 10, type: "
 const user = { telegram_id: 123, first_name: "Test", state: {}, total_spent: 0 };
 mock.module("@/lib/bot/contact.server", () => ({ recordContact: async () => {} }));
 mock.module("@/lib/bg.server", () => ({ backgroundWaitUntil: () => true }));
-mock.module("@/lib/telegram-website-login.server", () => ({ issueTelegramWebsiteLogin: async () => "https://qorixlab.com/tg?code=test" }));
+mock.module("@/lib/telegram-website-login.server", () => ({ issueTelegramWebsiteLogin: async () => "https://resellio.store/tg?code=test" }));
 mock.module("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {
   from: (table: string) => {
     const result = () => ({ data: table === "products" ? product : table === "bot_users" ? user : table === "bulk_discounts" ? [{ product_ids: [product.id], channel: "both", tiers }] : [], count: 48, error: null });

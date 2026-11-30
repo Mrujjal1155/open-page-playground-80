@@ -5,7 +5,7 @@
  * links point at the canonical production domain.
  */
 const BASE = (process.argv[2] ?? "http://localhost:8080").replace(/\/+$/, "");
-const DOMAIN = "https://qorixlab.com";
+const DOMAIN = "https://resellio.store";
 
 const PAGES = [
   "/",

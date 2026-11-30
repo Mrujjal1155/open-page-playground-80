@@ -20,7 +20,7 @@ let vendorReceipts: Record<string, unknown>[] = [];
 mock.module("@/lib/telegram-website-login.server", () => ({ issueTelegramWebsiteLogin: async (_db: unknown, id: number, _site: string, destination = "/") => {
   websiteIssuedFor.push(id);
   if (websiteIssueFails) throw new Error("Login unavailable");
-  return "https://qorixlab.com/tg" + (destination !== "/" ? "?next=" + encodeURIComponent(destination) : "") + "#" + "a".repeat(24) + "." + "b".repeat(48);
+  return "https://resellio.store/tg" + (destination !== "/" ? "?next=" + encodeURIComponent(destination) : "") + "#" + "a".repeat(24) + "." + "b".repeat(48);
 } }));
 const legacy = "5400280896311944999";
 mock.module("@/lib/bybit.server", () => ({ bybitSettings: async () => ({ bybit_enabled: enabled ? "1" : "0", bybit_api_verified: "1", bybit_uid: "98765", bybit_icon: legacy }), findBybitPayment: async () => { throw new Error("Unexpected payment verification"); } }));
@@ -78,7 +78,7 @@ test("private start and Home expose one blue direct website consent link bound t
   await reply("/start");
   await click("home");
   expect(websiteIssuedFor).toEqual([123, 123]);
-  const website = buttons.flat().find(b => b.url?.startsWith("https://qorixlab.com/tg#"));
+  const website = buttons.flat().find(b => b.url?.startsWith("https://resellio.store/tg#"));
   expect(website?.style).toBe("primary");
   expect(website?.web_app).toBeUndefined();
   expect(website?.callback_data).toBeUndefined();
@@ -177,7 +177,7 @@ for (const action of ["home", "p:p1", "qty:p1", "co", "copay", "wallet"]) {
     websiteIssueFails = true;
     try {
       await click(action);
-      expect(buttons.flat().some(b => b.url?.startsWith("https://qorixlab.com"))).toBe(false);
+      expect(buttons.flat().some(b => b.url?.startsWith("https://resellio.store"))).toBe(false);
     } finally { websiteIssueFails = false; }
   });
 }

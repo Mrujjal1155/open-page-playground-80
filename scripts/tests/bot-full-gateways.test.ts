@@ -23,7 +23,7 @@ function dependencies(full: boolean, available = true) {
     sectionHead: (_s: unknown,_k: unknown,text: string) => text, pageIconHtml: () => "", money: (n: unknown) => `$${n}`,
     styled: (b: unknown) => b, uiBtn: (_s: unknown,_k: unknown,callback_data: string) => ({callback_data}),
     mfsBtn: (_s: unknown,_k: unknown,callback_data: string) => ({callback_data}), cardBtn: (_s: unknown,_k: unknown,callback_data: string) => ({callback_data}),
-    websiteButtonRow: async () => [{url:"https://qorixlab.com/tg"}],
+    websiteButtonRow: async () => [{url:"https://resellio.store/tg"}],
     starsEnabled: () => true, starsPerUsd: () => 77, usdToStars: () => 77,
     binanceConfig: async () => ({active:available,payid:available,crypto:available,live:true}),
     bybitSettings: async () => ({}), bybitEnabled: () => available,
@@ -41,14 +41,14 @@ for (const full of [true,false]) {
     const callbacks = kb.flat().map(b => b.callback_data).filter(Boolean);
     expect(callbacks).toContain("dep:stars"); expect(callbacks).toContain("redeem"); expect(callbacks).toContain("hist:0"); expect(callbacks).toContain("home");
     for (const callback of ["dep:binance","dep:usdt","dep:bybit","dep:chain_trc20","dep:chain_bep20","dep:eps:mfs","dep:eps:card","dep:oxapay"]) expect(callbacks.includes(callback)).toBe(full);
-    expect(kb[0]?.[0]).toHaveProperty("url","https://qorixlab.com/tg");
+    expect(kb[0]?.[0]).toHaveProperty("url","https://resellio.store/tg");
   });
   test(`actual checkout menu ${full ? "restores all" : "hides extra"} gateways`, async () => {
     const menu = menuFunction("coPayView", "/** Minutes an unpaid", dependencies(full));
     const {kb} = await menu(123,123); const callbacks = kb.flat().map(b => b.callback_data).filter(Boolean);
     expect(kb[0]?.[0]?.callback_data).toBe("copm:balance"); expect(callbacks).toContain("copm:stars"); expect(callbacks).toContain("co");
     for (const callback of ["copm:payid","copm:bybit","copm:chain_trc20","copm:chain_bep20","copm:BSC","copm:TRX","copm:oxapay","copm:eps_mfs","copm:eps_card"]) expect(callbacks.includes(callback)).toBe(full);
-    expect(kb[1]?.[0]).toHaveProperty("url","https://qorixlab.com/tg");
+    expect(kb[1]?.[0]).toHaveProperty("url","https://resellio.store/tg");
   });
 }
 test("full menu never turns on an independently disabled checkout gateway", async () => {

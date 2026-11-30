@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { websiteOrderRow } from "../../src/lib/bot/website-order-button";
 
-const CONSENT_URL = "https://qorixlab.com/tg/one-time-consent-token";
+const CONSENT_URL = "https://resellio.store/tg/one-time-consent-token";
 const PREMIUM_ICON = "5278702045883292456";
 
 const source = await Bun.file("src/lib/bot/engine.server.ts").text();

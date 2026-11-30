@@ -34,7 +34,7 @@ select cron.schedule(
   '15 seconds', -- pg_cron >= 1.5; endpoint throttles via `supplier_sync_minutes` (0.25 = 15s)
   $$
   select net.http_post(
-    url     := 'https://qorixlab.com/api/public/suppliers/sync',
+    url     := 'https://resellio.store/api/public/suppliers/sync',
     headers := '{"Content-Type": "application/json"}'::jsonb,
     body    := '{}'::jsonb,
     timeout_milliseconds := 28000

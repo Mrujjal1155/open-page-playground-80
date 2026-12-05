@@ -888,6 +888,8 @@
   --winter-frost-rim: color-mix(in oklab, var(--winter-frost) 34%, transparent);
   --winter-dew: color-mix(in oklab, var(--winter-frost) 25%, transparent);
   --winter-dew-glint: color-mix(in oklab, var(--winter-snow) 65%, transparent);
+  --winter-ice-base: oklch(0.74 0.047 225);
+  --winter-snow-cap: oklch(0.985 0.006 220);
   --chip-text-l: 0.78;
   --chip-strong-l: 0.85;
   font-family: "Open Sans", ui-sans-serif, system-ui, sans-serif;
@@ -908,32 +910,32 @@
   position: relative;
   border-top-color: var(--winter-frost-rim);
 }
-/* Frost stays at the perimeter, never over labels, values or controls. */
+/* Uneven packed snow and translucent icicles stay above the content. */
 .admin-deep-black :is(.admin-panel, .admin-order-card, [data-slot="card"])::before {
   content: "";
   position: absolute;
   inset: 0 0 auto;
-  height: 12px;
+  height: 16px;
   border-radius: var(--radius) var(--radius) 0 0;
   pointer-events: none;
   background:
-    repeating-linear-gradient(118deg, transparent 0 5px, var(--winter-dew) 5px 6px, transparent 6px 13px) top / 100% 4px no-repeat,
-    linear-gradient(180deg, var(--winter-frost-rim), transparent);
-  opacity: 0.75;
+    radial-gradient(ellipse 2px 1px at 3px 2px, var(--winter-snow-cap) 75%, transparent) 0 0 / 11px 5px repeat,
+    radial-gradient(ellipse 1px 1px at 6px 3px, var(--winter-dew) 65%, transparent) 0 0 / 7px 6px repeat,
+    linear-gradient(180deg, var(--winter-snow-cap) 0%, var(--winter-snow) 48%, var(--winter-ice-base) 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 64%, 98% 73%, 96% 49%, 94% 65%, 91% 44%, 88% 52%, 85% 35%, 82% 48%, 79% 38%, 76% 57%, 73% 43%, 70% 61%, 67% 45%, 64% 56%, 61% 37%, 58% 52%, 55% 41%, 52% 60%, 49% 50%, 46% 65%, 43% 47%, 40% 58%, 37% 43%, 34% 62%, 31% 48%, 28% 69%, 25% 53%, 22% 75%, 19% 57%, 16% 67%, 13% 48%, 10% 62%, 7% 54%, 4% 78%, 2% 67%, 0 82%);
+  opacity: 0.94;
 }
 .admin-deep-black :is(.admin-panel, .admin-order-card, [data-slot="card"])::after {
   content: "";
   position: absolute;
-  top: 17px;
-  right: 4px;
-  bottom: 12px;
-  width: 8px;
+  top: 6px;
+  left: 0;
+  right: 0;
+  height: 18px;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse 1px 1px at 3px 6px, var(--winter-dew-glint) 80%, transparent) 0 0 / 8px 37px repeat-y,
-    radial-gradient(ellipse 2px 3px at 4px 8px, var(--winter-dew) 80%, transparent) 0 0 / 8px 37px repeat-y,
-    radial-gradient(ellipse 1px 2px at 2px 24px, var(--winter-dew) 80%, transparent) 0 0 / 8px 53px repeat-y;
-  opacity: 0.7;
+  background: linear-gradient(180deg, var(--winter-snow), var(--winter-ice-base) 55%, var(--winter-dew-glint));
+  clip-path: polygon(0 0, 100% 0, 100% 23%, 98.6% 23%, 98% 82%, 97.4% 21%, 95.2% 21%, 94.7% 53%, 94.2% 18%, 89% 18%, 88.6% 35%, 88.2% 12%, 76% 12%, 75.6% 42%, 75.2% 10%, 58% 10%, 57.6% 30%, 57.2% 10%, 39% 10%, 38.5% 44%, 38% 12%, 22% 12%, 21.6% 38%, 21.2% 17%, 9% 17%, 8.5% 53%, 8% 20%, 3.5% 20%, 2.8% 94%, 2.1% 22%, 0 22%);
+  opacity: 0.72;
 }
 .admin-deep-black .admin-order-field { background: var(--muted); border-color: var(--border); }
 .admin-deep-black .admin-rail-active { background: var(--accent); color: var(--accent-foreground); }

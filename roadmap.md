@@ -391,3 +391,6 @@
 
 ## Admin login presentation — 2026-12-05
 - [x] Show the current uploaded website logo on its white plaque above a refined deep-black, frost-edged login form; add field icons, password visibility, loading indicator and Back to store link without changing authentication. Real configured logo loaded; desktop/mobile layout and password toggle verified, no runtime errors; theme regression passes and preview build OK. Actual authenticated sign-in remains unverified due to unavailable authorized external-managed session.
+
+## Accumulated winter snow correction — 2026-12-05
+- [x] Replace the striped frost rim and repeated side dots with textured uneven packed snow and translucent short icicles across shared admin cards, without covering content or intercepting controls. Desktop/mobile shared card appearance inspected, inputs usable, no admin runtime errors, theme regression passes and preview build OK. Real authenticated dashboard remains unverified due to unavailable external-managed session.

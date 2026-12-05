@@ -182,7 +182,7 @@ export function AdminShell({
           !isDashboard && "hidden",
         )}
       >
-        <div className={cn("flex items-center px-5 py-5", collapsed && "lg:justify-center lg:px-3")}>
+        <div className={cn("admin-brand-plaque flex items-center mx-4 my-5 p-3", collapsed && "lg:mx-2 lg:justify-center lg:p-1.5")}>
           <BrandLogo
             src={brandLogo}
             name={brandName}
@@ -322,7 +322,7 @@ export function money(n: unknown) {
   return `$${Number(n ?? 0).toFixed(2)}`;
 }
 
-/** Shared panel wrapper so every admin page has the same crimson-on-carbon surface. */
+/** Shared panel wrapper follows the root-provided admin palette. */
 export function AdminPanel({
   title,
   action,

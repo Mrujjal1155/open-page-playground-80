@@ -1,5 +1,5 @@
 
-export const THEME_INIT_SCRIPT = `try{if(!/^\/admin(\/|$)/.test(location.pathname)){document.documentElement.classList.remove('dark');}}catch(e){}`;
+export const THEME_INIT_SCRIPT = `try{document.documentElement.classList.toggle('dark',location.pathname==='/admin'||location.pathname.startsWith('/admin/'));}catch(e){}`;
 
 export function useTheme() {
   return { theme: "light" as const, toggle: () => {} };

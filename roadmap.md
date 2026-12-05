@@ -380,3 +380,8 @@
 - [x] Full API key is saved in the admin-only supplier settings and the supplier is enabled; no credential value was read or exposed.
 - [x] Import all 34 TechSell Pro products into the admin supplier catalogue; all remain unlisted with zero store products, as catalogue import does not approve storefront listing.
 - [x] Use the user-supplied conversion rate of 1 USD = 100 INR; corrected the interrupted first import's 34 unlisted catalogue costs from their raw INR payloads and verified zero mismatches. Seventy focused/regression tests and typecheck pass.
+
+## Admin winter deep-black appearance — 2026-12-05
+- [x] Latest request supersedes white appearance: fix all admin pages/login/portals to deep black, keep only logo background white, remove theme switching and retain subtle non-interactive snowfall. Public site and all data/payment/access rules remain unchanged.
+- [x] Fixed-theme test passes for seven stored preferences; desktop/mobile login, reload, moving snow, reduced motion and public-page isolation verified. Admin has no runtime errors; public homepage has an existing unrelated hydration mismatch.
+- [ ] Verify signed-in dashboard appearance with the owner's account; blocked by external user-managed authentication (no authorized sandbox session available). No publication.

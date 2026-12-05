@@ -4,16 +4,17 @@ import { ADMIN_THEME_STORAGE_KEY, resolveAdminTheme, type AdminTheme } from "@/l
 const AdminThemeContext = createContext<{
   theme: AdminTheme;
   setTheme: (theme: AdminTheme) => void;
-}>({ theme: "darkpan", setTheme: () => {} });
+}>({ theme: "black", setTheme: () => {} });
 
 export function AdminThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, updateTheme] = useState<AdminTheme>("darkpan");
+  const [theme, updateTheme] = useState<AdminTheme>("black");
 
   useEffect(() => {
     try {
       updateTheme(resolveAdminTheme(localStorage.getItem(ADMIN_THEME_STORAGE_KEY)));
+      localStorage.setItem(ADMIN_THEME_STORAGE_KEY, "black");
     } catch {
-      // Storage may be disabled; the selector still works for this visit.
+      // Storage may be disabled; the fixed appearance still applies.
     }
     function sync(event: StorageEvent) {
       if (event.key === ADMIN_THEME_STORAGE_KEY || event.key === null) {
@@ -25,9 +26,9 @@ export function AdminThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   function setTheme(next: AdminTheme) {
-    updateTheme(next);
+    updateTheme(resolveAdminTheme(next));
     try {
-      localStorage.setItem(ADMIN_THEME_STORAGE_KEY, next);
+      localStorage.setItem(ADMIN_THEME_STORAGE_KEY, "black");
     } catch {
       // Never block management controls when browser storage is unavailable.
     }

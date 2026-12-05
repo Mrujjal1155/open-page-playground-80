@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import { AdminThemeSelector } from "@/components/admin/AdminThemeSelector";
+import { AdminWinterAtmosphere } from "@/components/admin/AdminWinterAtmosphere";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
@@ -49,14 +50,12 @@ function AdminGate() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  if (state === "ok") return <Outlet />;
-  if (state === "loading")
-    return (
+  const content = state === "ok" ? <Outlet /> : state === "loading" ? (
       <div className="admin-theme flex min-h-screen items-center justify-center text-sm text-muted-foreground">
         Checking access…
       </div>
-    );
-  return <AdminLogin denied={state === "denied"} />;
+    ) : <AdminLogin denied={state === "denied"} />;
+  return <><AdminWinterAtmosphere />{content}</>;
 }
 
 function AdminLogin({ denied }: { denied: boolean }) {

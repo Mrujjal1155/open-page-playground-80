@@ -836,3 +836,129 @@
   --input: oklch(0.4 0.02 250);
   --hairline: oklch(0.4 0.02 250);
 }
+
+
+/* Fixed deep-black admin skin, including portals; public pages keep their palette. */
+.admin-theme.admin-deep-black {
+  color-scheme: dark;
+  --radius: 0.5rem;
+  --background: oklch(0 0 0);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.135 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.16 0 0);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.62 0.22 25);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.19 0 0);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.18 0 0);
+  --muted-foreground: oklch(0.72 0 0);
+  --accent: oklch(0.205 0.028 25);
+  --accent-foreground: oklch(0.79 0.13 25);
+  --destructive: oklch(0.62 0.22 25);
+  --destructive-foreground: oklch(1 0 0);
+  --success: oklch(0.73 0.15 155);
+  --success-foreground: oklch(0.13 0 0);
+  --warning: oklch(0.8 0.15 80);
+  --warning-foreground: oklch(0.13 0 0);
+  --brand: var(--primary);
+  --gold: var(--warning);
+  --border: oklch(0.28 0 0);
+  --input: oklch(0.32 0 0);
+  --ring: var(--primary);
+  --chart-1: var(--primary);
+  --chart-2: oklch(0.74 0.12 220);
+  --chart-3: var(--warning);
+  --chart-4: var(--success);
+  --chart-5: oklch(0.72 0.15 300);
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--muted-foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --logo-background: oklch(1 0 0);
+  --logo-foreground: oklch(0.16 0 0);
+  --winter-snow: oklch(0.94 0.007 230);
+  --winter-shadow: oklch(0 0 0 / 0.45);
+  --chip-text-l: 0.78;
+  --chip-strong-l: 0.85;
+  font-family: "Open Sans", ui-sans-serif, system-ui, sans-serif;
+  color: var(--foreground);
+  background: var(--background);
+}
+.admin-deep-black * { letter-spacing: 0; }
+.admin-deep-black body { background: var(--background); color: var(--foreground); }
+.admin-deep-black .admin-grid-bg { background-image: none; }
+.admin-deep-black :is(.admin-panel, .admin-order-card, [data-slot="card"]) {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px -14px var(--winter-shadow);
+}
+.admin-deep-black .admin-order-card:hover { border-color: var(--primary); }
+.admin-deep-black .admin-order-field { background: var(--muted); border-color: var(--border); }
+.admin-deep-black .admin-rail-active { background: var(--accent); color: var(--accent-foreground); }
+.admin-deep-black .admin-brand-plaque {
+  background: var(--logo-background);
+  color: var(--logo-foreground);
+  border-radius: var(--radius);
+}
+.admin-deep-black :is([data-slot="dialog-overlay"], .admin-menu-overlay) {
+  background: color-mix(in oklab, var(--background) 80%, transparent);
+}
+.admin-winter-snow {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  z-index: 30;
+  contain: strict;
+}
+.admin-winter-flake {
+  position: absolute;
+  top: -24px;
+  left: 6%;
+  color: var(--winter-snow);
+  opacity: 0;
+  animation: admin-snowfall 24s linear infinite;
+  animation-delay: -9s;
+}
+.admin-winter-flake svg { width: 12px; height: 12px; }
+.admin-winter-flake:nth-child(3n) svg { width: 17px; height: 17px; }
+.admin-winter-flake:nth-child(3n + 1) svg { width: 9px; height: 9px; }
+.admin-winter-flake:nth-child(2n) { animation-duration: 31s; }
+.admin-winter-flake:nth-child(1) { left: 3%; animation-delay: -18s; }
+.admin-winter-flake:nth-child(2) { left: 10%; animation-delay: -4s; }
+.admin-winter-flake:nth-child(3) { left: 17%; animation-delay: -22s; }
+.admin-winter-flake:nth-child(4) { left: 23%; animation-delay: -12s; }
+.admin-winter-flake:nth-child(5) { left: 29%; animation-delay: -2s; }
+.admin-winter-flake:nth-child(6) { left: 34%; animation-delay: -17s; }
+.admin-winter-flake:nth-child(7) { left: 40%; animation-delay: -7s; }
+.admin-winter-flake:nth-child(8) { left: 46%; animation-delay: -25s; }
+.admin-winter-flake:nth-child(9) { left: 51%; animation-delay: -14s; }
+.admin-winter-flake:nth-child(10) { left: 56%; animation-delay: -5s; }
+.admin-winter-flake:nth-child(11) { left: 62%; animation-delay: -20s; }
+.admin-winter-flake:nth-child(12) { left: 68%; animation-delay: -9s; }
+.admin-winter-flake:nth-child(13) { left: 73%; animation-delay: -1s; }
+.admin-winter-flake:nth-child(14) { left: 79%; animation-delay: -24s; }
+.admin-winter-flake:nth-child(15) { left: 84%; animation-delay: -13s; }
+.admin-winter-flake:nth-child(16) { left: 89%; animation-delay: -3s; }
+.admin-winter-flake:nth-child(17) { left: 93%; animation-delay: -19s; }
+.admin-winter-flake:nth-child(18) { left: 97%; animation-delay: -11s; }
+@keyframes admin-snowfall {
+  0% { transform: translate3d(-12px, -24px, 0) rotate(0deg); opacity: 0; }
+  10%, 80% { opacity: 0.32; }
+  50% { transform: translate3d(18px, 50vh, 0) rotate(90deg); }
+  100% { transform: translate3d(-8px, 105vh, 0) rotate(180deg); opacity: 0; }
+}
+@media (max-width: 640px) {
+  .admin-winter-flake:nth-child(2n) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-winter-snow { display: none; }
+}

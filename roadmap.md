@@ -385,3 +385,6 @@
 - [x] Latest request supersedes white appearance: fix all admin pages/login/portals to deep black, keep only logo background white, remove theme switching and retain subtle non-interactive snowfall. Public site and all data/payment/access rules remain unchanged.
 - [x] Fixed-theme test passes for seven stored preferences; desktop/mobile login, reload, moving snow, reduced motion and public-page isolation verified. Admin has no runtime errors; public homepage has an existing unrelated hydration mismatch.
 - [ ] Verify signed-in dashboard appearance with the owner's account; blocked by external user-managed authentication (no authorized sandbox session available). No publication.
+
+## Admin card frost — 2026-12-05
+- [x] Add restrained frost rims and dew droplets to existing admin cards, preserving deep black surfaces, readable content and controls. Desktop/mobile shared login-card appearance and unobstructed inputs verified, no admin runtime errors, fixed-theme regression passes and preview build OK. Signed-in dashboard remains blocked by unavailable external-managed account session as noted above.

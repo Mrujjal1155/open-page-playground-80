@@ -544,6 +544,14 @@ async function manualInputFor(productId: string): Promise<ManualInputConfig> {
   return parseManualInput(s[`${MANUAL_INPUT_PREFIX}${productId}`]);
 }
 
+/** Quantity shortcut: with a Premium icon set in Bot Admin, only the icon shows (unless the admin typed a custom label). */
+function qtyNumberBtn(qs: Record<string, string>, n: number, callback_data: string): Button {
+  const key = `qty_n${n}` as Parameters<typeof uiBtn>[1];
+  const b = uiBtn(qs, key, callback_data);
+  if (b.icon_custom_emoji_id && b.text === `${n}×`) return { ...b, text: "\u3164" };
+  return b;
+}
+
 async function askManualInput(chatId: number, state: any, productId: string, qty: number | null) {
   const cfg = await manualInputFor(productId);
   await setState(chatId, { ...(state ?? {}), awaiting: "manual_input", product_id: productId, mi_qty: qty });
@@ -7165,8 +7173,8 @@ async function handleCallback(cq: any) {
     const quantityDestination = telegramWebsiteDestination(`${await productWebsiteDestination(productId)}?stage=quantity&qty=${selectedQuantity}`);
     const kb: Button[][] = [
       await websiteButtonRow(qs, websiteOwner, quantityDestination),
-      [1, 2, 3].map((n) => styled({ text: `${n}×`, callback_data: `buy:${productId}:${n}` }, qtyStyle)),
-      [5, 10].map((n) => styled({ text: `${n}×`, callback_data: `buy:${productId}:${n}` }, qtyStyle)),
+      [1, 2, 3].map((n) => styled(qtyNumberBtn(qs, n, `buy:${productId}:${n}`), qtyStyle)),
+      [5, 10].map((n) => styled(qtyNumberBtn(qs, n, `buy:${productId}:${n}`), qtyStyle)),
       [styled(uiBtn(qs, "qty_custom", `cq:${productId}`), qtyStyle)],
       [
         styled(uiBtn(qs, "qty_add1", `cadd:${productId}:1`), qtyStyle),

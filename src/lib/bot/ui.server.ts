@@ -206,6 +206,11 @@ export const UI_ELEMENTS = {
 
   /* ---- quantity ---- */
   qty_title: { icon: "🔢", label: "Select quantity", group: "quantity" },
+  qty_n1: { icon: "1️⃣", label: "1×", group: "quantity" },
+  qty_n2: { icon: "2️⃣", label: "2×", group: "quantity" },
+  qty_n3: { icon: "3️⃣", label: "3×", group: "quantity" },
+  qty_n5: { icon: "5️⃣", label: "5×", group: "quantity" },
+  qty_n10: { icon: "🔟", label: "10×", group: "quantity" },
   qty_custom: { icon: "✏️", label: "Custom quantity", group: "quantity" },
   qty_add1: { icon: "➕", label: "Add 1 to cart", group: "quantity" },
   qty_add5: { icon: "➕", label: "Add 5", group: "quantity" },

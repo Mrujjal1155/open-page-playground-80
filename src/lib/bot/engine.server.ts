@@ -81,6 +81,7 @@ import { orderTimezone } from "@/lib/order-time";
 import { reservedCheckout } from "@/lib/bot/paid-checkout";
 import { buildStartMessage, buildProfileDetails, referralCopyButton, referralShareAnchor, communityJoinRow, startBannerUrl } from "@/lib/bot/home-message";
 import { homeMenuColor, type HomeMenuKey } from "@/lib/bot/home-menu-colors";
+import { styleQuantityPageRows } from "@/lib/bot/quantity-page-colors";
 import { buildWalletHistory, historyOwner, historyPage } from "@/lib/bot/wallet-history";
 import { readWalletHistory } from "@/lib/bot/wallet-history.server";
 import { buildReferralCommissionHistory } from "@/lib/referral-commission";
@@ -7168,20 +7169,22 @@ async function handleCallback(cq: any) {
       }
     }
     const qs = await getSettings();
-    const qtyStyle: ButtonStyle = "primary";
     const selectedQuantity = websiteQuantity((await readCo(chatId))?.items.find(item => item.product_id === productId)?.qty);
     const quantityDestination = telegramWebsiteDestination(`${await productWebsiteDestination(productId)}?stage=quantity&qty=${selectedQuantity}`);
-    const kb: Button[][] = [
+    // Single-button rows (website, custom quantity, back) are blue;
+    // rows holding two or more buttons (the quantity shortcuts and the
+    // add-to-cart pair) are green.
+    const kb: Button[][] = styleQuantityPageRows([
       await websiteButtonRow(qs, websiteOwner, quantityDestination),
-      [1, 2, 3].map((n) => styled(qtyNumberBtn(qs, n, `buy:${productId}:${n}`), qtyStyle)),
-      [5, 10].map((n) => styled(qtyNumberBtn(qs, n, `buy:${productId}:${n}`), qtyStyle)),
-      [styled(uiBtn(qs, "qty_custom", `cq:${productId}`), qtyStyle)],
+      [1, 2, 3].map((n) => qtyNumberBtn(qs, n, `buy:${productId}:${n}`)),
+      [5, 10].map((n) => qtyNumberBtn(qs, n, `buy:${productId}:${n}`)),
+      [uiBtn(qs, "qty_custom", `cq:${productId}`)],
       [
-        styled(uiBtn(qs, "qty_add1", `cadd:${productId}:1`), qtyStyle),
-        styled(uiBtn(qs, "qty_add5", `cadd:${productId}:5`), qtyStyle),
+        uiBtn(qs, "qty_add1", `cadd:${productId}:1`),
+        uiBtn(qs, "qty_add5", `cadd:${productId}:5`),
       ],
       [uiBtn(qs, "qty_back", `p:${productId}`)],
-    ];
+    ]);
 
     const qtyHead = `${uiIconHtml(qs, "qty_title")} <b>${escapeHtml(uiText(qs, "qty_title"))}</b>`;
     const head = `${qtyHead}\n──────────────\n${pv.product.name}\nPrice: <b>${money(pv.product.price)}</b>\n\n<i>Choose how many you want — payment options come next.</i>`;

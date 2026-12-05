@@ -388,3 +388,6 @@
 
 ## Admin card frost — 2026-12-05
 - [x] Add restrained frost rims and dew droplets to existing admin cards, preserving deep black surfaces, readable content and controls. Desktop/mobile shared login-card appearance and unobstructed inputs verified, no admin runtime errors, fixed-theme regression passes and preview build OK. Signed-in dashboard remains blocked by unavailable external-managed account session as noted above.
+
+## Admin login presentation — 2026-12-05
+- [x] Show the current uploaded website logo on its white plaque above a refined deep-black, frost-edged login form; add field icons, password visibility, loading indicator and Back to store link without changing authentication. Real configured logo loaded; desktop/mobile layout and password toggle verified, no runtime errors; theme regression passes and preview build OK. Actual authenticated sign-in remains unverified due to unavailable authorized external-managed session.
